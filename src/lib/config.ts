@@ -1,6 +1,6 @@
 /** Tout ce qui se change facilement : nom, tarifs, durées. */
 export const PRODUIT = {
-  nom: "Éclaireur", // nom provisoire, à vérifier avant l'ouverture
+  nom: "Flair", // nom définitif
   promesse: "Les entreprises à contacter cette semaine, et la raison de le faire.",
   editeur: "[nom de l'éditeur à compléter]", // affiché seulement dans les pages légales, la loi l'exige
 };

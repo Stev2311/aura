@@ -9,9 +9,11 @@ let cache: Record<string, string> = {};
 let relire = 0;
 export async function charger(force = false): Promise<Record<string, string>> {
   if (force || Date.now() > relire) {
-    const l = await sql<{ cle: string; valeur: string }>("select cle,valeur from reglages");
-    cache = Object.fromEntries(l.map((r) => [r.cle, r.valeur]));
-    relire = Date.now() + 15_000;
+    try {
+      const l = await sql<{ cle: string; valeur: string }>("select cle,valeur from reglages");
+      cache = Object.fromEntries(l.map((r) => [r.cle, r.valeur]));
+      relire = Date.now() + 15_000;
+    } catch (e) { console.error("Base injoignable (réglages)", e instanceof Error ? e.message : ""); }
   }
   return cache;
 }
