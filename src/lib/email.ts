@@ -17,7 +17,7 @@ export async function envoyer(a: string, sujet: string, texte: string): Promise<
 }
 export async function envoyerVerification(id: number, email: string) {
   const j = await tx((t) => creerJeton(t, "verif", id));
-  return envoyer(email, `Confirmez votre adresse pour ${PRODUIT.nom}`, `Bonjour,\n\nPour utiliser vos 10 fiches gratuites, confirmez votre adresse ici :\n${adresseSite()}/verifier?jeton=${j}\n\nCe lien marche pendant 48 heures. Si vous n'avez pas créé de compte, ignorez ce message.\n\n${PRODUIT.nom}`);
+  return envoyer(email, `Confirmez votre adresse pour ${PRODUIT.nom}`, `Bonjour,\n\nPour découvrir vos 10 premiers clients offerts, confirmez votre adresse ici :\n${adresseSite()}/verifier?jeton=${j}\n\nCe lien marche pendant 48 heures. Si vous n'avez pas créé de compte, ignorez ce message.\n\n${PRODUIT.nom}`);
 }
 export async function envoyerOubli(id: number, email: string) {
   const j = await tx((t) => creerJeton(t, "oubli", id));

@@ -54,10 +54,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return <div className="large">
     <div className="entete"><div><h1>{lignes.length ? `${lignes.length} entreprise${lignes.length > 1 ? "s" : ""} à regarder` : "Aucune entreprise trouvée"}</h1>
       <p className="rappel">{r.offre}<span>{lieux}</span></p></div>
-      <p className="solde"><b>{reste}</b> fiche{reste > 1 ? "s" : ""} à débloquer</p></div>
+      <p className="solde"><b>{reste}</b> client{reste > 1 ? "s" : ""} à ouvrir</p></div>
     {r.erreur && <p className="erreur" role="alert">{r.erreur}</p>}
     {!lignes.length && <p>Aucune entreprise ne correspond à ces activités dans ces départements. <Link href="/recherche">Élargissez avec d'autres activités ou un département voisin.</Link></p>}
-    {reste === 0 && lignes.length > 0 && <p className="info">Vous avez utilisé vos {u.credits} fiches. Celles que vous avez débloquées restent accessibles dans <Link href="/fiches">vos fiches</Link>. {u.offre === "gratuit" && paiementActif() && <Link href="/compte">En avoir plus</Link>}</p>}
+    {reste === 0 && lignes.length > 0 && <p className="info">Vous avez ouvert vos {u.credits} clients. Vous les retrouvez dans <Link href="/fiches">vos clients</Link>. {u.offre === "gratuit" && paiementActif() && <Link href="/compte">En avoir plus</Link>}</p>}
     <ul className="annonces">{lignes.map((l) => {
       const j = joursDepuis(l.signal_date);
       const vif = l.signal === "creation" || l.signal === "reprise";

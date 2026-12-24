@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { Bientot } from "@/composants/bientot";
+import { baseBranchee } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { AvecGoogle, Connexion } from "@/composants/champs";
 import { charger, emailActif, googleActif } from "@/lib/reglages";
 import { utilisateur } from "@/lib/session";
 export const metadata = { title: "Se connecter" };
 export default async function Page({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
+  if (!baseBranchee()) return <Bientot />;
   await charger();
   if (await utilisateur()) redirect("/recherche");
   const { google } = await searchParams;

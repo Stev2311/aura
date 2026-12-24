@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import "@fontsource-variable/bricolage-grotesque";
-import "@fontsource-variable/public-sans";
+import "@fontsource-variable/syne";
+import "@fontsource-variable/figtree";
 import "./style.css";
+import "@/composants/vitrine/vitrine.css";
 import { DEMO, PRODUIT } from "@/lib/config";
 import { utilisateur } from "@/lib/session";
 import { charger, emailActif } from "@/lib/reglages";
@@ -18,17 +19,17 @@ export default async function Cadre({ children }: { children: React.ReactNode })
       <a className="saut" href="#contenu">Aller au contenu</a>
       {DEMO && <p className="demo">Version d'essai, toutes les entreprises affichées sont inventées.</p>}
       <header className="tete"><div className="large">
-        <Link href={u ? "/recherche" : "/"} className="marque">{PRODUIT.nom}</Link>
+        <Link href={u ? "/recherche" : "/"} className="marque"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="12" height="12" rx="3" fill="currentColor" opacity=".35" /><rect x="14" width="12" height="12" rx="3" fill="#FFD76A" /><rect y="14" width="12" height="12" rx="3" fill="currentColor" opacity=".35" /><rect x="14" y="14" width="12" height="12" rx="3" fill="currentColor" opacity=".35" /></svg>{PRODUIT.nom}</Link>
         <nav aria-label="Navigation principale">
           {u ? <>
-            <Link href="/recherche">Rechercher</Link><Link href="/fiches">Mes fiches</Link><Link href="/compte">Compte</Link>{u.admin ? <Link href="/reglages">Réglages</Link> : null}
+            <Link href="/recherche">Rechercher</Link><Link href="/fiches">Mes clients</Link><Link href="/compte">Compte</Link>{u.admin ? <Link href="/reglages">Réglages</Link> : null}
           </> : <><Link href="/connexion">Se connecter</Link><Link href="/inscription" className="fort">Créer un compte</Link></>}
         </nav></div>
       </header>
       {u && !u.verifie && emailActif() && <p className="bandeau">Confirmez votre adresse avec le lien reçu par e-mail. <Link href="/compte">Recevoir un nouveau lien</Link></p>}
       <main id="contenu">{children}</main>
       <footer className="pied"><div className="large">
-        <p>Données issues du BODACC et de l'annuaire officiel des entreprises.</p>
+        <p>Les informations viennent du BODACC et de l'annuaire officiel des entreprises.</p>
         <nav aria-label="Informations"><Link href="/retrait">Retirer mon entreprise</Link><Link href="/confidentialite">Données personnelles</Link><Link href="/conditions">Conditions</Link><Link href="/mentions-legales">Mentions légales</Link></nav>
       </div></footer>
     </body></html>);

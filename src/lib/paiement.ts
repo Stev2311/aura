@@ -17,7 +17,7 @@ export async function preparerStripe(cle: string) {
   const prix: Record<string, string> = {};
   for (const o of PAYANTES) {
     const deja = trouves.data.find((p) => p.lookup_key === reference(o));
-    prix[o] = deja?.id ?? (await s.prices.create({ currency: "eur", unit_amount: OFFRES[o].prix * 100, recurring: { interval: "month" }, lookup_key: reference(o), product_data: { name: `${PRODUIT.nom} ${OFFRES[o].nom}, ${OFFRES[o].fiches} fiches par mois` } })).id;
+    prix[o] = deja?.id ?? (await s.prices.create({ currency: "eur", unit_amount: OFFRES[o].prix * 100, recurring: { interval: "month" }, lookup_key: reference(o), product_data: { name: `${PRODUIT.nom} ${OFFRES[o].nom}, ${OFFRES[o].fiches} clients par mois` } })).id;
   }
   const url = `${adresseSite()}/api/stripe`;
   if (!url.startsWith("https://")) throw new Error("Le site doit être en https pour relier Stripe.");

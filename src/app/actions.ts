@@ -102,7 +102,7 @@ export async function debloquerFiche(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger();
   const siren = champ(f, "siren");
   const r = await debloquer(u.id, Number(champ(f, "recherche")), siren);
-  if (r === "quota") return { erreur: "Vous avez utilisé toutes vos fiches." };
+  if (r === "quota") return { erreur: "Vous avez utilisé tous vos clients offerts." };
   if (r === "introuvable") return { erreur: "Cette fiche n'est plus disponible." };
   redirect(`/fiches/${siren}`);
 }

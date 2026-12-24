@@ -39,6 +39,8 @@ create table if not exists compteurs(cle text primary key, total integer not nul
 `;
 
 const g = globalThis as unknown as { bassin?: Pool; prete?: Promise<void> };
+/** Vrai dès que la base est branchée sur Vercel. */
+export const baseBranchee = () => Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL);
 function bassin(): Pool {
   if (!g.bassin) {
     const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
@@ -47,9 +49,9 @@ function bassin(): Pool {
   }
   return g.bassin;
 }
-/** Crée les tables une seule fois par instance. */
+/** Crée les tables une seule fois par instance. Le verrou évite que deux instances les créent en même temps. */
 export function pret(): Promise<void> {
-  if (!g.prete) g.prete = (async () => { await bassin().query(SCHEMA); })().catch((e) => { g.prete = undefined; throw e; });
+  if (!g.prete) g.prete = (async () => { await bassin().query(`begin; select pg_advisory_xact_lock(7300124); ${SCHEMA} commit;`); })().catch((e) => { g.prete = undefined; throw e; });
   return g.prete;
 }
 
