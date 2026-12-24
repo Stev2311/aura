@@ -1,0 +1,24 @@
+import type { Sources } from "../moteur";
+import { ilYA } from "../dates";
+import type { Entreprise, Signal } from "./types";
+
+/** Entreprises inventées, pour essayer l'écran sans Internet. Ne sert que si DEMO=1. */
+const VILLES: Record<string, [string, string][]> = { "16": [["Cognac", "16100"], ["Angoulême", "16000"], ["Jarnac", "16200"]], "33": [["Bordeaux", "33000"], ["Libourne", "33500"], ["Arcachon", "33120"]] };
+const NOMS: [string, string][] = [["La Table du Quai", "56.10A"], ["Atelier Mèche", "96.02A"], ["Le Fournil d'Alba", "10.71C"], ["Racines et Terrasses", "81.30Z"], ["Volt et Compagnie", "43.21A"], ["Chez Marcelline", "56.10A"], ["Aqua Service Ouest", "43.22A"], ["Studio Peau Douce", "96.02B"], ["Bistrot des Halles", "56.10A"], ["Gîte du Grand Chêne", "55.20Z"], ["Forme et Fonte", "93.13Z"], ["Pizzéria Lucia", "56.10C"], ["Toits de l'Atlantique", "43.91B"], ["Maison Clémence", "47.71Z"], ["Garage du Pont Neuf", "45.20A"], ["L'Assiette Verte", "56.10A"], ["Barbier Saint-Jacques", "96.02A"], ["Le Comptoir Bleu", "56.30Z"]];
+const siren = (dep: string, i: number) => `${dep.replace(/\D/g, "0").padStart(3, "0")}${String(900000 + i)}`;
+function fausse(dep: string, i: number): Entreprise {
+  const [nom, naf] = NOMS[i % NOMS.length]!;
+  const [ville, cp] = (VILLES[dep] ?? [["Ville-Exemple", `${dep}000`]])[i % (VILLES[dep]?.length ?? 1)]!;
+  const age = i < 9 ? 6 + i * 4 : i < 14 ? 120 + i * 20 : 1400 + i * 90;
+  return { siren: siren(dep, i), nom: `${nom} (exemple)`, naf, naf25: null, adresse: `${3 + i * 2} rue de l'Exemple, ${cp} ${ville}`, codePostal: cp, ville, departement: dep, effectif: i % 4 === 0 ? "NN" : i % 3 === 0 ? "02" : "01", creation: ilYA(age) };
+}
+const pause = () => new Promise((r) => setTimeout(r, 250));
+export const sourcesDemo: Sources = {
+  async annonces(type, dep) {
+    await pause();
+    const [a, b] = type === "creation" ? [0, 7] : [7, 9];
+    return Array.from({ length: b - a }, (_, k): Signal => ({ siren: siren(dep, a + k), type, date: ilYA(3 + (a + k) * 4), source: "https://www.bodacc.fr/" }));
+  },
+  async parSiren(s) { const i = Number(s.slice(3)) - 900000; const dep = s.slice(0, 3).replace(/^0/, ""); return i >= 0 && i < NOMS.length ? fausse(dep, i) : null; },
+  async parActivite(codes, dep) { await pause(); return NOMS.map((_, i) => fausse(dep, i)).filter((e) => codes.includes(e.naf!)); },
+};

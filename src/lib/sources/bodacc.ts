@@ -1,0 +1,67 @@
+import { z } from "zod";
+import { lireJson } from "./http";
+import type { Signal } from "./types";
+import { debuts } from "../mots";
+
+const URL_API = "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records";
+const SOURCE = "Le BODACC";
+
+const Annonce = z.object({
+  id: z.string(),
+  dateparution: z.string(),
+  registre: z.union([z.array(z.string()), z.string()]).nullish(),
+  url_complete: z.string().nullish(),
+});
+const Reponse = z.object({ results: z.array(z.unknown()) });
+
+/** Le numéro figure dans « registre », écrit avec ou sans espaces. */
+export function sirenDuRegistre(registre: string[] | string | null | undefined): string | null {
+  for (const v of [registre ?? []].flat()) {
+    const chiffres = v.replace(/\D/g, "");
+    if (chiffres.length >= 9) return chiffres.slice(0, 9);
+  }
+  return null;
+}
+
+/** On ne garde que le numéro, la date et le lien : les annonces contiennent aussi des noms de personnes. */
+export function versSignal(brut: unknown, type: "creation" | "reprise"): Signal | null {
+  const lu = Annonce.safeParse(brut);
+  if (!lu.success) return null;
+  const siren = sirenDuRegistre(lu.data.registre);
+  if (!siren) return null;
+  const lien = lu.data.url_complete ?? "";
+  const source = /^https:\/\/(www\.)?bodacc\.fr\//.test(lien)
+    ? lien
+    : `https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:${encodeURIComponent(lu.data.id)}`;
+  return { siren, type, date: lu.data.dateparution.slice(0, 10), source };
+}
+
+/** L'annonce décrit l'activité en toutes lettres : utile pour n'enrichir que les bonnes. */
+export function correspond(brut: unknown, vises: Set<string>): boolean {
+  const etab = (brut as { listeetablissements?: unknown } | null)?.listeetablissements;
+  if (!etab) return false;
+  const texte = typeof etab === "string" ? etab : JSON.stringify(etab);
+  for (const d of debuts(texte)) if (vises.has(d)) return true;
+  return false;
+}
+
+export async function annonces(type: "creation" | "reprise", departement: string, depuis: string, max: number, mots: string): Promise<Signal[]> {
+  if (!/^\d[\dAB]\d?$/.test(departement) || !/^\d{4}-\d\d-\d\d$/.test(depuis)) throw new Error("Filtre invalide");
+  const famille = type === "creation" ? "creation" : "vente";
+  const vises = debuts(mots);
+  const vus = new Map<string, { s: Signal; bon: boolean }>();
+  for (let debut = 0; debut < 1000; debut += 100) {
+    const params = new URLSearchParams({
+      where: `familleavis="${famille}" and numerodepartement="${departement}" and dateparution>=date'${depuis}'`,
+      order_by: "dateparution desc", limit: "100", offset: String(debut),
+    });
+    const { results } = Reponse.parse(await lireJson(SOURCE, `${URL_API}?${params}`));
+    for (const b of results) {
+      const s = versSignal(b, type);
+      if (s && !vus.has(s.siren)) vus.set(s.siren, { s, bon: correspond(b, vises) });
+    }
+    if (results.length < 100) break;
+  }
+  // Les annonces dont l'activité correspond d'abord, puis les plus récentes
+  return [...vus.values()].sort((a, b) => Number(b.bon) - Number(a.bon)).slice(0, max).map((x) => x.s);
+}

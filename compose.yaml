@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes: ["donnees:/donnees"]
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { DOMAINE: "${DOMAINE:?Indiquez le domaine dans .env}" }
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: [app]
+volumes:
+  donnees:
+  caddy:

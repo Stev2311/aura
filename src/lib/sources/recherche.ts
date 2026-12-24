@@ -1,0 +1,87 @@
+import { z } from "zod";
+import { lireJson } from "./http";
+import type { Entreprise } from "./types";
+
+const URL_API = "https://recherche-entreprises.api.gouv.fr/search";
+const SOURCE = "L'annuaire officiel des entreprises";
+const texte = z.string().nullish();
+
+/** On ne décrit que les champs utiles : tout le reste, dirigeants compris, est jeté ici. */
+const Resultat = z.object({
+  siren: z.string().regex(/^\d{9}$/),
+  nom_complet: texte,
+  nom_raison_sociale: texte,
+  nature_juridique: texte,
+  etat_administratif: texte,
+  activite_principale: texte,
+  activite_principale_naf25: texte,
+  tranche_effectif_salarie: texte,
+  date_creation: texte,
+  statut_diffusion: texte,
+  // Absent ou illisible : on considère que l'entreprise s'oppose, par prudence
+  opposition_diffusion_commerciale: z.boolean().nullish().catch(true),
+  siege: z.object({ adresse: texte, code_postal: texte, libelle_commune: texte, departement: texte }).nullish(),
+  complements: z.object({
+    est_entrepreneur_individuel: z.boolean().nullish(),
+    est_association: z.boolean().nullish(),
+    est_administration: z.boolean().nullish(),
+    est_service_public: z.boolean().nullish(),
+  }).nullish(),
+});
+const Reponse = z.object({ results: z.array(z.unknown()), total_results: z.number().catch(0), total_pages: z.number().catch(1) });
+
+/** Règle unique d'exclusion, appliquée à toutes les entreprises, d'où qu'elles viennent. */
+export function convertir(brut: unknown): Entreprise | null {
+  const lu = Resultat.safeParse(brut);
+  if (!lu.success) return null;
+  const r = lu.data;
+  const nature = r.nature_juridique ?? "";
+  const c = r.complements;
+  if (r.etat_administratif && r.etat_administratif !== "A") return null;
+  // L'entreprise a demandé à l'Insee de ne pas être démarchée, ou à ne pas être diffusée
+  if (r.opposition_diffusion_commerciale !== false || r.statut_diffusion !== "O") return null;
+  // 1xxx : personnes physiques, 4xxx et 7xxx : organismes publics, 9xxx : associations et fondations
+  if (!nature || /^[1479]/.test(nature)) return null;
+  if (c?.est_entrepreneur_individuel || c?.est_association || c?.est_administration || c?.est_service_public) return null;
+  const nom = (r.nom_raison_sociale || r.nom_complet || "").trim();
+  if (!nom || /\[ND\]|PROT[ÉE]G[ÉE]/i.test(nom)) return null; // diffusion refusée
+  const cache = (v: string | null | undefined) => (v && !/\[ND\]/.test(v) ? v : null);
+  const cp = cache(r.siege?.code_postal);
+  return {
+    siren: r.siren,
+    nom,
+    naf: r.activite_principale ?? null,
+    naf25: r.activite_principale_naf25 ?? null,
+    adresse: cache(r.siege?.adresse),
+    codePostal: cp,
+    ville: cache(r.siege?.libelle_commune),
+    departement: r.siege?.departement ?? (cp ? cp.slice(0, /^97|^98/.test(cp) ? 3 : 2) : null),
+    effectif: r.tranche_effectif_salarie ?? null,
+    creation: r.date_creation ?? null,
+  };
+}
+
+async function page(params: Record<string, string>) {
+  const url = `${URL_API}?${new URLSearchParams(params)}`;
+  return Reponse.parse(await lireJson(SOURCE, url));
+}
+
+export async function parSiren(siren: string): Promise<Entreprise | null> {
+  const r = await page({ q: siren, per_page: "1" });
+  const e = convertir(r.results[0]);
+  return e?.siren === siren ? e : null;
+}
+
+export async function parActivite(codes: string[], departement: string, tranches: string[], max: number): Promise<Entreprise[]> {
+  const sortie: Entreprise[] = [];
+  for (let p = 1; sortie.length < max && p <= 10; p++) {
+    const r = await page({
+      activite_principale: codes.join(","), departement, etat_administratif: "A",
+      est_entrepreneur_individuel: "false", est_association: "false", per_page: "25", page: String(p),
+      ...(tranches.length ? { tranche_effectif_salarie: tranches.join(",") } : {}),
+    });
+    for (const b of r.results) { const e = convertir(b); if (e) sortie.push(e); }
+    if (p >= r.total_pages) break;
+  }
+  return sortie.slice(0, max);
+}

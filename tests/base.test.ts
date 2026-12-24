@@ -1,0 +1,123 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { generateKeyPair, SignJWT } from "jose";
+import type Stripe from "stripe";
+import { sql, un, tx, autorise, maintenant } from "@/lib/db";
+import { lancer, menage, enregistrer, type Sources } from "@/lib/moteur";
+import { debloquer, retirer } from "@/lib/fiches";
+import { relierGoogle, verifierJetonGoogle } from "@/lib/google";
+import { creerJeton, jetonValable, utiliserJeton } from "@/lib/jetons";
+import { appliquer } from "@/lib/paiement";
+import { regler, charger } from "@/lib/reglages";
+import type { Entreprise, Signal } from "@/lib/sources/types";
+
+const REF = new Date("2026-12-24T10:00:00Z");
+const ent = (siren: string, x: Partial<Entreprise> = {}): Entreprise => ({ siren, nom: "E" + siren, naf: "56.10A", naf25: null, adresse: "1 rue", codePostal: "16100", ville: "Cognac", departement: "16", effectif: "01", creation: "2020-01-01", ...x });
+
+beforeEach(async () => {
+  await sql("truncate utilisateurs, recherches, entreprises, resultats, fiches, oppositions, sessions, jetons, reglages, factures, compteurs restart identity cascade");
+});
+const u1 = async (credits = 10, utilises = 4) => (await un<{ id: number }>("insert into utilisateurs(id,email,passe,cree,credits,utilises) values(1,'a@a.fr','x',$1,$2,$3) returning id", [maintenant(), credits, utilises]))!.id;
+const user = (id = 1) => un<Record<string, unknown>>("select * from utilisateurs where id=$1", [id]);
+
+const src = (x: Partial<Sources> = {}): Sources => ({
+  annonces: async (t) => (t === "creation" ? [{ siren: "111111111", type: "creation", date: "2026-12-20", source: "https://www.bodacc.fr/a" } as Signal] : []),
+  parSiren: async (n) => ent(n), parActivite: async () => ["222222222", "333333333", "111111111"].map((n) => ent(n)), ...x,
+});
+async function recherche() {
+  return (await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,cree,etat) values(1,'Sites','[\"16\"]','[\"56.10A\"]','toutes',$1,'en_cours') returning id", [maintenant()]))!.id;
+}
+
+describe("moteur Postgres", () => {
+  it("cherche, classe, ne double pas", async () => {
+    await u1(); const r = await recherche(); await lancer(r, src(), REF);
+    const rows = await sql<{ siren: string; signal: string }>("select siren,signal from resultats where recherche=$1 order by score desc", [r]);
+    expect(rows).toHaveLength(3); expect(rows[0]).toEqual({ siren: "111111111", signal: "creation" });
+  });
+  it("continue si une source tombe, le dit si tout tombe", async () => {
+    await u1(); const r = await recherche();
+    const ko = async () => { const { SourceIndisponible } = await import("@/lib/sources/types"); throw new SourceIndisponible("Le BODACC", "503"); };
+    await lancer(r, src({ annonces: ko }), REF);
+    expect((await un<{ etat: string; erreur: string }>("select etat,erreur from recherches where id=$1", [r]))!.erreur).toContain("BODACC");
+    const r2 = await recherche(); await lancer(r2, src({ annonces: ko, parActivite: ko }), REF);
+    expect((await un<{ etat: string }>("select etat from recherches where id=$1", [r2]))!.etat).toBe("echec");
+  });
+  it("quota : une seule fois par fiche, pas de dépassement", async () => {
+    await u1(6, 4); const r = await recherche(); await lancer(r, src(), REF);
+    expect(await debloquer(1, r, "111111111")).toBe("ok"); expect(await debloquer(1, r, "111111111")).toBe("ok");
+    expect(await debloquer(1, r, "222222222")).toBe("ok"); expect(await debloquer(1, r, "333333333")).toBe("quota");
+    expect((await user())!.utilises).toBe(6);
+  });
+  it("interdit de débloquer la recherche d'un autre", async () => {
+    await u1(); await un("insert into utilisateurs(id,email,passe,cree,credits) values(2,'b@b.fr','x',$1,10) returning id", [maintenant()]);
+    const r = await recherche(); await lancer(r, src(), REF);
+    expect(await debloquer(2, r, "111111111")).toBe("introuvable"); expect((await user(2))!.utilises).toBe(0);
+  });
+  it("retrait : partout et pour toujours", async () => {
+    await u1(); const r = await recherche(); await lancer(r, src(), REF); await debloquer(1, r, "111111111");
+    await retirer("111111111", ""); expect((await sql("select 1 from fiches"))).toHaveLength(0);
+    await lancer(r, src(), REF); expect(await un("select 1 from resultats where siren='111111111'")).toBeUndefined();
+  });
+  it("ménage sans toucher aux fiches débloquées", async () => {
+    await u1(); const r = await recherche(); await lancer(r, src(), REF); await debloquer(1, r, "111111111");
+    await menage(new Date(Date.now() + 200 * 86400000));
+    expect(await sql("select siren from entreprises")).toEqual([{ siren: "111111111" }]);
+  });
+  it("limite les essais", async () => { expect([await autorise("k", 2, 60000), await autorise("k", 2, 60000), await autorise("k", 2, 60000)]).toEqual([true, true, false]); });
+});
+
+describe("Google", () => {
+  it("vérifie signature, aud, nonce, email", async () => {
+    const { publicKey, privateKey } = await generateKeyPair("RS256"); const autre = await generateKeyPair("RS256");
+    const jeton = (x: object = {}, k = privateKey, aud = "client") => new SignJWT({ email: "A@A.fr", email_verified: true, nonce: "n", ...x }).setProtectedHeader({ alg: "RS256" }).setSubject("g1").setIssuer("https://accounts.google.com").setAudience(aud).setExpirationTime("5m").sign(k);
+    const lire = async () => publicKey;
+    expect(await verifierJetonGoogle(await jeton(), "client", "n", lire)).toEqual({ sub: "g1", email: "a@a.fr" });
+    await expect(verifierJetonGoogle(await jeton({}, autre.privateKey), "client", "n", lire)).rejects.toThrow();
+    await expect(verifierJetonGoogle(await jeton({}, privateKey, "x"), "client", "n", lire)).rejects.toThrow();
+    await expect(verifierJetonGoogle(await jeton({ nonce: "z" }), "client", "n", lire)).rejects.toThrow();
+    await expect(verifierJetonGoogle(await jeton({ email_verified: false }), "client", "n", lire)).rejects.toThrow();
+  });
+  it("crée (10 fiches), retrouve, et retire l'accès de l'imposteur", async () => {
+    const id = await relierGoogle({ sub: "g2", email: "b@b.fr" });
+    expect(await user(id)).toMatchObject({ credits: 10, verifie: true, passe: null });
+    expect(await relierGoogle({ sub: "g2", email: "z@z.fr" })).toBe(id);
+    await sql("insert into utilisateurs(id,email,passe,cree,credits,verifie) values(5,'c@c.fr','x',$1,10,false)", [maintenant()]);
+    await sql("insert into sessions values('s',5,$1)", [Date.now() + 1e10]);
+    await relierGoogle({ sub: "g9", email: "c@c.fr" });
+    expect(await user(5)).toMatchObject({ passe: null, verifie: true, google: "g9" });
+    expect(await sql("select 1 from sessions where utilisateur=5")).toHaveLength(0);
+  });
+});
+
+describe("jetons", () => {
+  it("usage unique, un nouveau annule l'ancien, et l'empreinte seule est stockée", async () => {
+    await u1();
+    const a = await tx((t) => creerJeton(t, "oubli", 1)); const b = await tx((t) => creerJeton(t, "oubli", 1));
+    expect(await tx((t) => jetonValable(t, "oubli", a))).toBeUndefined();
+    expect(await tx((t) => jetonValable(t, "oubli", b))).toMatchObject({ utilisateur: 1 });
+    expect(JSON.stringify(await sql("select * from jetons"))).not.toContain(b);
+    expect(await tx((t) => utiliserJeton(t, "oubli", b))).toMatchObject({ utilisateur: 1 });
+    expect(await tx((t) => utiliserJeton(t, "oubli", b))).toBeUndefined();
+  });
+});
+
+describe("Stripe", () => {
+  beforeEach(async () => { await regler("stripe_prix_solo", "p_solo"); await regler("stripe_prix_pro", "p_pro"); await charger(true); });
+  const facture = (id: string, raison = "subscription_cycle") => ({ type: "invoice.paid", data: { object: { id, billing_reason: raison, parent: { subscription_details: { subscription: "sub_1" } } } } }) as unknown as Stripe.Event;
+  const maj = (type = "customer.subscription.updated") => ({ type, data: { object: { id: "sub_1" } } }) as unknown as Stripe.Event;
+  const abo = (x: object = {}) => async () => ({ id: "sub_1", status: "active" as const, metadata: { utilisateur: "1", offre: "solo" }, customer: "cus_1", cancel_at: null, prix: "p_solo", ...x });
+  it("ouvre 100 fiches une seule fois, sans report", async () => {
+    await u1();
+    await appliquer(facture("in_1", "subscription_create"), abo()); await appliquer(facture("in_1", "subscription_create"), abo());
+    expect(await user()).toMatchObject({ offre: "solo", credits: 104, utilises: 4, abonnement: "sub_1", client_stripe: "cus_1" });
+    await appliquer(facture("in_2"), abo()); expect((await user())!.credits).toBe(104);
+  });
+  it("ignore non actif / facture sans rapport", async () => {
+    await u1(); await appliquer(facture("in_1"), abo({ status: "past_due" })); await appliquer(facture("in_3", "manual"), abo());
+    expect((await user())!.credits).toBe(10);
+  });
+  it("suit la résiliation puis ferme", async () => {
+    await u1(); await appliquer(facture("in_1"), abo({ prix: "p_pro" })); expect((await user())!.credits).toBe(304);
+    await appliquer(maj(), abo({ cancel_at: 1800000000 })); expect(await user()).toMatchObject({ abonnement_fin: "2027-01-15T08:00:00.000Z" });
+    await appliquer(maj("customer.subscription.deleted"), abo({ status: "canceled" })); expect(await user()).toMatchObject({ offre: "gratuit", credits: 4, abonnement: null });
+  });
+});

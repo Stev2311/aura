@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+cd "$(dirname "$0")" && exec docker compose exec -T -e OUTILS=1 app node outils.cjs "$@"

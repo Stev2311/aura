@@ -1,0 +1,28 @@
+import "server-only";
+import { sql, un } from "./db";
+
+export const CLES = ["google_id", "google_secret", "smtp_hote", "smtp_port", "smtp_utilisateur", "smtp_passe", "smtp_nom", "stripe_cle", "stripe_webhook", "stripe_prix_solo", "stripe_prix_pro", "stripe_portail", "claude_cle"] as const;
+export type Cle = (typeof CLES)[number];
+
+/** Réglages de la page d'administration, gardés en base. Les secrets ne repartent jamais vers le navigateur. */
+let cache: Record<string, string> = {};
+let relire = 0;
+export async function charger(force = false): Promise<Record<string, string>> {
+  if (force || Date.now() > relire) {
+    const l = await sql<{ cle: string; valeur: string }>("select cle,valeur from reglages");
+    cache = Object.fromEntries(l.map((r) => [r.cle, r.valeur]));
+    relire = Date.now() + 15_000;
+  }
+  return cache;
+}
+export async function regler(cle: Cle, valeur: string) {
+  if (valeur) await sql("insert into reglages(cle,valeur) values($1,$2) on conflict(cle) do update set valeur=excluded.valeur", [cle, valeur]);
+  else await sql("delete from reglages where cle=$1", [cle]);
+  await charger(true);
+}
+export const lire = (cle: Cle): string => cache[cle] ?? "";
+export const lireFrais = async (cle: Cle): Promise<string> => (await un<{ valeur: string }>("select valeur from reglages where cle=$1", [cle]))?.valeur ?? "";
+export const googleActif = () => Boolean(lire("google_id") && lire("google_secret"));
+export const emailActif = () => Boolean(lire("smtp_hote") && lire("smtp_utilisateur") && lire("smtp_passe"));
+export const paiementActif = () => Boolean(lire("stripe_cle") && lire("stripe_webhook") && lire("stripe_prix_solo") && lire("stripe_prix_pro"));
+export const adresseSite = () => (process.env.SITE || process.env.NEXT_PUBLIC_SITE || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, "");

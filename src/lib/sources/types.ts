@@ -1,0 +1,24 @@
+/** Seuls ces champs entrent dans l'application. Aucun nom de personne, aucun numéro, aucun e-mail. */
+export type Entreprise = {
+  siren: string;
+  nom: string;
+  naf: string | null;
+  naf25: string | null;
+  adresse: string | null;
+  codePostal: string | null;
+  ville: string | null;
+  departement: string | null;
+  effectif: string | null; // code de tranche Insee
+  creation: string | null; // aaaa-mm-jj
+};
+
+export type TypeSignal = "creation" | "reprise" | "jeune" | "aucun";
+
+export type Signal = { siren: string; type: TypeSignal; date: string | null; source: string };
+
+export class SourceIndisponible extends Error {
+  constructor(readonly source: string, detail: string) {
+    super(`${source} ne répond pas (${detail})`);
+    this.name = "SourceIndisponible";
+  }
+}

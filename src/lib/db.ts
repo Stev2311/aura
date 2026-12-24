@@ -1,0 +1,94 @@
+import "server-only";
+import { Pool, type PoolClient } from "pg";
+
+/**
+ * Base Postgres (Neon sur Vercel). Tout est asynchrone.
+ * `sql` pour une requête simple, `tx` pour un groupe tout-ou-rien.
+ */
+const SCHEMA = `
+create table if not exists utilisateurs(
+  id serial primary key, email text not null unique, passe text, cree text not null,
+  verifie boolean not null default false, admin boolean not null default false, google text unique,
+  client_stripe text unique, abonnement text, abonnement_fin text,
+  offre text not null default 'gratuit', credits integer not null, utilises integer not null default 0,
+  check (utilises <= credits));
+create table if not exists sessions(jeton text primary key, utilisateur integer not null references utilisateurs(id) on delete cascade, expire bigint not null);
+create table if not exists jetons(jeton text primary key, type text not null, utilisateur integer references utilisateurs(id) on delete cascade, expire bigint not null);
+create table if not exists reglages(cle text primary key, valeur text not null);
+create table if not exists factures(id text primary key, cree text not null);
+create table if not exists recherches(
+  id serial primary key, utilisateur integer not null references utilisateurs(id) on delete cascade,
+  offre text not null, departements text not null, codes text not null, taille text not null, cree text not null,
+  etat text not null default 'prete', erreur text);
+create index if not exists i_recherches on recherches(utilisateur, id);
+create table if not exists entreprises(
+  siren text primary key, nom text not null, naf text, naf25 text, adresse text, code_postal text, ville text, departement text,
+  effectif text, creation text, maj text not null);
+create table if not exists resultats(
+  recherche integer not null references recherches(id) on delete cascade, siren text not null references entreprises(siren) on delete cascade,
+  score integer not null, raisons text not null, signal text not null, signal_date text, source text not null,
+  primary key(recherche, siren));
+create table if not exists fiches(
+  utilisateur integer not null references utilisateurs(id) on delete cascade, siren text not null references entreprises(siren) on delete cascade,
+  recherche integer references recherches(id) on delete set null, offre text not null, raisons text not null, score integer not null,
+  signal text not null, signal_date text, source text not null,
+  debloquee text not null, statut text not null default 'a_contacter', note text not null default '', message text not null default '',
+  primary key(utilisateur, siren));
+create table if not exists oppositions(siren text primary key, email text, cree text not null);
+create table if not exists compteurs(cle text primary key, total integer not null, expire bigint not null);
+`;
+
+const g = globalThis as unknown as { bassin?: Pool; prete?: Promise<void> };
+function bassin(): Pool {
+  if (!g.bassin) {
+    const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+    if (!url) throw new Error("DATABASE_URL manquant");
+    g.bassin = new Pool({ connectionString: url, max: Number(process.env.PG_MAX) || 3, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000, ...(url.includes("sslmode=require") || url.includes("neon.tech") ? { ssl: { rejectUnauthorized: false } } : {}) });
+  }
+  return g.bassin;
+}
+/** Crée les tables une seule fois par instance. */
+export function pret(): Promise<void> {
+  if (!g.prete) g.prete = (async () => { await bassin().query(SCHEMA); })().catch((e) => { g.prete = undefined; throw e; });
+  return g.prete;
+}
+
+export type Ligne = Record<string, unknown>;
+export async function sql<T = Ligne>(texte: string, params: unknown[] = []): Promise<T[]> {
+  await pret();
+  return (await bassin().query(texte, params)).rows as T[];
+}
+export const un = async <T = Ligne>(texte: string, params: unknown[] = []): Promise<T | undefined> => (await sql<T>(texte, params))[0];
+
+export type Tx = { q: <T = Ligne>(texte: string, params?: unknown[]) => Promise<T[]>; un: <T = Ligne>(texte: string, params?: unknown[]) => Promise<T | undefined> };
+/** Transaction : tout réussit, ou rien n'est écrit. */
+export async function tx<R>(travail: (t: Tx) => Promise<R>): Promise<R> {
+  await pret();
+  const c: PoolClient = await bassin().connect();
+  try {
+    await c.query("begin");
+    const t: Tx = { q: async (s, p = []) => (await c.query(s, p)).rows as never[], un: async (s, p = []) => ((await c.query(s, p)).rows[0] as never) };
+    const r = await travail(t);
+    await c.query("commit");
+    return r;
+  } catch (e) { await c.query("rollback").catch(() => {}); throw e; }
+  finally { c.release(); }
+}
+
+export const maintenant = () => new Date().toISOString();
+
+/** Limite simple : au plus `max` actions par fenêtre. Faux si dépassé. */
+export async function autorise(cle: string, max: number, fenetreMs: number): Promise<boolean> {
+  return tx(async (t) => {
+    const now = Date.now();
+    await t.q("delete from compteurs where expire < $1", [now]);
+    await t.q("insert into compteurs(cle,total,expire) values($1,1,$2) on conflict(cle) do update set total=compteurs.total+1", [cle, now + fenetreMs]);
+    return ((await t.un("select total from compteurs where cle=$1", [cle])) as { total: number }).total <= max;
+  });
+}
+
+/** Au démarrage : une recherche coupée ne reste pas « en cours ». */
+export async function reparer() {
+  if (process.env.OUTILS) return;
+  await sql("update recherches set etat='echec', erreur='La recherche a été interrompue. Relancez-la.' where etat='en_cours'").catch(() => {});
+}

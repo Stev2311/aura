@@ -1,0 +1,10 @@
+import Link from "next/link";
+import { PRODUIT, REGLAGES } from "@/lib/config";
+export const metadata = { title: "Données personnelles" };
+export default function Page() { return <div className="etroit texte"><p className="info">Brouillon à compléter et à faire relire avant l'ouverture.</p><h1>Données personnelles</h1>
+  <h2>Si vous avez un compte</h2><p>On garde votre adresse e-mail, votre mot de passe sous forme chiffrée, vos recherches, vos fiches et vos notes. Elles servent à faire fonctionner le service. Vous pouvez tout effacer depuis votre page Compte.</p>
+  <h2>Si votre entreprise apparaît ici</h2><p>On affiche le nom, l'activité, l'adresse, la taille et la date de création de sociétés, à partir de sources officielles ouvertes. On ne garde ni numéro de téléphone, ni e-mail, ni nom de dirigeant. Les entrepreneurs individuels et les entreprises qui se sont opposées à la prospection ou à la diffusion de leurs données auprès de l'Insee sont écartés.</p><p>Vous pouvez <Link href="/retrait">retirer votre entreprise</Link> à tout moment.</p>
+  <h2>Durée</h2><p>Une entreprise trouvée mais jamais débloquée est effacée après {REGLAGES.joursConservation} jours. Une session dure {REGLAGES.joursSession} jours.</p>
+  <h2>Prestataires</h2><p>L'hébergement est assuré par OVH. Si la rédaction assistée est activée, le texte de votre offre et les informations de la fiche sont envoyés à Anthropic pour préparer le message. Le paiement passe par Stripe, qui reçoit votre e-mail et vos informations de carte. On ne voit jamais votre carte. Si vous choisissez la connexion Google, Google nous transmet seulement votre adresse e-mail et un identifiant.</p>
+  <h2>Cookies</h2><p>Un cookie nécessaire pour rester connecté, et un autre pendant quelques minutes si vous utilisez Google. Aucun suivi publicitaire.</p>
+  <h2>Vos droits</h2><p>Accès, rectification, effacement et opposition : écrivez à [adresse e-mail]. Vous pouvez aussi saisir la CNIL.</p><p>Responsable : {PRODUIT.editeur}.</p></div>; }

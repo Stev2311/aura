@@ -1,0 +1,29 @@
+import { un } from "@/lib/db";
+import { exigerAdmin } from "@/lib/session";
+import { PRODUIT } from "@/lib/config";
+import { adresseSite, charger, emailActif, googleActif, lire, paiementActif } from "@/lib/reglages";
+import { iaActive } from "@/lib/claude";
+import { ReglageClaude, ReglageEmail, ReglageGoogle, ReglageStripe } from "@/composants/champs";
+export const metadata = { title: "Réglages" };
+
+const Partie = ({ titre, actif, oui, children }: { titre: string; actif: boolean; oui: string; children: React.ReactNode }) =>
+  <details className="reglage" open={!actif}><summary><h2>{titre}</h2><span className={actif ? "oui" : undefined}>{actif ? oui : "À relier"}</span></summary>{children}</details>;
+export default async function Page() {
+  await exigerAdmin();
+  await charger(true);
+  const n = (await un<{ c: number; p: number; fi: number }>("select count(*)::int c, count(*) filter (where offre<>'gratuit')::int p, coalesce(sum(utilises),0)::int fi from utilisateurs"))!;
+  const test = lire("stripe_cle").includes("_test_");
+  return <div className="etroit texte"><h1>Réglages</h1>
+    <p>{n.c} compte{n.c > 1 ? "s" : ""}, {n.p} abonné{n.p > 1 ? "s" : ""}, {n.fi} fiche{n.fi > 1 ? "s" : ""} débloquée{n.fi > 1 ? "s" : ""}.</p>
+    <Partie titre="Connexion avec Google" actif={googleActif()} oui="Relié">
+      <p>Dans Google Cloud, créez un client OAuth de type application Web, avec cette adresse de retour :</p>
+      <p className="code">{adresseSite()}/api/google/retour</p>
+      <ReglageGoogle id={lire("google_id")} pose={Boolean(lire("google_secret"))} /></Partie>
+    <Partie titre="E-mails" actif={emailActif()} oui={lire("smtp_utilisateur")}>
+      <p>L'adresse professionnelle qui envoie les confirmations et les mots de passe oubliés.</p>
+      <ReglageEmail pose={Boolean(lire("smtp_passe"))} initial={{ utilisateur: lire("smtp_utilisateur"), nom: lire("smtp_nom") || PRODUIT.nom, hote: lire("smtp_hote"), port: lire("smtp_port") || "465" }} /></Partie>
+    <Partie titre="Paiement avec Stripe" actif={paiementActif()} oui={test ? "Relié en mode essai" : "Relié"}>
+      <p>Collez votre clé secrète. Les formules, les prix et la gestion des abonnements se créent tout seuls dans Stripe.</p>
+      <ReglageStripe /></Partie>
+    <Partie titre="Rédaction assistée" actif={iaActive()} oui="Activée"><p>Facultatif. Avec une clé, le ciblage et les messages sont plus fins.</p><ReglageClaude /></Partie></div>;
+}
