@@ -60,6 +60,8 @@ function bassin(): Pool {
     const url = adresseBase();
     if (!url) throw new Error("DATABASE_URL manquant");
     g.bassin = new Pool({ connectionString: url, options: `-c search_path=${ESPACE}`, max: Number(process.env.PG_MAX) || 3, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000 });
+    // Neon coupe les connexions inactives en se mettant en veille : on en ouvrira une autre, sans faire tomber la page.
+    g.bassin.on("error", (e) => console.warn("Connexion inactive fermée par la base", e.message));
   }
   return g.bassin;
 }
