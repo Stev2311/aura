@@ -11,7 +11,7 @@ import { lireAvis } from "@/lib/sources/boamp";
 import { contactDePage, emailGeneral, ligneFixe } from "@/lib/sources/contact";
 import { lireEvenement, natureModification } from "@/lib/sources/evenements";
 import { budgetDe } from "@/lib/budget";
-import { adresses, chercherSite, constater, prive, reconnaitre, type Cible } from "@/lib/sources/site";
+import { adresses, Bloque, chercherSite, constater, prive, reconnaitre, type Cible } from "@/lib/sources/site";
 import { chiffrer, verifier } from "@/lib/passe";
 import { ACTIVITES, codeConnu, versNaf25 } from "@/lib/naf";
 import type { Entreprise, Signal } from "@/lib/sources/types";
@@ -81,7 +81,7 @@ describe("besoin et budget", () => {
 describe("site internet", () => {
   const c: Cible = { siren: "123456782", nom: "SARL LA TABLE DU QUAI", enseigne: null, ville: "COGNAC", codePostal: "16100" };
   const page = (corps: string, tete = '<meta name="viewport" content="width=device-width"><title>La Table du Quai, Cognac</title><meta name="description" content="Restaurant au bord de la Charente à Cognac."><h1>x</h1>') => `<html><head>${tete}</head><body>${corps} ${"mot ".repeat(60)}</body></html>`;
-  const outils = (pages: Record<string, string | null>) => ({ existe: async (h: string) => h in pages, ouvrir: async (u: string) => { const h = pages[new URL(u).hostname]; if (!h) throw new Error("coupé"); return { url: u, html: h }; } });
+  const outils = (pages: Record<string, string | null>) => ({ existe: async (h: string) => h in pages, ouvrir: async (u: string) => { const h = pages[new URL(u).hostname]; if (!h) throw new Bloque(); return { url: u, html: h }; } });
   it("devine les adresses, refuse les noms trop courts", () => { const a = adresses(c); expect(a).toContain("latableduquai.fr"); expect(a).toContain("la-table-du-quai.com"); expect(a).toContain("table-quai-cognac.fr"); expect(adresses({ ...c, nom: "SARL AB" })).toEqual([]); });
   it("reconnaît par SIREN ou par nom et ville", () => {
     expect(reconnaitre(c, page("RCS 123 456 782"))).toBe("oui"); expect(reconnaitre(c, page("La Table du Quai, Cognac"))).toBe("oui");

@@ -29,14 +29,19 @@ export function adresses(c: Cible): string[] {
 
 export const prive = (ip: string) => /^(0|10|127)\.|^169\.254\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|^(22[4-9]|2[3-5]\d)\./.test(ip) || /^(::|f[cde]|ff)/i.test(ip);
 type Page = { url: string; html: string };
+export class Bloque extends Error {}
 type Outils = { existe: (hote: string) => Promise<boolean | null>; ouvrir: (url: string) => Promise<Page | null> };
 
 const dns = new Resolver({ timeout: 1500, tries: 2 });
+const secours = new Resolver({ timeout: 2000, tries: 1 }); secours.setServers(["1.1.1.1", "8.8.8.8"]);
 const ABSENT = ["ENOTFOUND", "ENODATA"];
 const reel: Outils = {
   async existe(hote) {
-    try { const a = await dns.resolve4(hote); return a.length > 0 && a.every((ip) => !prive(ip)); }
-    catch (e) { return ABSENT.includes((e as { code?: string }).code ?? "") ? false : null; }
+    for (const r of [dns, secours]) {
+      try { const a = await r.resolve4(hote); return a.length > 0 && a.every((ip) => !prive(ip)); }
+      catch (e) { if (ABSENT.includes((e as { code?: string }).code ?? "")) return false; }
+    }
+    return null;
   },
   async ouvrir(depart) {
     let url = depart;
@@ -46,6 +51,7 @@ const reel: Outils = {
       const r = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(6000), cache: "no-store", headers: { "User-Agent": "Mozilla/5.0 (compatible; Flair/1.0)", Accept: "text/html", "Accept-Language": "fr" } });
       const suite = r.headers.get("location");
       if (r.status >= 300 && r.status < 400 && suite) { await r.body?.cancel(); url = new URL(suite, url).href; continue; }
+      if ([401, 403, 429, 503].includes(r.status)) { await r.body?.cancel(); throw new Bloque(); } // le site existe mais refuse la visite
       if (!r.ok || !/html/i.test(r.headers.get("content-type") ?? "html")) { await r.body?.cancel(); return null; }
       const lecteur = r.body?.getReader(); if (!lecteur) return null;
       const morceaux: Uint8Array[] = []; let total = 0;
@@ -98,8 +104,8 @@ export async function chercherSite(c: Cible, o: Outils = reel): Promise<Site> {
   let doute = etats.filter((e) => e === null).length > liste.length / 3, possible: string | null = null;
   for (const hote of liste.filter((_, i) => etats[i]).slice(0, 5)) {
     let page: Page | null = null;
-    for (const url of [`https://${hote}/`, `http://${hote}/`]) { try { page = await o.ouvrir(url); if (page) break; } catch { doute = true; } }
-    if (!page) { doute = true; continue; }
+    for (const url of [`https://${hote}/`, `http://${hote}/`]) { try { page = await o.ouvrir(url); if (page) break; } catch (e) { if (e instanceof Bloque || (e as Error).name === "TimeoutError") doute = true; } }
+    if (!page) continue; // domaine sans page : ce n'est pas un site
     let avis = reconnaitre(c, page.html), contact = contactDePage(page.html, page.url);
     if (avis === "non") continue;
     // Le nom seul ne suffit pas : deux « L'Instant » existent. On lit les mentions légales et la page contact avant de conclure.
