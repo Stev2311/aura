@@ -31,7 +31,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const lieux = (JSON.parse(r.departements) as string[]).map(nomDepartement).join(", ");
 
   if (r.etat === "brouillon" || r.etat === "echec") {
-    return <div className="large moyen"><h1>Qui voulez‑vous contacter ?</h1>
+    return <div className="large moyen"><h1>Qui contacter ?</h1>
       <p className="rappel">{r.offre}<span>{lieux}</span></p>
       {r.erreur && <p className="erreur" role="alert">{r.erreur}</p>}
       <Formulaire action={lancerRecherche} className="pile"><input type="hidden" name="id" value={r.id} />

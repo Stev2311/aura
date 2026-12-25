@@ -11,8 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/familjen-grotesk": "^5.3.1",
-    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/mona-sans": "^5.3.1",
     "jose": "^6.3.1",
     "motion": "^15.0.3",
     "next": "^16.5.3",

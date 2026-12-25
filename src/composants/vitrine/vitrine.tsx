@@ -1,47 +1,72 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
-import { OFFRES_DEMO } from "./boutiques";
-import { Fenetre } from "@/composants/fenetre";
-import { RueAllumee, RueVivante } from "./rue";
+import { animate, AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
+import { carreaux, Fenetre } from "@/composants/fenetre";
+import { OFFRES_DEMO, Tri } from "./tri";
 
-type Client = { nom: string; ville: string; metier: string; raison: string; quand: string; taille: string; creee: string; n: number; message: string };
-const CLIENTS: Client[] = [
-  { nom: "La Table du Quai", ville: "Cognac", metier: "Restaurant", raison: "Vient d’ouvrir", quand: "il y a 4 jours", taille: "1 à 2 salariés", creee: "Ce mois-ci", n: 4, message: "Bonjour, j’ai vu que La Table du Quai vient d’ouvrir à Cognac, félicitations. Je crée des sites pour les restaurants, avec la carte et la réservation. Si vous n’en avez pas encore, je peux vous montrer un exemple cette semaine." },
-  { nom: "Salon Josette", ville: "Jarnac", metier: "Coiffure", raison: "Vient d’ouvrir", quand: "il y a 9 jours", taille: "Pas de salarié", creee: "Ce mois-ci", n: 4, message: "Bonjour, le Salon Josette vient d’ouvrir à Jarnac et je tenais à vous souhaiter un bon démarrage. Je crée des sites avec prise de rendez-vous pour les salons. Est-ce que je peux vous en montrer un ?" },
-  { nom: "Pivoine", ville: "Saintes", metier: "Fleuriste", raison: "Change de propriétaire", quand: "il y a 8 jours", taille: "1 à 2 salariés", creee: "2014", n: 3, message: "Bonjour, j’ai appris que Pivoine changeait de mains à Saintes. C’est souvent le moment de rafraîchir le site. Je peux regarder l’actuel et vous dire en deux minutes ce que je garderais." },
-  { nom: "Fournil Aubin", ville: "Angoulême", metier: "Boulangerie", raison: "Change de propriétaire", quand: "il y a 6 jours", taille: "3 à 5 salariés", creee: "2009", n: 3, message: "Bonjour, vous venez de reprendre le Fournil Aubin à Angoulême, bravo. Je crée des sites pour les commerces de bouche. Si l’ancien site est parti avec l’ancien propriétaire, je peux vous aider à repartir vite." },
-  { nom: "Salle Octave", ville: "Royan", metier: "Salle de sport", raison: "Vient d’ouvrir", quand: "il y a 3 jours", taille: "1 à 2 salariés", creee: "Ce mois-ci", n: 3, message: "Bonjour, la Salle Octave vient d’ouvrir à Royan. Je crée des sites où les adhérents s’inscrivent en ligne. Est-ce que le sujet est déjà réglé de votre côté ?" },
-];
-
-function Machine({ texte }: { texte: string }) {
-  const calme = useReducedMotion(); const ref = useRef<HTMLParagraphElement>(null); const vu = useInView(ref, { amount: .3 });
-  const [n, setN] = useState(0);
-  useEffect(() => { if (!vu) return; if (calme) { setN(texte.length); return; } setN(0); const t = setInterval(() => setN((v) => { if (v >= texte.length) clearInterval(t); return v + 2; }), 26); return () => clearInterval(t); }, [texte, vu, calme]);
-  return <p ref={ref} className="v-message"><span className="v-lu">{texte}</span><span aria-hidden="true">{texte.slice(0, n)}{n < texte.length && <i />}<span className="v-reste">{texte.slice(n)}</span></span></p>;
+/** Un grand titre dont chaque mot monte à sa place quand on y arrive. */
+function Titre({ children }: { children: string }) {
+  return <motion.h2 aria-label={children} initial="bas" whileInView="haut" viewport={{ once: true, amount: .6 }} transition={{ staggerChildren: .07 }}>
+    {children.split(" ").map((m, i) => <span key={i} className="v-cache" aria-hidden="true"><motion.span variants={{ bas: { y: "105%", rotate: 5 }, haut: { y: 0, rotate: 0 } }} transition={{ type: "spring", stiffness: 190, damping: 22 }}>{m}</motion.span> </span>)}</motion.h2>;
 }
 
+const CRITERES = [
+  { titre: "Le bon métier.", texte: "Vous vendez aux restaurants ? Flair ne regarde que les restaurants." },
+  { titre: "Le bon endroit.", texte: "Vos départements, et rien d’autre." },
+  { titre: "La bonne taille.", texte: "De l’indépendant à 250 salariés, c’est vous qui choisissez." },
+  { titre: "Le bon moment.", texte: "Une ouverture, une reprise. Flair le voit dans les annonces officielles." },
+  { titre: "C’est pour vous.", texte: "Tout est réuni. L’entreprise entre dans votre fiche." },
+];
+const COINS = [[0, 0], [52, 0], [0, 52], [52, 52]] as const;
+/** On descend, les quatre carreaux du logo s'allument un par un, puis se rejoignent. */
+function Criteres() {
+  const ref = useRef<HTMLElement>(null); const [n, setN] = useState(0);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  useMotionValueEvent(scrollYProgress, "change", (v) => setN(Math.min(4, Math.max(0, Math.floor(v * 5)))));
+  const c = CRITERES[n]!, tout = n === 4;
+  return <section className="v-criteres" ref={ref}><div className="v-fixe">
+    <motion.svg viewBox="-8 -8 116 116" aria-hidden="true" animate={{ rotate: tout ? 90 : 0, scale: tout ? 1.04 : 1 }} transition={{ type: "spring", stiffness: 120, damping: 15 }}>
+      {COINS.map(([x, y], i) => <motion.rect key={i} width="48" height="48" rx="12" initial={false}
+        animate={{ x: tout ? (x ? 50 : 2) : x, y: tout ? (y ? 50 : 2) : y, scale: i <= n ? 1 : .34, fill: tout ? "#B0173C" : i <= n ? "#FFFFFF" : "#3A3A3A" }} transition={{ type: "spring", stiffness: 260, damping: 20, delay: tout ? i * .05 : 0 }} />)}
+    </motion.svg>
+    <div className="v-crit"><AnimatePresence mode="wait" initial={false}><motion.div key={n} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -50, opacity: 0 }} transition={{ duration: .24, ease: [.2, .8, .2, 1] }}><p className="v-geant">{c.titre}</p><p>{c.texte}</p></motion.div></AnimatePresence></div>
+  </div></section>;
+}
+
+type Client = { nom: string; ville: string; metier: string; raison: string; quand: string; taille: string; moment: number };
+const CLIENTS: Client[] = [
+  { nom: "La Table du Quai", ville: "Cognac", metier: "Restaurant", raison: "Vient d’ouvrir", quand: "il y a 4 jours", taille: "1 à 2 salariés", moment: 45 },
+  { nom: "Pivoine", ville: "Saintes", metier: "Fleuriste", raison: "Change de propriétaire", quand: "il y a 8 jours", taille: "1 à 2 salariés", moment: 42 },
+  { nom: "Salon Josette", ville: "Jarnac", metier: "Coiffeur", raison: "Vient d’ouvrir", quand: "il y a 3 semaines", taille: "Aucun salarié", moment: 38 },
+  { nom: "Fournil Aubin", ville: "Angoulême", metier: "Boulangerie", raison: "Change de propriétaire", quand: "il y a 6 semaines", taille: "3 à 5 salariés", moment: 26 },
+  { nom: "Salle Octave", ville: "Royan", metier: "Salle de sport", raison: "Vient d’ouvrir", quand: "il y a 4 mois", taille: "1 à 2 salariés", moment: 16 },
+];
+const note = (c: Client) => 35 + 12 + 8 + c.moment;
+function Compteur({ n }: { n: number }) {
+  const ref = useRef<HTMLSpanElement>(null), avant = useRef(0), vu = useInView(ref, { once: true, amount: .5 }), calme = useReducedMotion();
+  useEffect(() => { if (!vu) return; const a = animate(avant.current, n, { duration: calme ? 0 : .7, ease: [.2, .8, .2, 1], onUpdate: (v) => { avant.current = v; if (ref.current) ref.current.textContent = String(Math.round(v)); } }); return () => a.stop(); }, [n, vu, calme]);
+  return <span ref={ref}>0</span>;
+}
 function Fiche() {
   const [i, setI] = useState(0); const c = CLIENTS[i]!;
+  const barres = [["Métier visé", 35, 35], ["Moment", c.moment, 45], ["Taille", 12, 12], ["Adresse", 8, 8]] as const;
   return <div className="v-fiche">
     <ul>{CLIENTS.map((x, k) => <li key={x.nom}><button type="button" aria-pressed={k === i} onClick={() => setI(k)}>
       {k === i && <motion.span layoutId="choix" className="v-choix" transition={{ type: "spring", stiffness: 380, damping: 34 }} />}
-      <Fenetre n={x.n} /><span><b>{x.metier}</b><small>{x.ville}</small></span><em>{x.raison}</em></button></li>)}
+      <Fenetre n={carreaux(note(x))} /><span><b>{x.metier}</b><small>{x.ville}</small></span><em>{x.raison}</em></button></li>)}
       <li className="v-suite">et cinq autres dans la même fiche</li></ul>
-    <AnimatePresence mode="wait" initial={false}><motion.article key={c.nom} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: .24, ease: [.2, .7, .2, 1] }}>
-      <div className="v-nom"><h3>{c.nom}</h3><Fenetre n={c.n} taille={46} /></div>
-      <p className="v-raison">{c.raison} {c.quand}</p>
-      <dl><div><dt>Activité</dt><dd>{c.metier}</dd></div><div><dt>Ville</dt><dd>{c.ville}</dd></div><div><dt>Équipe</dt><dd>{c.taille}</dd></div><div><dt>Création</dt><dd>{c.creee}</dd></div></dl>
-      <Machine texte={c.message} />
-    </motion.article></AnimatePresence>
-  </div>;
+    <article><AnimatePresence mode="wait" initial={false}><motion.div key={c.nom} initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: .2 }}>
+      <p className="v-raison">{c.raison} {c.quand}</p><h3>{c.nom}</h3><p>{c.metier}, {c.ville}. {c.taille}.</p></motion.div></AnimatePresence>
+      <p className="v-note"><Compteur n={note(c)} /><small>sur 100</small></p>
+      <dl>{barres.map(([nom, v, max]) => <div key={nom}><dt>{nom}</dt><dd><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: v / max }} animate={{ scaleX: v / max }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 120, damping: 20 }} /></dd></div>)}</dl>
+    </article></div>;
 }
 
 const ANNONCE: [string, boolean][] = [["Greffe du tribunal de commerce d’Angoulême. Immatriculation au registre du commerce et des sociétés. Dénomination", false], ["LA TABLE DU QUAI,", true], ["forme société à responsabilité limitée, au capital de 8 000 euros, siège social", false], ["12 quai des Tanneurs, Cognac,", true], ["objet et activité principale", false], ["restauration traditionnelle", true], ["sur place, toutes opérations s’y rapportant directement ou indirectement, durée 99 ans, date de commencement d’activité", false], ["20 décembre.", true], ["Établissement principal acquis par création. Avis publié au bulletin officiel, page 46.", false]];
 function Mot({ p, a, b, utile, children }: { p: MotionValue<number>; a: number; b: number; utile: boolean; children: string }) {
-  const color = useTransform(p, [a, b], ["#A9C9B4", utile ? "#FFD76A" : "#2C6650"]);
-  return <motion.span style={{ color }}>{children} </motion.span>;
+  const color = useTransform(p, [a, b], ["#6F6F6C", utile ? "#0A0A0A" : "#DEDEDC"]);
+  return <motion.span className={utile ? "utile" : undefined} style={{ color }}>{children} </motion.span>;
 }
 function Annonce() {
   const ref = useRef<HTMLParagraphElement>(null);
@@ -50,16 +75,14 @@ function Annonce() {
   return <p className="v-annonce" ref={ref}>{mots.map(([m, u], i) => <Mot key={i} p={scrollYProgress} a={i / mots.length * .85} b={i / mots.length * .85 + .15} utile={u}>{m}</Mot>)}</p>;
 }
 
-const Monte = ({ children, className }: { children: React.ReactNode; className?: string }) => <motion.div className={className} initial={{ opacity: 0, y: 60, scale: .97 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, amount: .2 }} transition={{ type: "spring", stiffness: 70, damping: 18 }}>{children}</motion.div>;
-
 export function Vitrine({ clients }: { clients: number }) {
   const [o, setO] = useState(0); const [saisie, setSaisie] = useState("");
   const calme = useReducedMotion();
   return <div className="v">
     <section className="v-haut">
+      <h1 aria-label="Trouvez qui achète."><span className="v-cache" aria-hidden="true"><span>Trouvez</span> </span><span className="v-cache" aria-hidden="true"><span>qui</span> </span><span className="v-cache" aria-hidden="true"><span>achète.</span></span></h1>
       <div className="v-dire">
-        <h1>Ça <span className="v-allume">vient d’ouvrir</span><br /> à côté de chez vous.</h1>
-        <p>Dites ce que vous vendez. Flair trouve les entreprises qui bougent autour de vous et vous donne une bonne raison d’aller les voir.</p>
+        <p>Dites ce que vous vendez. Flair trouve les entreprises à qui le vendre.</p>
         <div className="v-agir"><form action="/inscription">
           <label htmlFor="offre">Je vends</label>
           <div className="v-champ"><input id="offre" name="offre" maxLength={300} value={saisie} onChange={(e) => setSaisie(e.target.value)} autoComplete="off" placeholder={calme ? OFFRES_DEMO[0]!.texte : " "} />
@@ -68,31 +91,29 @@ export function Vitrine({ clients }: { clients: number }) {
         </form>
         <p className="v-petit">Les {clients} premiers sont offerts, sans carte bancaire.</p></div>
       </div>
-      <RueVivante offre={o} onFin={() => setO((v) => (v + 1) % OFFRES_DEMO.length)} />
-      <div className="v-essais" role="group" aria-label="Changer ce que vous vendez dans la démonstration">{OFFRES_DEMO.map((x, i) => <button key={x.texte} type="button" aria-pressed={i === o} onClick={() => { setSaisie(""); setO(i); }}>{i === o && <motion.span layoutId="essai" className="v-choix" transition={{ type: "spring", stiffness: 380, damping: 34 }} />}<span>{x.texte}</span></button>)}</div>
-      <p className="v-invente">Rue et commerces inventés pour la démonstration.</p>
+      <Tri offre={o} onFin={() => setO((v) => (v + 1) % OFFRES_DEMO.length)} />
+      <p className="v-invente">Démonstration, avec des entreprises inventées.</p>
     </section>
+
+    <Criteres />
 
     <section className="v-large" id="fiche">
-      <div className="v-titre"><h2>Une fiche, dix clients. Pas un annuaire.</h2><p>Dix entreprises choisies pour ce que vous vendez, avec la raison d’y aller et un premier message déjà écrit. Vous relisez, vous envoyez.</p></div>
-      <Monte><Fiche /></Monte>
+      <div className="v-titre"><Titre>Dix clients. Pas mille.</Titre><p>Une fiche contient les dix entreprises les mieux notées pour ce que vous vendez. Vous savez pourquoi chacune est là.</p></div>
+      <Fiche />
     </section>
 
-    <section className="v-large v-lecture">
-      <div className="v-titre"><h2>Les annonces officielles sont publiques. Personne n’a envie de les lire.</h2><p>Flair les épluche pour vous et ne garde que ce qui vous sert.</p></div>
+    <section className="v-large">
+      <div className="v-titre"><Titre>Flair lit tout.</Titre><p>Les annonces légales sont publiques, longues et illisibles. Flair ne garde que ce qui vous sert.</p></div>
       <Annonce />
     </section>
 
-    <section className="v-large v-promesse">
-      <h2>Aucun numéro de téléphone. Aucun nom de dirigeant. Juste des entreprises, et une bonne raison de leur écrire.</h2>
-      <p>Une entreprise ne veut pas apparaître ? <Link href="/retrait">Elle se retire toute seule</Link>, et c’est immédiat.</p>
+    <section className="v-large v-regles">
+      <div className="v-titre"><Titre>Tout est officiel.</Titre><p>Flair ne lit que des sources publiques. Une entreprise ne veut pas apparaître ? <Link href="/retrait">Elle se retire toute seule</Link>, et c’est immédiat.</p></div>
     </section>
 
-    <section className="v-final">
-      <div className="v-titre"><h2>La prochaine vitrine qui s’allume peut devenir votre client.</h2>
-        <p>Avec la formule Découverte, votre première fiche de {clients} clients est offerte. Les formules Solo et Pro arrivent bientôt.</p>
-        <Link className="v-bouton" href="/inscription">Créer mon compte</Link></div>
-      <RueAllumee />
-    </section>
+    <section className="v-final"><div className="v-titre"><Titre>Vos dix premiers.</Titre>
+      <motion.div className="v-dix" aria-hidden="true" initial="bas" whileInView="haut" viewport={{ once: true, amount: .5 }} transition={{ staggerChildren: .06 }}>{Array.from({ length: 10 }, (_, i) => <motion.i key={i} variants={{ bas: { y: -180, rotate: -40, opacity: 0 }, haut: { y: 0, rotate: 0, opacity: 1 } }} transition={{ type: "spring", stiffness: 210, damping: 13 }} whileHover={{ y: -14, rotate: 12 }} />)}</motion.div>
+      <p>La formule Découverte est offerte. Solo et Pro arrivent bientôt.</p>
+      <Link className="v-bouton" href="/inscription">Créer mon compte</Link></div></section>
   </div>;
 }

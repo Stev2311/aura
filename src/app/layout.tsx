@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import "@fontsource-variable/familjen-grotesk";
-import "@fontsource-variable/figtree";
+import "@fontsource-variable/mona-sans/wdth.css";
 import "./style.css";
 import "@/composants/vitrine/vitrine.css";
 import { DEMO, PRODUIT } from "@/lib/config";
@@ -10,7 +9,7 @@ import { Onglets } from "@/composants/onglets";
 import { charger, emailActif } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: { default: `${PRODUIT.nom}, trouver des entreprises à contacter`, template: `%s, ${PRODUIT.nom}` }, description: PRODUIT.promesse };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0C3B2E" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FFFFFF" };
 export const dynamic = "force-dynamic";
 
 export default async function Cadre({ children }: { children: React.ReactNode }) {
@@ -21,7 +20,7 @@ export default async function Cadre({ children }: { children: React.ReactNode })
       <a className="saut" href="#contenu">Aller au contenu</a>
       {DEMO && <p className="demo">Version d'essai, toutes les entreprises affichées sont inventées.</p>}
       <header className="tete"><div className="large">
-        <Link href={u ? "/recherche" : "/"} className="marque"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="12" height="12" rx="3" fill="currentColor" opacity=".35" /><rect x="14" width="12" height="12" rx="3" fill="#FFD76A" /><rect y="14" width="12" height="12" rx="3" fill="currentColor" opacity=".35" /><rect x="14" y="14" width="12" height="12" rx="3" fill="currentColor" opacity=".35" /></svg>{PRODUIT.nom}</Link>
+        <Link href={u ? "/recherche" : "/"} className="marque"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="12" height="12" rx="3" fill="currentColor" /><rect x="14" width="12" height="12" rx="3" fill="#8C1030" /><rect y="14" width="12" height="12" rx="3" fill="currentColor" /><rect x="14" y="14" width="12" height="12" rx="3" fill="currentColor" /></svg>{PRODUIT.nom}</Link>
         {u ? <Onglets admin={Boolean(u.admin)} />
           : <nav aria-label="Navigation principale"><Link href="/connexion">Se connecter</Link><Link href="/inscription" className="fort">Créer un compte</Link></nav>}</div>
       </header>
