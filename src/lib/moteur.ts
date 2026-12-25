@@ -68,7 +68,7 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
   const enCache = (siren: string) => un<L>("select * from entreprises where siren=$1 and maj > $2", [siren, ilYA(30, ref)]);
   const candidats = new Map<string, { e: Entreprise; s: Signal }>();
   const pannes = new Set<string>();
-  const garder = async (e: Entreprise, s: Signal) => { if (!candidats.has(e.siren) && !refuses.has(e.siren)) { candidats.set(e.siren, { e, s }); await enregistrer(e); } };
+  const garder = async (e: Entreprise, s: Signal) => { if (!candidats.has(e.siren) && !refuses.has(e.siren) && (!e.departement || deps.includes(e.departement))) { candidats.set(e.siren, { e, s }); await enregistrer(e); } };
   const essayer = async (f: () => Promise<void>) => { try { await f(); } catch (x) { if (x instanceof SourceIndisponible) pannes.add(x.source); else throw x; } };
   const suivre = (liste: Signal[]) => parGroupe(liste, 5, async (s) => {
     if (candidats.has(s.siren) || refuses.has(s.siren)) return;

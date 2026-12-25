@@ -124,6 +124,7 @@ describe("nouvelles sources", () => {
     expect(emailGeneral("Contact@Table.fr", "www.table.fr")).toBe("contact@table.fr"); expect(emailGeneral("jean.dupont@table.fr")).toBeNull(); expect(emailGeneral("contact@agence-web.com", "table.fr")).toBeNull();
     expect(ligneFixe("+33 (0)5 45 12 34 56")).toBe("05 45 12 34 56"); expect(ligneFixe("06 12 34 56 78")).toBeNull(); expect(ligneFixe("+33612345678")).toBeNull();
     expect(contactDePage('<a href="mailto:jean@x.fr">a</a><a href="mailto:info@x.fr?subject=a">b</a><a href="tel:0545123456">c</a>', "https://x.fr/")).toEqual({ email: "info@x.fr", tel: "05 45 12 34 56" });
+    expect(contactDePage("<p>Appelez le 05.45.12.34.56 ou le 06 11 22 33 44, contact@x.fr</p>", "https://www.x.fr/")).toEqual({ email: "contact@x.fr", tel: "05 45 12 34 56" });
   });
 });
 describe("divers", () => {

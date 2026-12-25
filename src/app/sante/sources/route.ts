@@ -38,6 +38,16 @@ export async function GET(req: Request) {
     return Response.json({ ...r, n: l.length, marches: m?.n, signaux: compter(l.map((x) => String(x.signal))), sites: compter(l.slice(0, 80).map((x) => String(x.site_etat))), contacts: l.filter((x) => x.mail || x.tel).length, scores: l.slice(0, 40).map((x) => x.score), tete: l.slice(0, 8) });
   }
   if (quoi === "fin") { await sql("delete from utilisateurs where email=$1", [MAIL]); return Response.json("effacé"); }
+  if (quoi === "rejets") return Response.json(await essai(async () => {
+    const l = await bodacc.annonces("creation", dep, ilYA(45), 100, ""), t: string[] = [];
+    await Promise.all(l.map(async (s) => {
+      const { results: [x] } = (await lireJson("a", `https://recherche-entreprises.api.gouv.fr/search?q=${s.siren}&per_page=1`)) as { results: Record<string, any>[] }; // eslint-disable-line
+      if (!x || x.siren !== s.siren) return t.push("absente de l'annuaire");
+      const garde = annuaire.convertir(x);
+      t.push(garde ? `gardée ${garde.departement === dep ? "ici" : "ailleurs"} ${ACTIVITES.some((a) => a.code === garde.naf) ? "connue" : "naf " + garde.naf}` : `rejetée etat=${x.etat_administratif} opp=${x.opposition_diffusion_commerciale} diff=${x.statut_diffusion} nat=${String(x.nature_juridique).slice(0, 1)}`);
+    }));
+    return { n: l.length, dates: [l[0]?.date, l.at(-1)?.date], t: Object.entries(compter(t)).sort((a, b) => b[1] - a[1]) };
+  }));
   if (quoi === "osm") return Response.json(await essai(() => preparerLieux(dep)));
   if (quoi === "site") return Response.json(await essai(async () => {
     const l = await annuaire.parActivite((p.get("code") ?? "56.10A").split(",").filter((c) => /^[\d.]+[A-Z]$/.test(c)), dep, ["01", "02", "03", "11"], 30); let osm = 0;

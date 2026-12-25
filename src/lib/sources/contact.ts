@@ -16,5 +16,8 @@ export function contactDePage(html: string, url: string): Contact {
   const hote = new URL(url).hostname;
   const liens = (p: string) => [...html.matchAll(new RegExp(`href\\s*=\\s*["']${p}:([^"'?]+)`, "gi"))].map((m) => { try { return decodeURIComponent(m[1]!); } catch { return m[1]!; } });
   const premier = <T,>(l: string[], f: (v: string) => T | null) => l.map(f).find((x) => x !== null) ?? null;
-  return { email: premier(liens("mailto"), (v) => emailGeneral(v, hote)), tel: premier(liens("tel"), ligneFixe) };
+  // Beaucoup de petits sites écrivent leurs coordonnées sans les rendre cliquables
+  const texte = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;|\u00a0/g, " ").replace(/&#64;|\s?\[(at|arobase)\]\s?/gi, "@");
+  const emails = texte.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) ?? [], fixes = texte.match(/(?:\+33\s?\(?0?\)?\s?|\b0)[1-59](?:[\s.-]?\d{2}){4}\b/g) ?? [];
+  return { email: premier([...liens("mailto"), ...emails], (v) => emailGeneral(v, hote)), tel: premier([...liens("tel"), ...fixes], ligneFixe) };
 }
