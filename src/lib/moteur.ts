@@ -70,18 +70,21 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
   const pannes = new Set<string>();
   const garder = async (e: Entreprise, s: Signal) => { if (!candidats.has(e.siren) && !refuses.has(e.siren) && (!e.departement || deps.includes(e.departement))) { candidats.set(e.siren, { e, s }); await enregistrer(e); } };
   const essayer = async (f: () => Promise<void>) => { try { await f(); } catch (x) { if (x instanceof SourceIndisponible) pannes.add(x.source); else throw x; } };
-  const suivre = (liste: Signal[]) => parGroupe(liste, 5, async (s) => {
-    if (candidats.has(s.siren) || refuses.has(s.siren)) return;
+  // Beaucoup de jeunes sociétés refusent d'être démarchées : on retient ce refus 30 jours pour ne pas redemander à l'annuaire
+  const ecartees = new Set((await sql<{ siren: string }>("select siren from ecartees where maj > $1", [ilYA(30, ref)])).map((x) => x.siren));
+  const suivre = (liste: Signal[]) => parGroupe(liste, 8, async (s) => {
+    if (candidats.has(s.siren) || refuses.has(s.siren) || ecartees.has(s.siren)) return;
     const connue = await enCache(s.siren);
     const e = connue ? depuisBase(connue) : await sources.parSiren(s.siren);
     if (e) await garder(e, s);
+    else { ecartees.add(s.siren); await sql("insert into ecartees(siren,maj) values($1,$2) on conflict(siren) do update set maj=excluded.maj", [s.siren, maintenant()]); }
   });
 
   try {
     const lieux = Promise.all(deps.map((d) => sources.preparerLieux(d).catch(() => 0)));
     for (const dep of deps) {
       for (const type of ["creation", "reprise"] as const)
-        await essayer(async () => suivre(await sources.annonces(type, dep, ilYA(REGLAGES.joursBodacc, ref), type === "creation" ? REGLAGES.annoncesMaxParDepartement : 30, mots)));
+        await essayer(async () => suivre(await sources.annonces(type, dep, ilYA(REGLAGES.joursBodacc, ref), type === "creation" ? Math.round(REGLAGES.annoncesMax / deps.length) : 40, mots)));
       if (large) await essayer(async () => suivre((await sources.changements(dep, ilYA(60, ref))).filter((s) => utiles.has(s.type)).slice(0, 40)));
       if (utiles.has("recrutement")) for (const { e, s } of await sources.recruteurs(codes, dep).catch(() => [])) await garder(e, s);
       await essayer(async () => {
@@ -145,6 +148,7 @@ export async function menage(ref = new Date()) {
   await tx(async (t) => {
     await t.q("delete from resultats where recherche in (select id from recherches where cree < $1)", [limite]);
     await t.q("delete from entreprises where maj < $1 and siren not in (select siren from fiches) and siren not in (select siren from resultats)", [limite]);
+    await t.q("delete from ecartees where maj < $1", [ilYA(30, ref)]);
     await t.q("delete from sessions where expire < $1", [Date.now()]);
   });
 }

@@ -49,6 +49,7 @@ alter table entreprises add column if not exists lon double precision;
 alter table entreprises add column if not exists email text;
 alter table entreprises add column if not exists tel text;
 alter table entreprises add column if not exists contact_source text;
+create table if not exists ecartees(siren text primary key, maj text not null);
 create table if not exists lieux(departement text not null, nom text not null, cle text not null, lat double precision not null, lon double precision not null, site text, tel text, email text);
 create index if not exists i_lieux on lieux(departement, cle);
 create table if not exists lieux_maj(departement text primary key, n integer not null, maj text not null);

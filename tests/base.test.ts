@@ -15,7 +15,7 @@ const REF = new Date("2026-12-24T10:00:00Z");
 const ent = (siren: string, x: Partial<Entreprise> = {}): Entreprise => ({ siren, nom: "E" + siren, naf: "56.10A", naf25: null, adresse: "1 rue", codePostal: "16100", ville: "Cognac", departement: "16", effectif: "01", creation: "2020-01-01", enseigne: null, ca: null, caAnnee: null, lat: null, lon: null, ...x });
 
 beforeEach(async () => {
-  await sql("truncate utilisateurs, recherches, entreprises, resultats, fiches, oppositions, sessions, jetons, reglages, factures, compteurs, lieux, lieux_maj, marches restart identity cascade");
+  await sql("truncate utilisateurs, recherches, entreprises, resultats, fiches, oppositions, sessions, jetons, reglages, factures, compteurs, lieux, lieux_maj, marches, ecartees restart identity cascade");
 });
 const u1 = async (credits = 10, utilises = 4) => (await un<{ id: number }>("insert into utilisateurs(id,email,passe,cree,credits,utilises) values(1,'a@a.fr','x',$1,$2,$3) returning id", [maintenant(), credits, utilises]))!.id;
 const user = (id = 1) => un<Record<string, unknown>>("select * from utilisateurs where id=$1", [id]);

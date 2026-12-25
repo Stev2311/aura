@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { convertir } from "@/lib/sources/recherche";
-import { correspond, sirenDuRegistre, versSignal } from "@/lib/sources/bodacc";
+import { correspond, horsSujet, sirenDuRegistre, versSignal } from "@/lib/sources/bodacc";
 import { debuts } from "@/lib/mots";
 import { ciblageSimple, cibler, lireChoix } from "@/lib/ciblage";
 import { noter } from "@/lib/score";
@@ -39,6 +39,7 @@ describe("bodacc", () => {
     const s = versSignal({ id: "A1", dateparution: "2026-12-20", registre: ["123456782"], commercant: "Jean Dupont", url_complete: "https://piege.example/x" }, "creation")!;
     expect(s.source).toMatch(/^https:\/\/www\.bodacc\.fr\//); expect(JSON.stringify(s)).not.toMatch(/Jean|Dupont/);
   });
+  it("écarte tôt les personnes physiques et les SCI", () => { expect(horsSujet({ listepersonnes: '{"personne":{"typePersonne":"pp","nom":"X"}}' })).toBe(true); expect(horsSujet({ listepersonnes: { personne: { typePersonne: "pm", formeJuridique: "Société civile immobilière" } } })).toBe(true); expect(horsSujet({ listepersonnes: { personne: { typePersonne: "pm", formeJuridique: "SARL" } } })).toBe(false); });
   it("activité écrite autrement", () => { const v = debuts("restaurant restaurateur"); expect(correspond({ listeetablissements: '{"a":"Restauration traditionnelle"}' }, v)).toBe(true); expect(correspond({ listeetablissements: '{"a":"Location terrains"}' }, v)).toBe(false); });
 });
 describe("ciblage", () => {

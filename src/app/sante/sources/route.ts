@@ -39,7 +39,7 @@ export async function GET(req: Request) {
   }
   if (quoi === "fin") { await sql("delete from utilisateurs where email=$1", [MAIL]); return Response.json("effacé"); }
   if (quoi === "rejets") return Response.json(await essai(async () => {
-    const l = await bodacc.annonces("creation", dep, ilYA(45), 100, ""), t: string[] = [];
+    const l = await bodacc.annonces("creation", dep, ilYA(45), 200, ""), t: string[] = [];
     await Promise.all(l.map(async (s) => {
       const { results: [x] } = (await lireJson("a", `https://recherche-entreprises.api.gouv.fr/search?q=${s.siren}&per_page=1`)) as { results: Record<string, any>[] }; // eslint-disable-line
       if (!x || x.siren !== s.siren) return t.push("absente de l'annuaire");

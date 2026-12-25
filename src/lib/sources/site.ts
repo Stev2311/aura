@@ -71,7 +71,7 @@ export function reconnaitre(c: Cible, html: string): "oui" | "peut-etre" | "non"
   if (PARKING.test(texte) || texte.length < 120) return "non";
   const tout = simplifier(html);
   const lieu = Boolean((c.codePostal && tout.includes(c.codePostal)) || (c.ville && tout.replace(/[-\s]+/g, " ").includes(simplifier(c.ville).replace(/[-\s]+/g, " ").replace(/ cedex.*| \d+$/, ""))));
-  const nomme = [c.enseigne, c.nom].some((n) => { const f = mots(n ?? "").filter((m) => !VIDES.has(m) && m.length > 2); return f.length > 0 && f.every((m) => tout.includes(m)); });
+  const nomme = [c.enseigne, c.nom].some((n) => { const f = mots(n ?? "").filter((m) => !VIDES.has(m) && m.length > 2); return f.length > 0 && f.every((m) => new RegExp(`(^|[^a-z0-9])${m}([^a-z0-9]|$)`).test(tout)); });
   return nomme ? (lieu ? "oui" : "peut-etre") : "non";
 }
 export function constater(p: Page): Constat[] {

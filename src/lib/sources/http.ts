@@ -13,7 +13,7 @@ async function creneau(source: string, parSeconde: number) {
 }
 
 export async function lireJson(source: string, url: string, o: Options = {}): Promise<unknown> {
-  const { delaiMs = 8000, essais = 3, parSeconde = 5 } = o;
+  const { delaiMs = 8000, essais = 3, parSeconde = 6 } = o;
   let detail = "erreur inconnue";
   for (let i = 0; i < essais; i++) {
     await creneau(source, parSeconde);

@@ -46,6 +46,13 @@ export function correspond(brut: unknown, vises: Set<string>): boolean {
   return false;
 }
 
+/** Personnes physiques et sociétés civiles : jamais proposées, autant ne pas les chercher dans l'annuaire. On ne lit que le type. */
+export function horsSujet(brut: unknown): boolean {
+  const v = (brut as { listepersonnes?: unknown } | null)?.listepersonnes;
+  const t = typeof v === "string" ? v : JSON.stringify(v ?? "");
+  return /"typePersonne"\s*:\s*"pp"/i.test(t) || /soci[ée]t[ée] civile/i.test(t);
+}
+
 export async function annonces(type: "creation" | "reprise", departement: string, depuis: string, max: number, mots: string): Promise<Signal[]> {
   if (!/^\d[\dAB]\d?$/.test(departement) || !/^\d{4}-\d\d-\d\d$/.test(depuis)) throw new Error("Filtre invalide");
   const famille = type === "creation" ? "creation" : "vente";
@@ -59,7 +66,7 @@ export async function annonces(type: "creation" | "reprise", departement: string
     const { results } = Reponse.parse(await lireJson(SOURCE, `${URL_API}?${params}`));
     for (const b of results) {
       const s = versSignal(b, type);
-      if (s && !vus.has(s.siren)) vus.set(s.siren, { s, bon: correspond(b, vises) });
+      if (s && !vus.has(s.siren) && !horsSujet(b)) vus.set(s.siren, { s, bon: correspond(b, vises) });
     }
     if (results.length < 100) break;
   }
