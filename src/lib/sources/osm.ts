@@ -4,7 +4,7 @@ import { racines } from "../mots";
 import { emailGeneral, ligneFixe } from "./contact";
 
 /** OpenStreetMap : site, téléphone et e-mail que les commerces affichent. Données ouvertes, licence ODbL, à citer. */
-const SERVEURS = ["https://overpass.private.coffee/api/interpreter"];
+const SERVEURS = ["https://overpass.private.coffee/api/interpreter", "https://overpass.openstreetmap.fr/api/interpreter"];
 type Lieu = { nom: string; cle: string; lat: number; lon: number; site: string | null; tel: string | null; email: string | null };
 const COURANTS = new Set(["sarl", "sas", "sasu", "eurl", "les", "des", "aux", "societe", "maison"]);
 export const cleNom = (t: string) => racines(t).filter((m) => !COURANTS.has(m)).sort().join(" ");
@@ -27,16 +27,16 @@ export async function preparerLieux(dep: string, lire: typeof fetch = fetch): Pr
   for (const s of SERVEURS) {
     try {
       const r = await lire(s, { method: "POST", body: new URLSearchParams({ data: q }), headers: { "User-Agent": "Flair/1.0 (flair-app-e-thunder.vercel.app)" }, signal: AbortSignal.timeout(55_000) });
-      if (!r.ok) continue;
+      if (!r.ok) { console.warn("OpenStreetMap", new URL(s).hostname, r.status, (await r.text()).replace(/<[^>]+>|\s+/g, " ").slice(0, 300)); continue; }
       const d = (await r.json()) as { elements?: Parameters<typeof lireLieu>[0][] };
       const l = (d.elements ?? []).flatMap((e) => lireLieu(e) ?? []);
-      if (!l.length) continue;
+      if (!l.length) { console.warn("OpenStreetMap", new URL(s).hostname, "vide", JSON.stringify(d).slice(0, 300)); continue; }
       await sql("delete from lieux where departement=$1", [dep]);
       await sql("insert into lieux(departement,nom,cle,lat,lon,site,tel,email) select $1,* from unnest($2::text[],$3::text[],$4::float8[],$5::float8[],$6::text[],$7::text[],$8::text[])",
         [dep, l.map((x) => x.nom), l.map((x) => x.cle), l.map((x) => x.lat), l.map((x) => x.lon), l.map((x) => x.site), l.map((x) => x.tel), l.map((x) => x.email)]);
       await sql("insert into lieux_maj(departement,n,maj) values($1,$2,$3) on conflict(departement) do update set n=excluded.n, maj=excluded.maj", [dep, l.length, maintenant()]);
       return l.length;
-    } catch (e) { console.warn("OpenStreetMap", e instanceof Error ? e.name : ""); }
+    } catch (e) { console.warn("OpenStreetMap", new URL(s).hostname, e instanceof Error ? `${e.name} ${e.message}` : ""); }
   }
   return 0;
 }

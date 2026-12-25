@@ -1,5 +1,7 @@
 // Contrôle provisoire des sources publiques depuis Vercel. À retirer après vérification.
-import { autorise } from "@/lib/db";
+import { autorise, maintenant, sql, un } from "@/lib/db";
+import { cibler } from "@/lib/ciblage";
+import { mettreEnFile } from "@/lib/moteur";
 import { ilYA } from "@/lib/dates";
 import { ACTIVITES } from "@/lib/naf";
 import * as annuaire from "@/lib/sources/recherche";
@@ -21,6 +23,21 @@ export async function GET(req: Request) {
     await Promise.all(ACTIVITES.slice(de, de + 50).map(async (a) => { sortie[a.code] = await annuaire.correspondance(a.code).then((x) => [x.total, x.vers]).catch(() => "erreur"); }));
     return Response.json(sortie);
   }
+  const MAIL = "controle@flair.invalid";
+  if (quoi === "moteur") {
+    const u = (await un<{ id: number }>("insert into utilisateurs(email,cree,credits) values($1,$2,0) on conflict(email) do update set credits=0 returning id", [MAIL, maintenant()]))!;
+    const offre = (p.get("offre") ?? "").slice(0, 80), codes = await cibler(offre, "");
+    const r = (await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,prix,cree,etat,lancee) values($1,$2,$3,$4,'toutes',1500,$5,'en_cours',$5) returning id", [u.id, offre, JSON.stringify([dep]), JSON.stringify(codes), maintenant()]))!;
+    mettreEnFile(r.id); return Response.json({ id: r.id, codes });
+  }
+  if (quoi === "lire") {
+    const r = await un<{ etat: string; erreur: string; offre: string }>("select r.etat,r.erreur,r.offre from recherches r join utilisateurs u on u.id=r.utilisateur where r.id=$1 and u.email=$2", [Number(p.get("id")), MAIL]);
+    if (!r) return Response.json("introuvable");
+    const l = await sql<Record<string, unknown>>("select x.score,x.signal,x.signal_date,x.raisons,e.nom,e.ville,e.site_etat,e.site_url,e.contact_source,(e.email is not null) mail,(e.tel is not null) tel,e.ca from resultats x join entreprises e using(siren) where x.recherche=$1 order by x.score desc limit 200", [Number(p.get("id"))]);
+    const m = await un<{ n: number }>("select count(*)::int n from marches where recherche=$1", [Number(p.get("id"))]);
+    return Response.json({ ...r, n: l.length, marches: m?.n, signaux: compter(l.map((x) => String(x.signal))), sites: compter(l.slice(0, 80).map((x) => String(x.site_etat))), contacts: l.filter((x) => x.mail || x.tel).length, scores: l.slice(0, 40).map((x) => x.score), tete: l.slice(0, 8) });
+  }
+  if (quoi === "fin") { await sql("delete from utilisateurs where email=$1", [MAIL]); return Response.json("effacé"); }
   if (quoi === "osm") return Response.json(await essai(() => preparerLieux(dep)));
   if (quoi === "site") return Response.json(await essai(async () => {
     const l = await annuaire.parActivite((p.get("code") ?? "56.10A").split(",").filter((c) => /^[\d.]+[A-Z]$/.test(c)), dep, ["01", "02", "03", "11"], 30); let osm = 0;

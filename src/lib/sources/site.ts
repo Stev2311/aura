@@ -1,4 +1,4 @@
-import { lookup } from "node:dns/promises";
+import { Resolver } from "node:dns/promises";
 import { simplifier } from "../mots";
 import type { Constat, Site } from "../besoin";
 import { contactDePage } from "./contact";
@@ -31,10 +31,12 @@ export const prive = (ip: string) => /^(0|10|127)\.|^169\.254\.|^192\.168\.|^172
 type Page = { url: string; html: string };
 type Outils = { existe: (hote: string) => Promise<boolean | null>; ouvrir: (url: string) => Promise<Page | null> };
 
+const dns = new Resolver({ timeout: 1500, tries: 2 });
+const ABSENT = ["ENOTFOUND", "ENODATA"];
 const reel: Outils = {
   async existe(hote) {
-    try { const a = await lookup(hote, { all: true }); return a.length > 0 && a.every((x) => !prive(x.address)); }
-    catch (e) { return ["ENOTFOUND", "ENODATA"].includes((e as { code?: string }).code ?? "") ? false : null; }
+    try { const a = await dns.resolve4(hote); return a.length > 0 && a.every((ip) => !prive(ip)); }
+    catch (e) { return ABSENT.includes((e as { code?: string }).code ?? "") ? false : null; }
   },
   async ouvrir(depart) {
     let url = depart;
@@ -78,19 +80,39 @@ export function constater(p: Page): Constat[] {
   return sortie;
 }
 
+/** Les pages où une entreprise dit qui elle est : mentions légales et contact, sur le même site. */
+export function pagesUtiles(p: Page): string[] {
+  const base = new URL(p.url), sortie = new Set<string>();
+  for (const m of p.html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,200}?)<\/a>/gi)) {
+    if (!/mention|legal|contact|propos|acces/.test(simplifier(`${m[1]} ${m[2]}`)) || /^(mailto|tel|javascript):/i.test(m[1]!)) continue;
+    try { const u = new URL(m[1]!, base); if (u.hostname.replace(/^www\./, "") === base.hostname.replace(/^www\./, "") && u.href !== base.href) sortie.add(u.href); } catch { /* lien illisible */ }
+  }
+  return [...sortie].sort((a, b) => Number(/mention|legal/i.test(b)) - Number(/mention|legal/i.test(a))).slice(0, 3);
+}
+
 export async function chercherSite(c: Cible, o: Outils = reel): Promise<Site> {
   if (c.indice) { try { const p = await o.ouvrir(c.indice); if (p) return { etat: "trouve", url: p.url, constats: constater(p), ...contactDePage(p.html, p.url) }; } catch { /* on cherche autrement */ } }
   const liste = adresses(c);
   if (!liste.length) return { etat: "inconnu", url: null, constats: [] };
   const etats = await Promise.all(liste.map((h) => o.existe(h)));
-  let doute = etats.filter((e) => e === null).length > liste.length / 2, possible: string | null = null;
+  let doute = etats.filter((e) => e === null).length > liste.length / 3, possible: string | null = null;
   for (const hote of liste.filter((_, i) => etats[i]).slice(0, 5)) {
     let page: Page | null = null;
     for (const url of [`https://${hote}/`, `http://${hote}/`]) { try { page = await o.ouvrir(url); if (page) break; } catch { doute = true; } }
     if (!page) { doute = true; continue; }
-    const avis = reconnaitre(c, page.html);
-    if (avis === "oui") return { etat: "trouve", url: page.url, constats: constater(page), ...contactDePage(page.html, page.url) };
-    if (avis === "peut-etre" && !possible) possible = page.url;
+    let avis = reconnaitre(c, page.html), contact = contactDePage(page.html, page.url);
+    if (avis === "non") continue;
+    // Le nom seul ne suffit pas : deux « L'Instant » existent. On lit les mentions légales et la page contact avant de conclure.
+    let lues = 0;
+    if (avis === "peut-etre" || (!contact.email && !contact.tel)) for (const url of pagesUtiles(page)) {
+      try {
+        const p = await o.ouvrir(url); if (!p) continue; lues++;
+        if (avis === "peut-etre" && reconnaitre({ ...c }, `${page.html} ${p.html}`) === "oui") avis = "oui";
+        const k = contactDePage(p.html, page.url); contact = { email: contact.email ?? k.email, tel: contact.tel ?? k.tel };
+      } catch { /* page absente */ }
+    }
+    if (avis === "oui") return { etat: "trouve", url: page.url, constats: constater(page), ...contact };
+    if (!lues && !possible) possible = page.url; // rien pour trancher
   }
   if (possible) return { etat: "possible", url: possible, constats: [] };
   return { etat: doute ? "inconnu" : "aucun", url: null, constats: [] };

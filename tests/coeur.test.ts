@@ -13,7 +13,7 @@ import { lireEvenement, natureModification } from "@/lib/sources/evenements";
 import { budgetDe } from "@/lib/budget";
 import { adresses, chercherSite, constater, prive, reconnaitre, type Cible } from "@/lib/sources/site";
 import { chiffrer, verifier } from "@/lib/passe";
-import { ACTIVITES } from "@/lib/naf";
+import { ACTIVITES, codeConnu, versNaf25 } from "@/lib/naf";
 import type { Entreprise, Signal } from "@/lib/sources/types";
 
 const REF = new Date("2026-12-24T10:00:00Z");
@@ -92,6 +92,12 @@ describe("site internet", () => {
     expect((await chercherSite(c, outils({ "latableduquai.fr": page("La Table du Quai, Nice", "<title>x</title>") }))).etat).toBe("possible");
     expect((await chercherSite(c, outils({}))).etat).toBe("aucun"); expect((await chercherSite(c, outils({ "latableduquai.fr": null }))).etat).toBe("inconnu");
   });
+  it("départage les homonymes avec les mentions légales", async () => {
+    const accueil = page('La Table du Quai <a href="/mentions-legales">Mentions légales</a>', "<title>La Table du Quai</title>");
+    const o = (mentions: string) => ({ existe: async (h: string) => h === "latableduquai.fr", ouvrir: async (u: string) => ({ url: u, html: u.includes("mentions") ? page(mentions, "<title>x</title>") : accueil }) });
+    expect(await chercherSite(c, o('RCS Angoulême 123 456 782 <a href="tel:0545000000">Appeler</a>'))).toMatchObject({ etat: "trouve", tel: "05 45 00 00 00" });
+    expect((await chercherSite(c, o("RCS Nice 999 999 999, Nice"))).etat).toBe("aucun");
+  });
   it("constats", () => { expect(constater({ url: "https://x.fr/", html: page("x") })).toEqual([]); expect(constater({ url: "http://x.fr/", html: "<html><title>x</title></html>" })).toEqual(["ancien", "http", "titre", "description", "h1"]); });
   it("jamais d'adresse interne", () => { for (const ip of ["127.0.0.1", "10.0.0.1", "169.254.169.254", "192.168.1.1", "172.20.0.1", "::1", "fd00::1"]) expect(prive(ip)).toBe(true); expect(prive("93.184.216.34")).toBe(false); });
 });
@@ -103,6 +109,9 @@ describe("toutes les niches", () => {
   it("cible large", () => { expect(ciblageSimple("Expertise comptable", "")).toEqual(["*"]); expect(ciblageSimple("Nettoyage", "toutes les entreprises")).toEqual(["*"]); expect(ciblageSimple("Expertise comptable", "restaurants")[0]).toBe("56.10A"); expect(ciblageSimple("Enseignes", "").length).toBeGreaterThan(5); expect(reconnu("xyz")).toBe(false); expect(lireChoix('{"codes":["*","56.10A"]}')).toEqual(["*"]); });
   it("« toutes » accepte la liste, pas les holdings", () => { const s: Signal = { siren: "1", type: "creation", date: "2026-12-20", source: "" }; expect(noter(ent("1"), s, ["*"], "toutes", REF)).not.toBeNull(); expect(noter(ent("1", { naf: "64.20Z" }), s, ["*"], "toutes", REF)).toBeNull(); });
   it("l'événement compte selon le métier vendu", () => { const n = (o: string, type: Signal["type"]) => noter(ent("1"), { siren: "1", type, date: "2026-12-20", source: "" }, ["*"], "toutes", REF, { besoin: null, prix: null, metier: metierDe(o) })!.score; expect(n("mobilier de bureau", "demenagement")).toBeGreaterThan(n("mobilier de bureau", "capital")); expect(n("cabinet de recrutement", "recrutement")).toBeGreaterThan(n("cabinet de recrutement", "creation")); });
+});
+describe("nouveaux codes du 1er janvier", () => {
+  it("chaque activité garde un nom avec les nouveaux codes", () => { for (const a of ACTIVITES) { const n = versNaf25([a.code]); if (a.code === "47.91B") continue; expect(n.length, a.code).toBeGreaterThan(0); expect(codeConnu(null, n[0]!), a.code).not.toBeNull(); expect(codeConnu(n[0]!, null), a.code).not.toBeNull(); } expect(codeConnu("56.11G", null)).toBe("56.10A"); });
 });
 describe("nouvelles sources", () => {
   it("nature d'une modification, sans rien garder du texte", () => {

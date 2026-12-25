@@ -1,4 +1,5 @@
 import naf25 from "./naf25.json";
+import inverse from "./naf25inverse.json";
 
 /** Activités proposées : code NAF rév. 2, nom simple, mots qui y mènent. */
 export type Activite = { code: string; nom: string; mots: string };
@@ -157,21 +158,16 @@ export const codeVise = (code: string | null, codes: string[]) => Boolean(code &
 
 /**
  * Au 1er janvier 2027, l'Insee remplace tous les codes par ceux de la NAF 2025.
- * La commande « ./outils naf » lit l'équivalence dans l'annuaire officiel et remplit ce fichier.
+ * Tables relevées le 25 décembre 2026 dans l'annuaire officiel, qui donnait encore les deux codes de chaque entreprise.
+ * La vente en ligne (47.91B) n'a plus de code à elle : ces entreprises rejoignent les boutiques de leur rayon.
  */
 export type Table = Record<string, string[]>;
-/** Au 1er janvier 2027, l'Insee remplace les codes par la NAF 2025. Cette table (livrée avec le code) fait le pont. */
-export const equivalences = (): Table => naf25 as Table;
 export const versNaf25 = (codes: string[]) => [...new Set(codes.flatMap((c) => (naf25 as Table)[c] ?? []))];
 
 /** Activité connue d'une entreprise, quelle que soit la version du code reçue. */
 export function codeConnu(naf: string | null, naf25: string | null): string | null {
   if (naf && PAR_CODE.has(naf)) return naf;
-  for (const c of [naf25, naf]) {
-    if (!c) continue;
-    const trouve = Object.entries(equivalences()).find(([, v]) => v.includes(c));
-    if (trouve) return trouve[0];
-  }
+  for (const c of [naf25, naf]) { const ancien = c ? (inverse as Record<string, string>)[c] : undefined; if (ancien) return ancien; }
   return null;
 }
 
