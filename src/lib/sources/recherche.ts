@@ -88,18 +88,23 @@ export async function parNom(nom: string, departement: string): Promise<Entrepri
 
 /** « * » : toutes les activités privées de l'annuaire, le tri se fait ensuite sur notre liste. */
 const SECTIONS = "C,F,G,H,I,J,M,N,P,Q,R,S";
+/** L'annuaire met les grandes enseignes en tête, même quand leur siège est ailleurs. On lit donc taille par taille, et on ne compte que les sièges du département. */
+const PALIERS = [["02"], ["03"], ["01"], ["11"], ["12"], ["00"], ["21", "22", "31"], ["NN"]];
 export async function parActivite(codes: string[], departement: string, tranches: string[], max: number): Promise<Entreprise[]> {
-  const sortie: Entreprise[] = [];
-  for (let p = 1; sortie.length < max && p <= 10; p++) {
-    const r = await page({
-      ...(codes.includes("*") ? { section_activite_principale: SECTIONS } : { activite_principale: codes.join(",") }), departement, etat_administratif: "A",
-      est_entrepreneur_individuel: "false", est_association: "false", per_page: "25", page: String(p),
-      ...(tranches.length ? { tranche_effectif_salarie: tranches.join(",") } : {}),
-    });
-    for (const b of r.results) { const e = convertir(b); if (e) sortie.push(e); }
-    if (p >= r.total_pages) break;
-  }
-  return sortie.slice(0, max);
+  const sortie = new Map<string, Entreprise>();
+  const paliers = PALIERS.map((p) => p.filter((t) => tranches.includes(t))).filter((p) => p.length);
+  const lire = async (palier: string[], but: number) => {
+    for (let p = 1, n = 0; n < but && p <= 8; p++) {
+      const r = await page({
+        ...(codes.includes("*") ? { section_activite_principale: SECTIONS } : { activite_principale: codes.join(",") }), departement, etat_administratif: "A",
+        est_entrepreneur_individuel: "false", est_association: "false", per_page: "25", page: String(p), tranche_effectif_salarie: palier.join(","),
+      });
+      for (const b of r.results) { const e = convertir(b); if (e && e.departement === departement && !sortie.has(e.siren)) { sortie.set(e.siren, e); n++; } }
+      if (p >= r.total_pages) break;
+    }
+  };
+  await Promise.all(paliers.map((p) => lire(p, Math.ceil(max / Math.min(paliers.length, 5)))));
+  return [...sortie.values()].slice(0, Math.round(max * 1.5));
 }
 
 /** Relève, pour un ancien code, les nouveaux codes que l'annuaire donne aux mêmes entreprises. */

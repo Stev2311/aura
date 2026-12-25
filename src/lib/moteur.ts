@@ -85,11 +85,11 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
     for (const dep of deps) {
       for (const type of ["creation", "reprise"] as const)
         await essayer(async () => suivre(await sources.annonces(type, dep, ilYA(REGLAGES.joursBodacc, ref), type === "creation" ? Math.round(REGLAGES.annoncesMax / deps.length) : 40, mots)));
-      if (large) await essayer(async () => suivre((await sources.changements(dep, ilYA(60, ref))).filter((s) => utiles.has(s.type)).slice(0, 40)));
+      if (large) await essayer(async () => suivre((await sources.changements(dep, ilYA(60, ref))).filter((s) => utiles.has(s.type)).slice(0, 100)));
       if (utiles.has("recrutement")) for (const { e, s } of await sources.recruteurs(codes, dep).catch(() => [])) await garder(e, s);
       await essayer(async () => {
         const tranches = TAILLES[r.taille].codes, nouveaux = versNaf25(codes);
-        const lire = (c: string[]) => sources.parActivite(c, dep, tranches, REGLAGES.entreprisesInstalleesMax);
+        const lire = (c: string[]) => sources.parActivite(c, dep, tranches, Math.round(REGLAGES.installeesMax / deps.length));
         // Le 1er janvier 2027 l'annuaire passe aux nouveaux codes : si les anciens ne donnent rien, ou sont refusés, on prend les nouveaux
         let trouvees = await lire(codes).catch((x) => { if (!nouveaux.length) throw x; return []; });
         if (!trouvees.length && nouveaux.length) trouvees = await lire(nouveaux);

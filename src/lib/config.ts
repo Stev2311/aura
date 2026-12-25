@@ -14,7 +14,7 @@ export const OFFRES = {
 export const REGLAGES = {
   joursBodacc: 45,
   annoncesMax: 270,
-  entreprisesInstalleesMax: 125,
+  installeesMax: 300,
   departementsMax: 3,
   recherchesParJour: 10,
   joursSession: 30,

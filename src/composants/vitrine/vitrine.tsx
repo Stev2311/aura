@@ -13,9 +13,9 @@ function Titre({ children }: { children: string }) {
 
 const CRITERES = [
   { titre: "Le bon métier.", texte: "Quel que soit votre métier, Flair trouve à qui le vendre, dans vos départements." },
-  { titre: "Le bon besoin.", texte: "Un local qui ouvre a besoin d’une enseigne, d’une assurance, d’un comptable. Flair fait le lien avec ce que vous vendez." },
+  { titre: "Le bon besoin.", texte: "Un repreneur a besoin d’une enseigne, d’une assurance, d’un comptable. Flair fait le lien avec ce que vous vendez." },
   { titre: "Le bon budget.", texte: "Donnez votre prix. Flair met devant celles qui peuvent le payer." },
-  { titre: "Le bon moment.", texte: "Une ouverture, une reprise, un déménagement. Flair le voit dans les annonces officielles." },
+  { titre: "Le bon moment.", texte: "Une reprise, un déménagement, une nouvelle direction. Flair le voit dans les annonces officielles." },
   { titre: "C’est pour vous.", texte: "Tout est réuni. L’entreprise entre dans votre fiche." },
 ];
 const COINS = [[0, 0], [52, 0], [0, 52], [52, 52]] as const;
@@ -36,11 +36,11 @@ function Criteres() {
 
 type Client = { nom: string; ville: string; metier: string; raison: string; quand: string; taille: string; site: string; besoin: number; budget: number; moment: number };
 const CLIENTS: Client[] = [
-  { nom: "La Table du Quai", ville: "Cognac", metier: "Restaurant", raison: "Vient d’ouvrir", quand: "il y a 4 jours", taille: "1 à 2 salariés", site: "Aucun site trouvé", besoin: 30, budget: 15, moment: 20 },
-  { nom: "Pivoine", ville: "Saintes", metier: "Fleuriste", raison: "Change de propriétaire", quand: "il y a 8 jours", taille: "1 à 2 salariés", site: "Aucun site trouvé", besoin: 30, budget: 12, moment: 19 },
-  { nom: "Salon Josette", ville: "Jarnac", metier: "Coiffeur", raison: "Vient d’ouvrir", quand: "il y a 3 semaines", taille: "Aucun salarié", site: "Site pas adapté au téléphone", besoin: 22, budget: 15, moment: 17 },
+  { nom: "La Table du Quai", ville: "Cognac", metier: "Restaurant", raison: "Change de propriétaire", quand: "il y a 4 jours", taille: "1 à 2 salariés", site: "Aucun site trouvé", besoin: 30, budget: 15, moment: 20 },
+  { nom: "Pivoine", ville: "Saintes", metier: "Fleuriste", raison: "Vient d’ouvrir", quand: "il y a 8 jours", taille: "1 à 2 salariés", site: "Aucun site trouvé", besoin: 30, budget: 12, moment: 19 },
+  { nom: "Salon Josette", ville: "Jarnac", metier: "Coiffeur", raison: "Change d’adresse", quand: "il y a 3 semaines", taille: "Aucun salarié", site: "Site pas adapté au téléphone", besoin: 22, budget: 15, moment: 17 },
   { nom: "Fournil Aubin", ville: "Angoulême", metier: "Boulangerie", raison: "Change de propriétaire", quand: "il y a 6 semaines", taille: "3 à 5 salariés", site: "Site pas adapté au téléphone", besoin: 22, budget: 16, moment: 12 },
-  { nom: "Salle Octave", ville: "Royan", metier: "Salle de sport", raison: "Vient d’ouvrir", quand: "il y a 4 mois", taille: "1 à 2 salariés", site: "Aucun site trouvé", besoin: 30, budget: 6, moment: 8 },
+  { nom: "Salle Octave", ville: "Royan", metier: "Salle de sport", raison: "Nouvelle direction", quand: "il y a 4 mois", taille: "1 à 2 salariés", site: "Aucun site trouvé", besoin: 30, budget: 6, moment: 8 },
 ];
 const note = (c: Client) => 30 + c.besoin + c.budget + c.moment;
 function Compteur({ n }: { n: number }) {
@@ -108,7 +108,7 @@ export function Vitrine({ clients }: { clients: number }) {
     </section>
 
     <section className="v-large v-regles">
-      <div className="v-titre"><Titre>Tout est officiel.</Titre><p>Flair ne lit que des sources publiques. Une entreprise ne veut pas apparaître ? <Link href="/retrait">Elle se retire toute seule</Link>, et c’est immédiat.</p></div>
+      <div className="v-titre"><Titre>Tout est officiel.</Titre><p>Flair ne lit que des sources publiques. Celles qui refusent la prospection sont écartées. Une autre ne veut pas apparaître ? <Link href="/retrait">Elle se retire toute seule</Link>, et c’est immédiat.</p></div>
     </section>
 
     <section className="v-final"><div className="v-titre"><Titre>Vos dix premiers.</Titre>

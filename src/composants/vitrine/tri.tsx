@@ -5,12 +5,12 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 export type Trouvaille = { quoi: string; raison: string };
 export type OffreDemo = { texte: string; trouve: Trouvaille[] };
 export const OFFRES_DEMO: OffreDemo[] = [
-  { texte: "des sites internet", trouve: [{ quoi: "Restaurant, Cognac", raison: "Vient d’ouvrir" }, { quoi: "Fleuriste, Saintes", raison: "Change de propriétaire" }, { quoi: "Coiffeur, Jarnac", raison: "Vient d’ouvrir" }] },
-  { texte: "du nettoyage de locaux", trouve: [{ quoi: "Cabinet dentaire, Niort", raison: "Vient d’ouvrir" }, { quoi: "Salle de sport, Royan", raison: "Vient d’ouvrir" }, { quoi: "Agence immobilière, Pau", raison: "Change de propriétaire" }] },
-  { texte: "de la comptabilité", trouve: [{ quoi: "Garage, Angoulême", raison: "Vient d’ouvrir" }, { quoi: "Boulangerie, Dax", raison: "Change de propriétaire" }, { quoi: "Paysagiste, Limoges", raison: "Vient d’ouvrir" }] },
-  { texte: "des enseignes", trouve: [{ quoi: "Opticien, Bordeaux", raison: "Vient d’ouvrir" }, { quoi: "Bar, La Rochelle", raison: "Change de propriétaire" }, { quoi: "Hôtel, Biarritz", raison: "Vient d’ouvrir" }] },
+  { texte: "des sites internet", trouve: [{ quoi: "Restaurant, Cognac", raison: "Aucun site trouvé" }, { quoi: "Fleuriste, Saintes", raison: "Change de propriétaire" }, { quoi: "Coiffeur, Jarnac", raison: "Site à refaire" }] },
+  { texte: "du nettoyage de locaux", trouve: [{ quoi: "Cabinet dentaire, Niort", raison: "Change d’adresse" }, { quoi: "Salle de sport, Royan", raison: "Change de propriétaire" }, { quoi: "Agence immobilière, Pau", raison: "Change d’adresse" }] },
+  { texte: "de la comptabilité", trouve: [{ quoi: "Garage, Angoulême", raison: "Change de propriétaire" }, { quoi: "Boulangerie, Dax", raison: "Nouvelle direction" }, { quoi: "Paysagiste, Limoges", raison: "Vient d’ouvrir" }] },
+  { texte: "des enseignes", trouve: [{ quoi: "Opticien, Bordeaux", raison: "Change d’adresse" }, { quoi: "Bar, La Rochelle", raison: "Change de propriétaire" }, { quoi: "Hôtel, Biarritz", raison: "Change de propriétaire" }] },
   { texte: "des assurances", trouve: [{ quoi: "Plombier, Tarbes", raison: "Vient d’ouvrir" }, { quoi: "Pharmacie, Agen", raison: "Change de propriétaire" }, { quoi: "Architecte, Poitiers", raison: "Change d’adresse" }] },
-  { texte: "du mobilier de bureau", trouve: [{ quoi: "Agence web, Tours", raison: "Change d’adresse" }, { quoi: "Notaire, Saintes", raison: "Change d’adresse" }, { quoi: "Bureau d’études, Brive", raison: "Vient d’ouvrir" }] },
+  { texte: "du mobilier de bureau", trouve: [{ quoi: "Agence web, Tours", raison: "Change d’adresse" }, { quoi: "Notaire, Saintes", raison: "Change d’adresse" }, { quoi: "Bureau d’études, Brive", raison: "Nouvelle direction" }] },
 ];
 
 const hasard = (g: number) => () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
