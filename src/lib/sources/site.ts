@@ -1,16 +1,17 @@
 import { lookup } from "node:dns/promises";
 import { simplifier } from "../mots";
 import type { Constat, Site } from "../besoin";
+import { contactDePage } from "./contact";
 
 /**
  * Cherche le site d'une entreprise à partir de son nom, sans aucun service payant.
- * On ouvre seulement la page d'accueil, comme un visiteur, et on ne garde ni texte, ni e-mail, ni numéro.
+ * On ouvre seulement la page d'accueil, comme un visiteur. On n'en garde que des constats, la boîte générale et la ligne fixe.
  */
 const FORMES = /\b(sarl|sasu|sas|eurl|sci|snc|scop|selarl|sa|holding|societe|ste|ets|etablissements?|entreprise)\b/g;
 const VIDES = new Set(["le", "la", "les", "l", "de", "du", "des", "d", "et", "a", "au", "aux", "en", "chez"]);
 const mots = (t: string) => simplifier(t).replace(/&/g, " et ").replace(/\(.*?\)/g, " ").replace(FORMES, " ").split(/[^a-z0-9]+/).filter(Boolean);
 
-export type Cible = { siren: string; nom: string; enseigne: string | null; ville: string | null; codePostal: string | null };
+export type Cible = { siren: string; nom: string; enseigne: string | null; ville: string | null; codePostal: string | null; indice?: string | null };
 /** Adresses probables, de la plus précise à la plus vague. Vide si le nom est trop court pour être fiable. */
 export function adresses(c: Cible): string[] {
   const ville = mots(c.ville ?? "").filter((m) => !/^\d+$|^cedex$/.test(m)).join("");
@@ -78,6 +79,7 @@ export function constater(p: Page): Constat[] {
 }
 
 export async function chercherSite(c: Cible, o: Outils = reel): Promise<Site> {
+  if (c.indice) { try { const p = await o.ouvrir(c.indice); if (p) return { etat: "trouve", url: p.url, constats: constater(p), ...contactDePage(p.html, p.url) }; } catch { /* on cherche autrement */ } }
   const liste = adresses(c);
   if (!liste.length) return { etat: "inconnu", url: null, constats: [] };
   const etats = await Promise.all(liste.map((h) => o.existe(h)));
@@ -87,7 +89,7 @@ export async function chercherSite(c: Cible, o: Outils = reel): Promise<Site> {
     for (const url of [`https://${hote}/`, `http://${hote}/`]) { try { page = await o.ouvrir(url); if (page) break; } catch { doute = true; } }
     if (!page) { doute = true; continue; }
     const avis = reconnaitre(c, page.html);
-    if (avis === "oui") return { etat: "trouve", url: page.url, constats: constater(page) };
+    if (avis === "oui") return { etat: "trouve", url: page.url, constats: constater(page), ...contactDePage(page.html, page.url) };
     if (avis === "peut-etre" && !possible) possible = page.url;
   }
   if (possible) return { etat: "possible", url: possible, constats: [] };

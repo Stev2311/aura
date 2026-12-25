@@ -10,6 +10,8 @@ import { activite, TAILLES } from "@/lib/naf";
 import { DEPARTEMENTS } from "@/lib/departements";
 import { cibler } from "@/lib/ciblage";
 import { demander, iaActive } from "@/lib/claude";
+import { TOUTES } from "@/lib/metiers";
+import { jeton } from "@/lib/sources/emploi";
 import { menage, mettreEnFile } from "@/lib/moteur";
 import { debloquer, retirer, sirenValide, STATUTS } from "@/lib/fiches";
 import { envoyerOubli, envoyerVerification, verifierSmtp } from "@/lib/email";
@@ -85,12 +87,12 @@ export async function lancerRecherche(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger();
   if (!u.verifie && emailActif()) return { erreur: "Confirmez d'abord votre adresse, avec le lien reçu par e-mail. Vous pouvez en demander un autre dans votre page Compte." };
   const id = Number(champ(f, "id"));
-  const codes = [...new Set(f.getAll("code").map(String))].filter((c) => activite(c)).slice(0, 20);
+  const codes = [...new Set(f.getAll("code").map(String))].filter((c) => c === TOUTES || activite(c)).slice(0, 40);
   if (!codes.length) return { erreur: "Cochez au moins une activité." };
   const r = await un("select id from recherches where id=$1 and utilisateur=$2 and etat in ('brouillon','echec')", [id, u.id]);
   if (!r) return { erreur: "Cette recherche est déjà lancée." };
   if (!DEMO() && !(await autorise(`recherche:${u.id}`, REGLAGES.recherchesParJour, 24 * HEURE))) return { erreur: `La limite est de ${REGLAGES.recherchesParJour} recherches par jour. Revenez demain.` };
-  await sql("update recherches set codes=$1, etat='en_cours', erreur=null where id=$2", [JSON.stringify(codes), id]);
+  await sql("update recherches set codes=$1, etat='en_cours', erreur=null, lancee=$2 where id=$3", [JSON.stringify(codes.includes(TOUTES) ? [TOUTES] : codes), maintenant(), id]);
   mettreEnFile(id);
   revalidatePath(`/recherche/${id}`);
   return {};
@@ -243,11 +245,20 @@ export async function relierStripe(_: Etat, f: FormData): Promise<Etat> {
   revalidatePath("/", "layout");
   return { ok: cle.includes("_test_") ? "Stripe est relié en mode essai. Aucun vrai paiement ne sera pris." : "Stripe est relié. Les abonnements sont ouverts." };
 }
+export async function relierEmploi(_: Etat, f: FormData): Promise<Etat> {
+  await exigerAdmin(); await charger();
+  const id = champ(f, "identifiant").trim(), cle = champ(f, "cle").trim() || (await lireFrais("emploi_secret"));
+  if (!id) { await regler("emploi_id", ""); await regler("emploi_secret", ""); revalidatePath("/reglages"); return { ok: "Les offres d'emploi sont désactivées." }; }
+  if (!cle || !(await jeton(id, cle))) return { valeurs: { identifiant: id }, erreur: "France Travail refuse ces identifiants. Vérifiez que l'application a bien accès à l'API Offres d'emploi." };
+  await regler("emploi_id", id); await regler("emploi_secret", cle);
+  revalidatePath("/reglages");
+  return { ok: "Flair voit maintenant les entreprises qui recrutent." };
+}
 export async function relierClaude(_: Etat, f: FormData): Promise<Etat> {
   await exigerAdmin(); await charger();
   const cle = champ(f, "cle").trim();
   if (cle && !cle.startsWith("sk-ant-")) return { erreur: "Cette clé commence par sk-ant-." };
   await regler("claude_cle", cle);
   revalidatePath("/reglages");
-  return { ok: cle ? "La rédaction assistée est activée." : "La rédaction assistée est désactivée." };
+  return { ok: cle ? "Le ciblage assisté est activé." : "Le ciblage assisté est désactivé." };
 }

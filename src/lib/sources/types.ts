@@ -1,4 +1,4 @@
-/** Seuls ces champs entrent dans l'application. Aucun nom de personne, aucun numéro, aucun e-mail. */
+/** Seuls ces champs entrent dans l'application. Aucun nom de personne. Les coordonnées de l'entreprise sont lues à part (contact.ts). */
 export type Entreprise = {
   siren: string;
   nom: string;
@@ -13,9 +13,11 @@ export type Entreprise = {
   enseigne: string | null; // nom affiché sur la devanture
   ca: number | null; // dernier chiffre d'affaires publié, en euros
   caAnnee: number | null;
+  lat: number | null;
+  lon: number | null;
 };
 
-export type TypeSignal = "creation" | "reprise" | "jeune" | "aucun";
+export type TypeSignal = "creation" | "reprise" | "demenagement" | "capital" | "direction" | "recrutement" | "jeune" | "aucun";
 
 export type Signal = { siren: string; type: TypeSignal; date: string | null; source: string };
 

@@ -3,8 +3,8 @@ import { lireJson } from "./http";
 import type { Signal } from "./types";
 import { debuts } from "../mots";
 
-const URL_API = "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records";
-const SOURCE = "Le BODACC";
+export const URL_API = "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records";
+export const SOURCE = "Le BODACC";
 
 const Annonce = z.object({
   id: z.string(),
@@ -23,17 +23,18 @@ export function sirenDuRegistre(registre: string[] | string | null | undefined):
   return null;
 }
 
+export function lienAnnonce(a: { id: string; url_complete?: string | null }) {
+  const lien = a.url_complete ?? "";
+  return /^https:\/\/(www\.)?bodacc\.fr\//.test(lien) ? lien : `https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:${encodeURIComponent(a.id)}`;
+}
+
 /** On ne garde que le numéro, la date et le lien : les annonces contiennent aussi des noms de personnes. */
 export function versSignal(brut: unknown, type: "creation" | "reprise"): Signal | null {
   const lu = Annonce.safeParse(brut);
   if (!lu.success) return null;
   const siren = sirenDuRegistre(lu.data.registre);
   if (!siren) return null;
-  const lien = lu.data.url_complete ?? "";
-  const source = /^https:\/\/(www\.)?bodacc\.fr\//.test(lien)
-    ? lien
-    : `https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:${encodeURIComponent(lu.data.id)}`;
-  return { siren, type, date: lu.data.dateparution.slice(0, 10), source };
+  return { siren, type, date: lu.data.dateparution.slice(0, 10), source: lienAnnonce(lu.data) };
 }
 
 /** L'annonce décrit l'activité en toutes lettres : utile pour n'enrichir que les bonnes. */

@@ -43,6 +43,18 @@ alter table entreprises add column if not exists site_etat text;
 alter table entreprises add column if not exists site_url text;
 alter table entreprises add column if not exists site_constats text;
 alter table entreprises add column if not exists site_maj text;
+alter table recherches add column if not exists lancee text;
+alter table entreprises add column if not exists lat double precision;
+alter table entreprises add column if not exists lon double precision;
+alter table entreprises add column if not exists email text;
+alter table entreprises add column if not exists tel text;
+alter table entreprises add column if not exists contact_source text;
+create table if not exists lieux(departement text not null, nom text not null, cle text not null, lat double precision not null, lon double precision not null, site text, tel text, email text);
+create index if not exists i_lieux on lieux(departement, cle);
+create table if not exists lieux_maj(departement text primary key, n integer not null, maj text not null);
+create table if not exists marches(
+  recherche integer not null references recherches(id) on delete cascade, id text not null, objet text not null, acheteur text not null, limite text not null, lien text not null,
+  primary key(recherche, id));
 create table if not exists compteurs(cle text primary key, total integer not null, expire bigint not null);
 `;
 
@@ -110,8 +122,8 @@ export async function autorise(cle: string, max: number, fenetreMs: number): Pro
   });
 }
 
-/** Au démarrage : une recherche coupée ne reste pas « en cours ». */
+/** Une recherche coupée ne reste pas « en cours ». On laisse six minutes, le temps qu'une autre instance la termine. */
 export async function reparer() {
   if (process.env.OUTILS) return;
-  await sql("update recherches set etat='echec', erreur='La recherche a été interrompue. Relancez-la.' where etat='en_cours'").catch(() => {});
+  await sql("update recherches set etat='echec', erreur='La recherche a été interrompue. Relancez-la.' where etat='en_cours' and (lancee is null or lancee < $1)", [new Date(Date.now() - 360_000).toISOString()]).catch(() => {});
 }

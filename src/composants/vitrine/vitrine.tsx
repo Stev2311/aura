@@ -12,10 +12,10 @@ function Titre({ children }: { children: string }) {
 }
 
 const CRITERES = [
-  { titre: "Le bon métier.", texte: "Vous vendez aux restaurants ? Flair ne regarde que les restaurants, dans vos départements." },
-  { titre: "Le bon besoin.", texte: "Vous créez des sites ? Flair cherche en priorité les entreprises sans site trouvé à leur nom." },
+  { titre: "Le bon métier.", texte: "Quel que soit votre métier, Flair trouve à qui le vendre, dans vos départements." },
+  { titre: "Le bon besoin.", texte: "Un local qui ouvre a besoin d’une enseigne, d’une assurance, d’un comptable. Flair fait le lien avec ce que vous vendez." },
   { titre: "Le bon budget.", texte: "Donnez votre prix. Flair met devant celles qui peuvent le payer." },
-  { titre: "Le bon moment.", texte: "Une ouverture, une reprise. Flair le voit dans les annonces officielles." },
+  { titre: "Le bon moment.", texte: "Une ouverture, une reprise, un déménagement. Flair le voit dans les annonces officielles." },
   { titre: "C’est pour vous.", texte: "Tout est réuni. L’entreprise entre dans votre fiche." },
 ];
 const COINS = [[0, 0], [52, 0], [0, 52], [52, 52]] as const;

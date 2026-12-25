@@ -6,6 +6,10 @@ import { ciblageSimple, cibler, lireChoix } from "@/lib/ciblage";
 import { noter } from "@/lib/score";
 import { sirenValide, cellule } from "@/lib/fiches";
 import { besoinDe, type Site } from "@/lib/besoin";
+import { METIERS, metierDe, reconnu } from "@/lib/metiers";
+import { lireAvis } from "@/lib/sources/boamp";
+import { contactDePage, emailGeneral, ligneFixe } from "@/lib/sources/contact";
+import { lireEvenement, natureModification } from "@/lib/sources/evenements";
 import { budgetDe } from "@/lib/budget";
 import { adresses, chercherSite, constater, prive, reconnaitre, type Cible } from "@/lib/sources/site";
 import { chiffrer, verifier } from "@/lib/passe";
@@ -17,7 +21,7 @@ const brut = (x: object = {}) => ({ siren: "123456782", nom_complet: "LA TABLE",
   statut_diffusion: "O", opposition_diffusion_commerciale: false, tranche_effectif_salarie: "01", date_creation: "2026-12-10",
   siege: { adresse: "1 RUE X 16100 COGNAC", code_postal: "16100", libelle_commune: "COGNAC", departement: "16" },
   dirigeants: [{ nom: "DUPONT", prenoms: "JEAN" }], complements: { est_entrepreneur_individuel: false } , ...x });
-const ent = (siren: string, x: Partial<Entreprise> = {}): Entreprise => ({ siren, nom: "E" + siren, naf: "56.10A", naf25: null, adresse: "1 rue", codePostal: "16100", ville: "Cognac", departement: "16", effectif: "01", creation: "2020-01-01", enseigne: null, ca: null, caAnnee: null, ...x });
+const ent = (siren: string, x: Partial<Entreprise> = {}): Entreprise => ({ siren, nom: "E" + siren, naf: "56.10A", naf25: null, adresse: "1 rue", codePostal: "16100", ville: "Cognac", departement: "16", effectif: "01", creation: "2020-01-01", enseigne: null, ca: null, caAnnee: null, lat: null, lon: null, ...x });
 
 describe("exclusions", () => {
   it("garde une société, jette les dirigeants", () => {
@@ -49,13 +53,13 @@ describe("score", () => {
   const s = (type: Signal["type"], date: string | null): Signal => ({ siren: "1", type, date, source: "" });
   it("création récente > installée", () => {
     const a = noter(ent("1"), s("creation", "2026-12-20"), ["56.10A"], "toutes", REF)!; const b = noter(ent("1"), s("aucun", null), ["56.10A"], "toutes", REF)!;
-    expect(a.score).toBe(100); expect(b.score).toBe(60);
+    expect(a.score).toBeGreaterThan(90); expect(b.score).toBe(45);
   });
   it("écarte autre activité / taille", () => { expect(noter(ent("1", { naf: "43.21A" }), s("creation", "2026-12-20"), ["56.10A"], "toutes", REF)).toBeNull(); expect(noter(ent("1", { effectif: "12" }), s("creation", "2026-12-20"), ["56.10A"], "petites", REF)).toBeNull(); });
 });
 describe("besoin et budget", () => {
   const s: Signal = { siren: "1", type: "creation", date: "2026-12-20", source: "" };
-  const n = (site: Site | null, besoin: "site" | "seo", x: Partial<Entreprise> = {}, prix: number | null = 1500) => noter(ent("1", x), s, ["56.10A"], "toutes", REF, { besoin, prix }, site)!;
+  const n = (site: Site | null, besoin: "site" | "seo", x: Partial<Entreprise> = {}, prix: number | null = 1500) => noter(ent("1", x), s, ["56.10A"], "toutes", REF, { besoin, prix, metier: metierDe("site") }, site)!;
   const aucun: Site = { etat: "aucun", url: null, constats: [] }, neuf: Site = { etat: "trouve", url: "https://x.fr", constats: [] }, vieux: Site = { etat: "trouve", url: "https://x.fr", constats: ["ancien", "titre"] };
   it.each([["Je crée des sites internet", "site"], ["Seulement du SEO", "seo"], ["Référencement local pour les artisans", "seo"], ["Création de site et SEO", "site"], ["Nettoyage de locaux", null], ["Refonte de site web", "site"], ["Nettoyage sur site", null], ["Gardiennage de site industriel", null]])("%s", (o, b) => expect(besoinDe(o)).toBe(b));
   it("vendeur de sites : sans site d'abord, site récent en dernier", () => { expect(n(aucun, "site").score).toBeGreaterThan(n(vieux, "site").score); expect(n(vieux, "site").score).toBeGreaterThan(n(neuf, "site").score); });
@@ -90,6 +94,28 @@ describe("site internet", () => {
   });
   it("constats", () => { expect(constater({ url: "https://x.fr/", html: page("x") })).toEqual([]); expect(constater({ url: "http://x.fr/", html: "<html><title>x</title></html>" })).toEqual(["ancien", "http", "titre", "description", "h1"]); });
   it("jamais d'adresse interne", () => { for (const ip of ["127.0.0.1", "10.0.0.1", "169.254.169.254", "192.168.1.1", "172.20.0.1", "::1", "fd00::1"]) expect(prive(ip)).toBe(true); expect(prive("93.184.216.34")).toBe(false); });
+});
+describe("toutes les niches", () => {
+  it.each([["Je fais du nettoyage de bureaux", "nettoyage"], ["Expertise comptable", "comptabilite"], ["Assurance professionnelle", "assurance"], ["Enseignes lumineuses", "enseigne"], ["Logiciel de caisse", "caisse"], ["Je vends un CRM", "logiciel"], ["Création de sites", "web"], ["SEO local", "web"],
+    ["Alarmes et vidéosurveillance", "securite"], ["Sécurité informatique", "informatique"], ["Community manager réseaux sociaux", "communication"], ["Grossiste en café", "fournisseur"], ["Mobilier de bureau", "mobilier"], ["Rénovation de boutiques", "travaux"], ["Panneaux photovoltaïques", "energie"], ["Entretien d'espaces verts", "espaces verts"],
+    ["Cabinet de recrutement", "recrutement"], ["Formation en management", "formation"], ["Flotte de véhicules", "vehicules"], ["Vêtements de travail brodés", "impression"], ["Fibre et téléphonie", "telephonie"], ["Traiteur pour entreprises", "evenement"], ["Conseil en stratégie", "conseil"], ["Photographe corporate", "photo"], ["Dératisation", "nuisibles"], ["Rédaction de contrats commerciaux", "juridique"], ["Du nettoyage pour les cabinets d'avocats", "nettoyage"], ["Des licornes", "general"]])("%s", (o, m) => expect(metierDe(o).nom).toBe(m));
+  it("codes connus, raisons sans tirets ni deux points", () => { const c = new Set(ACTIVITES.map((a) => a.code)); for (const m of METIERS) { for (const x of m.clients) expect(x === "*" || c.has(x), `${m.nom} ${x}`).toBe(true); for (const [p, t] of Object.values(m.moments)) { expect(p).toBeLessThanOrEqual(30); expect(t).not.toMatch(/[:—–]/); } } });
+  it("cible large", () => { expect(ciblageSimple("Expertise comptable", "")).toEqual(["*"]); expect(ciblageSimple("Nettoyage", "toutes les entreprises")).toEqual(["*"]); expect(ciblageSimple("Expertise comptable", "restaurants")[0]).toBe("56.10A"); expect(ciblageSimple("Enseignes", "").length).toBeGreaterThan(5); expect(reconnu("xyz")).toBe(false); expect(lireChoix('{"codes":["*","56.10A"]}')).toEqual(["*"]); });
+  it("« toutes » accepte la liste, pas les holdings", () => { const s: Signal = { siren: "1", type: "creation", date: "2026-12-20", source: "" }; expect(noter(ent("1"), s, ["*"], "toutes", REF)).not.toBeNull(); expect(noter(ent("1", { naf: "64.20Z" }), s, ["*"], "toutes", REF)).toBeNull(); });
+  it("l'événement compte selon le métier vendu", () => { const n = (o: string, type: Signal["type"]) => noter(ent("1"), { siren: "1", type, date: "2026-12-20", source: "" }, ["*"], "toutes", REF, { besoin: null, prix: null, metier: metierDe(o) })!.score; expect(n("mobilier de bureau", "demenagement")).toBeGreaterThan(n("mobilier de bureau", "capital")); expect(n("cabinet de recrutement", "recrutement")).toBeGreaterThan(n("cabinet de recrutement", "creation")); });
+});
+describe("nouvelles sources", () => {
+  it("nature d'une modification, sans rien garder du texte", () => {
+    expect(natureModification('{"descriptif":"Transfert du siège social"}')).toBe("demenagement"); expect(natureModification({ descriptif: "Modification du capital" })).toBe("capital"); expect(natureModification("modification survenue sur l'administration")).toBe("direction"); expect(natureModification(null)).toBeNull();
+    const e = lireEvenement({ id: "B1", dateparution: "2026-12-10", familleavis: "modification", registre: ["123 456 782"], modificationsgenerales: "administration. Gérant Jean Dupont" })!; expect(e.signal?.type).toBe("direction"); expect(JSON.stringify(e)).not.toMatch(/Dupont/);
+    expect(lireEvenement({ id: "C1", dateparution: "2026-12-10", familleavis: "collective", registre: "123456782" })?.difficulte).toBe(true);
+  });
+  it("marché public", () => { expect(lireAvis({ idweb: "26-1", objet: "Nettoyage", nomacheteur: "Ville", datelimitereponse: "2027-01-10T12:00:00+00:00", url_avis: "https://piege.example" })).toEqual({ id: "26-1", objet: "Nettoyage", acheteur: "Ville", limite: "2027-01-10", lien: "https://www.boamp.fr/pages/avis/?q=idweb:26-1" }); expect(lireAvis({ idweb: "26-1", objet: "x", datelimitereponse: null })).toBeNull(); });
+  it("coordonnées de l'entreprise, jamais d'une personne", () => {
+    expect(emailGeneral("Contact@Table.fr", "www.table.fr")).toBe("contact@table.fr"); expect(emailGeneral("jean.dupont@table.fr")).toBeNull(); expect(emailGeneral("contact@agence-web.com", "table.fr")).toBeNull();
+    expect(ligneFixe("+33 (0)5 45 12 34 56")).toBe("05 45 12 34 56"); expect(ligneFixe("06 12 34 56 78")).toBeNull(); expect(ligneFixe("+33612345678")).toBeNull();
+    expect(contactDePage('<a href="mailto:jean@x.fr">a</a><a href="mailto:info@x.fr?subject=a">b</a><a href="tel:0545123456">c</a>', "https://x.fr/")).toEqual({ email: "info@x.fr", tel: "05 45 12 34 56" });
+  });
 });
 describe("divers", () => {
   it("mot de passe", async () => { const g = await chiffrer("un long secret"); expect(await verifier("un long secret", g)).toBe(true); expect(await verifier("autre", g)).toBe(false); });

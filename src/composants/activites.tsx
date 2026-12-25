@@ -9,17 +9,19 @@ export function Activites({ toutes, proposees }: { toutes: A[]; proposees: strin
   const [choix, setChoix] = useState(() => new Set(proposees));
   const [mot, setMot] = useState("");
   const [ouvert, setOuvert] = useState(!proposees.length);
-  const basculer = (c: string) => setChoix((v) => { const n = new Set(v); if (!n.delete(c)) n.add(c); return n; });
+  // « * » veut dire toutes les activités : il remplace les autres, et inversement
+  const basculer = (c: string) => setChoix((v) => { if (c === "*") return new Set(v.has("*") ? proposees.filter((x) => x !== "*") : ["*"]); const n = new Set(v); n.delete("*"); if (!n.delete(c)) n.add(c); return n; });
   const Puce = ({ code, nom }: A) => <label className="puce"><input type="checkbox" checked={choix.has(code)} onChange={() => basculer(code)} />{nom}</label>;
-  const devant = toutes.filter((a) => proposees.includes(a.code) || choix.has(a.code));
+  const devant = toutes.filter((a) => a.code === "*" || proposees.includes(a.code) || choix.has(a.code));
   const cle = racine(mot);
-  const autres = toutes.filter((a) => !devant.includes(a) && racine(a.nom).includes(cle));
+  const libres = toutes.filter((a) => !devant.includes(a) && racine(a.nom).includes(cle));
+  const autres = cle ? libres : libres.slice(0, 18);
   return <>
     {[...choix].map((c) => <input key={c} type="hidden" name="code" value={c} />)}
     {devant.length > 0 && <div className="puces">{devant.map((a) => <Puce key={a.code} {...a} />)}</div>}
     {ouvert ? <div className="ajout"><label>Ajouter une activité<input type="search" value={mot} onChange={(e) => setMot(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} placeholder="Coiffeur, garage, hôtel" autoComplete="off" /></label>
-      {autres.length ? <div className="puces">{autres.map((a) => <Puce key={a.code} {...a} />)}</div> : <p className="note">Aucune activité ne porte ce nom. Essayez un mot plus simple.</p>}</div>
+      {autres.length ? <><div className="puces">{autres.map((a) => <Puce key={a.code} {...a} />)}</div>{!cle && <p className="note">Et {libres.length - autres.length} autres. Tapez un métier pour le trouver.</p>}</> : <p className="note">Aucune activité ne porte ce nom. Essayez un mot plus simple.</p>}</div>
       : <button type="button" className="bouton simple" onClick={() => setOuvert(true)}>Ajouter d'autres activités</button>}
-    <div className="barre"><Bouton attente="Lancement">{choix.size ? `Chercher dans ${choix.size} activité${choix.size > 1 ? "s" : ""}` : "Choisissez une activité"}</Bouton></div>
+    <div className="barre"><Bouton attente="Lancement">{choix.has("*") ? "Chercher partout" : choix.size ? `Chercher dans ${choix.size} activité${choix.size > 1 ? "s" : ""}` : "Choisissez une activité"}</Bouton></div>
   </>;
 }

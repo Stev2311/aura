@@ -1,7 +1,7 @@
 import "server-only";
 import { sql, un } from "./db";
 
-export const CLES = ["google_id", "google_secret", "smtp_hote", "smtp_port", "smtp_utilisateur", "smtp_passe", "smtp_nom", "stripe_cle", "stripe_webhook", "stripe_prix_solo", "stripe_prix_pro", "stripe_portail", "claude_cle"] as const;
+export const CLES = ["google_id", "google_secret", "smtp_hote", "smtp_port", "smtp_utilisateur", "smtp_passe", "smtp_nom", "stripe_cle", "stripe_webhook", "stripe_prix_solo", "stripe_prix_pro", "stripe_portail", "claude_cle", "emploi_id", "emploi_secret"] as const;
 export type Cle = (typeof CLES)[number];
 
 /** Réglages de la page d'administration, gardés en base. Les secrets ne repartent jamais vers le navigateur. */

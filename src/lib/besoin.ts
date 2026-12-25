@@ -19,7 +19,7 @@ export const CONSTATS: Record<Constat, string> = {
 };
 /** trouve : le site cite l'entreprise. possible : le nom correspond, sans preuve. aucun : rien à ce nom. inconnu : pas pu vérifier. */
 export type EtatSite = "trouve" | "possible" | "aucun" | "inconnu";
-export type Site = { etat: EtatSite; url: string | null; constats: Constat[] };
+export type Site = { etat: EtatSite; url: string | null; constats: Constat[]; email?: string | null; tel?: string | null };
 
 export function phraseSite(s: Site, besoin: Besoin): string | null {
   if (!besoin) return null;

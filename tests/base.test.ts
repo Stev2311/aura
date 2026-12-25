@@ -3,6 +3,7 @@ import { generateKeyPair, SignJWT } from "jose";
 import type Stripe from "stripe";
 import { sql, un, tx, autorise, maintenant } from "@/lib/db";
 import { lancer, menage, enregistrer, type Sources } from "@/lib/moteur";
+import { preparerLieux, trouverLieu } from "@/lib/sources/osm";
 import { debloquer, retirer } from "@/lib/fiches";
 import { relierGoogle, verifierJetonGoogle } from "@/lib/google";
 import { creerJeton, jetonValable, utiliserJeton } from "@/lib/jetons";
@@ -11,17 +12,17 @@ import { regler, charger } from "@/lib/reglages";
 import type { Entreprise, Signal } from "@/lib/sources/types";
 
 const REF = new Date("2026-12-24T10:00:00Z");
-const ent = (siren: string, x: Partial<Entreprise> = {}): Entreprise => ({ siren, nom: "E" + siren, naf: "56.10A", naf25: null, adresse: "1 rue", codePostal: "16100", ville: "Cognac", departement: "16", effectif: "01", creation: "2020-01-01", enseigne: null, ca: null, caAnnee: null, ...x });
+const ent = (siren: string, x: Partial<Entreprise> = {}): Entreprise => ({ siren, nom: "E" + siren, naf: "56.10A", naf25: null, adresse: "1 rue", codePostal: "16100", ville: "Cognac", departement: "16", effectif: "01", creation: "2020-01-01", enseigne: null, ca: null, caAnnee: null, lat: null, lon: null, ...x });
 
 beforeEach(async () => {
-  await sql("truncate utilisateurs, recherches, entreprises, resultats, fiches, oppositions, sessions, jetons, reglages, factures, compteurs restart identity cascade");
+  await sql("truncate utilisateurs, recherches, entreprises, resultats, fiches, oppositions, sessions, jetons, reglages, factures, compteurs, lieux, lieux_maj, marches restart identity cascade");
 });
 const u1 = async (credits = 10, utilises = 4) => (await un<{ id: number }>("insert into utilisateurs(id,email,passe,cree,credits,utilises) values(1,'a@a.fr','x',$1,$2,$3) returning id", [maintenant(), credits, utilises]))!.id;
 const user = (id = 1) => un<Record<string, unknown>>("select * from utilisateurs where id=$1", [id]);
 
 const src = (x: Partial<Sources> = {}): Sources => ({
   annonces: async (t) => (t === "creation" ? [{ siren: "111111111", type: "creation", date: "2026-12-20", source: "https://www.bodacc.fr/a" } as Signal] : []),
-  site: async () => ({ etat: "aucun", url: null, constats: [] }), parSiren: async (n) => ent(n), parActivite: async () => ["222222222", "333333333", "111111111"].map((n) => ent(n)), ...x,
+  evenements: async () => [], changements: async () => [], marches: async () => [], recruteurs: async () => [], preparerLieux: async () => 0, site: async () => ({ etat: "aucun", url: null, constats: [] }), parSiren: async (n) => ent(n), parActivite: async () => ["222222222", "333333333", "111111111"].map((n) => ent(n)), ...x,
 });
 async function recherche() {
   return (await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,cree,etat) values(1,'Sites','[\"16\"]','[\"56.10A\"]','toutes',$1,'en_cours') returning id", [maintenant()]))!.id;
@@ -37,6 +38,20 @@ describe("moteur Postgres", () => {
     await u1(); let n = 0; const site = async () => { n++; return { etat: "aucun" as const, url: null, constats: [] }; };
     const r = await recherche(); await lancer(r, src({ site }), REF); await lancer(await recherche(), src({ site }), REF); expect(n).toBe(3);
     expect((await un<{ raisons: string }>("select raisons from resultats where recherche=$1 limit 1", [r]))!.raisons).toContain("Aucun site trouvé");
+  });
+  it("écarte les entreprises en difficulté, remarque celles qui bougent, garde les marchés", async () => {
+    await u1(); const r = await recherche();
+    await lancer(r, src({ evenements: async () => [{ siren: "222222222", difficulte: true, signal: null }, { siren: "333333333", difficulte: false, signal: { siren: "333333333", type: "demenagement", date: "2026-12-10", source: "https://www.bodacc.fr/b" } }],
+      marches: async () => [{ id: "26-1", objet: "Site internet", acheteur: "Ville", limite: "2027-01-20", lien: "https://www.boamp.fr/x" }] }), REF);
+    const l = await sql<{ siren: string; signal: string }>("select siren,signal from resultats where recherche=$1 order by siren", [r]);
+    expect(l).toEqual([{ siren: "111111111", signal: "creation" }, { siren: "333333333", signal: "demenagement" }]);
+    expect(await sql("select 1 from marches where recherche=$1", [r])).toHaveLength(1);
+  });
+  it("OpenStreetMap : lu une fois, rapproché par nom et par distance", async () => {
+    let n = 0; const faux = (async () => { n++; return new Response(JSON.stringify({ elements: [{ lat: 45.69, lon: -0.33, tags: { name: "La Table du Quai", phone: "+33 5 45 00 00 00", website: "latable.fr" } }] })); }) as unknown as typeof fetch;
+    expect(await preparerLieux("16", faux)).toBe(1); expect(await preparerLieux("16", faux)).toBe(1); expect(n).toBe(1);
+    const e = { nom: "SARL LA TABLE DU QUAI", enseigne: null, departement: "16", lat: 45.6901, lon: -0.3301 };
+    expect(await trouverLieu(e)).toEqual({ site: "https://latable.fr/", tel: "05 45 00 00 00", email: null }); expect(await trouverLieu({ ...e, lat: 45.8 })).toBeNull();
   });
   it("continue si une source tombe, le dit si tout tombe", async () => {
     await u1(); const r = await recherche();

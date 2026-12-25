@@ -3,7 +3,7 @@ import { exigerAdmin } from "@/lib/session";
 import { PRODUIT } from "@/lib/config";
 import { adresseSite, charger, emailActif, googleActif, lire, paiementActif } from "@/lib/reglages";
 import { iaActive } from "@/lib/claude";
-import { ReglageClaude, ReglageEmail, ReglageGoogle, ReglageStripe } from "@/composants/champs";
+import { ReglageClaude, ReglageEmploi, ReglageEmail, ReglageGoogle, ReglageStripe } from "@/composants/champs";
 export const metadata = { title: "Réglages" };
 
 const Partie = ({ titre, actif, oui, children }: { titre: string; actif: boolean; oui: string; children: React.ReactNode }) =>
@@ -25,5 +25,8 @@ export default async function Page() {
     <Partie titre="Paiement avec Stripe" actif={paiementActif()} oui={test ? "Relié en mode essai" : "Relié"}>
       <p>Collez votre clé secrète. Les formules, les prix et la gestion des abonnements se créent tout seuls dans Stripe.</p>
       <ReglageStripe /></Partie>
+    <Partie titre="Entreprises qui recrutent" actif={Boolean(lire("emploi_id") && lire("emploi_secret"))} oui="Relié">
+      <p>Gratuit. Sur francetravail.io, créez une application, ajoutez l'API Offres d'emploi, puis collez ici ses deux identifiants.</p>
+      <ReglageEmploi id={lire("emploi_id")} pose={Boolean(lire("emploi_secret"))} /></Partie>
     <Partie titre="Ciblage assisté" actif={iaActive()} oui="Activée"><p>Facultatif. Avec une clé, le choix des activités est plus fin.</p><ReglageClaude /></Partie></div>;
 }

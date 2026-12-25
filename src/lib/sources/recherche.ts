@@ -20,7 +20,7 @@ const Resultat = z.object({
   statut_diffusion: texte,
   // Absent ou illisible : on considère que l'entreprise s'oppose, par prudence
   opposition_diffusion_commerciale: z.boolean().nullish().catch(true),
-  siege: z.object({ adresse: texte, code_postal: texte, libelle_commune: texte, departement: texte, nom_commercial: texte, liste_enseignes: z.array(z.string()).nullish().catch(null) }).nullish(),
+  siege: z.object({ adresse: texte, code_postal: texte, libelle_commune: texte, departement: texte, latitude: z.coerce.number().nullish().catch(null), longitude: z.coerce.number().nullish().catch(null), nom_commercial: texte, liste_enseignes: z.array(z.string()).nullish().catch(null) }).nullish(),
   finances: z.record(z.string(), z.object({ ca: z.number().nullish().catch(null) }).nullish().catch(null)).nullish().catch(null),
   complements: z.object({
     est_entrepreneur_individuel: z.boolean().nullish(),
@@ -64,6 +64,8 @@ export function convertir(brut: unknown): Entreprise | null {
     enseigne: cache(r.siege?.liste_enseignes?.[0] ?? r.siege?.nom_commercial),
     ca: compte?.[1]?.ca ?? null,
     caAnnee: compte ? Number(compte[0]) : null,
+    lat: r.siege?.latitude || null,
+    lon: r.siege?.longitude || null,
   };
 }
 
@@ -78,11 +80,19 @@ export async function parSiren(siren: string): Promise<Entreprise | null> {
   return e?.siren === siren ? e : null;
 }
 
+/** Première entreprise de ce nom dans le département. À l'appelant de vérifier que le nom est bien le même. */
+export async function parNom(nom: string, departement: string): Promise<Entreprise | null> {
+  const r = await page({ q: nom, departement, etat_administratif: "A", per_page: "1" });
+  return convertir(r.results[0]);
+}
+
+/** « * » : toutes les activités privées de l'annuaire, le tri se fait ensuite sur notre liste. */
+const SECTIONS = "C,F,G,H,I,J,M,N,P,Q,R,S";
 export async function parActivite(codes: string[], departement: string, tranches: string[], max: number): Promise<Entreprise[]> {
   const sortie: Entreprise[] = [];
   for (let p = 1; sortie.length < max && p <= 10; p++) {
     const r = await page({
-      activite_principale: codes.join(","), departement, etat_administratif: "A",
+      ...(codes.includes("*") ? { section_activite_principale: SECTIONS } : { activite_principale: codes.join(",") }), departement, etat_administratif: "A",
       est_entrepreneur_individuel: "false", est_association: "false", per_page: "25", page: String(p),
       ...(tranches.length ? { tranche_effectif_salarie: tranches.join(",") } : {}),
     });
@@ -90,4 +100,12 @@ export async function parActivite(codes: string[], departement: string, tranches
     if (p >= r.total_pages) break;
   }
   return sortie.slice(0, max);
+}
+
+/** Relève, pour un ancien code, les nouveaux codes que l'annuaire donne aux mêmes entreprises. */
+export async function correspondance(code: string): Promise<{ total: number; vers: Record<string, number> }> {
+  const r = await page({ activite_principale: code, etat_administratif: "A", per_page: "25" });
+  const vers: Record<string, number> = {};
+  for (const b of r.results) { const n = Resultat.safeParse(b); const c = n.success ? n.data.activite_principale_naf25 : null; if (c) vers[c] = (vers[c] ?? 0) + 1; }
+  return { total: r.total_results, vers };
 }

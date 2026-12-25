@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { abonner, choisirPasse, confirmerAdresse, connecter, demanderNouveauPasse, demanderRetrait, devenirAdmin, gererAbonnement, inscrire, proposer, relierClaude, relierEmail, relierGoogleReglage, relierStripe, renvoyerVerification, supprimerCompte } from "@/app/actions";
+import { abonner, choisirPasse, confirmerAdresse, connecter, demanderNouveauPasse, demanderRetrait, devenirAdmin, gererAbonnement, inscrire, proposer, relierClaude, relierEmploi, relierEmail, relierGoogleReglage, relierStripe, renvoyerVerification, supprimerCompte } from "@/app/actions";
 import { Bouton, Formulaire } from "./formulaire";
 
 function Compte({ v, nouveau }: { v: Record<string, string>; nouveau: boolean }) {
@@ -41,9 +41,9 @@ export function NouvelleRecherche({ offre, departements, tailles, max }: { offre
   const nom = (c: string) => departements.find((d) => d.code === c)?.nom ?? c;
   return (
     <Formulaire action={proposer} className="pile" initial={{ offre, taille: "toutes" }}>{(v) => <>
-      <label>Qu'est-ce que vous vendez ?<small>Soyez précis. Un site ou seulement du SEO, ce ne sont pas les mêmes clients</small>
+      <label>Qu'est-ce que vous vendez ?<small>Soyez précis, chaque offre a ses clients</small>
         <textarea name="offre" rows={3} maxLength={300} required defaultValue={v.offre} placeholder="Je crée des sites internet pour les restaurants" /></label>
-      <label>À qui ?<small>Facultatif. Laissez vide pour qu'on vous propose des clients</small>
+      <label>À qui ?<small>Facultatif. Laissez vide et Flair propose</small>
         <input name="clients" maxLength={200} defaultValue={v.clients} placeholder="Restaurants, traiteurs" /></label>
       <div className="deux">
         <div>
@@ -98,6 +98,10 @@ export const ReglageEmail = ({ initial, pose }: { initial: Record<string, string
 export const ReglageStripe = () => (
   <Formulaire action={relierStripe} className="pile"><label>Clé secrète Stripe<small>Commence par sk_test_ pour un essai, sk_live_ pour de vrais paiements</small><input name="cle" type="password" required autoComplete="off" /></label>
     <Bouton attente="Préparation de Stripe">Relier Stripe</Bouton></Formulaire>);
+export const ReglageEmploi = ({ id, pose }: { id: string; pose: boolean }) => (
+  <Formulaire action={relierEmploi} className="pile"><label>Identifiant client<input name="identifiant" autoComplete="off" defaultValue={id} /></label>
+    <label>Clé secrète{pose && <small>Déjà enregistrée. Laissez vide pour la garder</small>}<input name="cle" type="password" autoComplete="off" /></label>
+    <Bouton genre="simple" attente="Vérification">Relier France Travail</Bouton></Formulaire>);
 export const ReglageClaude = () => (
   <Formulaire action={relierClaude} className="pile"><label>Clé de l'API Claude<small>Laissez vide pour désactiver</small><input name="cle" type="password" autoComplete="off" /></label>
     <Bouton genre="simple" attente="Enregistrement">Enregistrer la clé</Bouton></Formulaire>);
