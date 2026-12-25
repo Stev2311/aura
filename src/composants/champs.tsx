@@ -41,7 +41,7 @@ export function NouvelleRecherche({ offre, departements, tailles, max }: { offre
   const nom = (c: string) => departements.find((d) => d.code === c)?.nom ?? c;
   return (
     <Formulaire action={proposer} className="pile" initial={{ offre, taille: "toutes" }}>{(v) => <>
-      <label>Qu'est-ce que vous vendez ?<small>Avec vos mots, comme à un client</small>
+      <label>Qu'est-ce que vous vendez ?<small>Soyez précis. Un site ou seulement du SEO, ce ne sont pas les mêmes clients</small>
         <textarea name="offre" rows={3} maxLength={300} required defaultValue={v.offre} placeholder="Je crée des sites internet pour les restaurants" /></label>
       <label>À qui ?<small>Facultatif. Laissez vide pour qu'on vous propose des clients</small>
         <input name="clients" maxLength={200} defaultValue={v.clients} placeholder="Restaurants, traiteurs" /></label>
@@ -55,6 +55,7 @@ export function NouvelleRecherche({ offre, departements, tailles, max }: { offre
           <ul className="choisis">{choisis.map((c) => <li key={c}><input type="hidden" name="departement" value={c} />{nom(c)}
             <button type="button" onClick={() => setChoisis((l) => l.filter((x) => x !== c))} aria-label={`Retirer ${nom(c)}`}>×</button></li>)}</ul>
         </div>
+        <label>Votre prix<small>Facultatif, en euros, pour une vente sur un an</small><input name="prix" inputMode="numeric" maxLength={9} defaultValue={v.prix} placeholder="1500" /></label>
         <label>Taille<small>Nombre de salariés</small><select name="taille" defaultValue={v.taille}>{tailles.map((t) => <option key={t.code} value={t.code}>{t.nom}</option>)}</select></label>
       </div>
       <Bouton attente="Préparation">Voir les activités proposées</Bouton></>}
@@ -67,18 +68,6 @@ export function Actualiser() {
   useEffect(() => { const t = setInterval(() => r.refresh(), 2500); return () => clearInterval(t); }, [r]);
   return null;
 }
-export function Copier({ texte }: { texte: string }) {
-  const [ok, setOk] = useState(false);
-  return <button type="button" className="bouton plein" onClick={async () => { try { await navigator.clipboard.writeText(texte); setOk(true); setTimeout(() => setOk(false), 2000); } catch { setOk(false); } }}>{ok ? "Copié" : "Copier"}</button>;
-}
-
-/** Ouvre le partage du téléphone (SMS, e-mail, messagerie). Absent quand le navigateur ne le propose pas. */
-export function Partager({ texte }: { texte: string }) {
-  const [possible, setPossible] = useState(false);
-  useEffect(() => setPossible(typeof navigator.share === "function"), []);
-  return possible ? <button type="button" className="bouton simple" onClick={() => { navigator.share({ text: texte }).catch(() => {}); }}>Partager</button> : null;
-}
-
 export const Renvoyer = () => <Formulaire action={renvoyerVerification}><Bouton genre="simple" attente="Envoi">Recevoir un nouveau lien</Bouton></Formulaire>;
 export const Confirmer = ({ jeton }: { jeton: string }) => <Formulaire action={confirmerAdresse}><input type="hidden" name="jeton" value={jeton} /><Bouton attente="Confirmation">Confirmer mon adresse</Bouton></Formulaire>;
 export const Oubli = () => (

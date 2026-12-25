@@ -17,10 +17,10 @@ export const REGLAGES = {
   entreprisesInstalleesMax: 75,
   departementsMax: 3,
   recherchesParJour: 10,
-  messagesParJour: 40,
   joursSession: 30,
   joursConservation: 90,
   resultatsAffiches: 40,
+  sitesVerifies: 80,
 };
 
 export const DEMO = process.env.DEMO === "1";

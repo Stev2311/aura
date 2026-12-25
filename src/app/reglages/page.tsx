@@ -25,5 +25,5 @@ export default async function Page() {
     <Partie titre="Paiement avec Stripe" actif={paiementActif()} oui={test ? "Relié en mode essai" : "Relié"}>
       <p>Collez votre clé secrète. Les formules, les prix et la gestion des abonnements se créent tout seuls dans Stripe.</p>
       <ReglageStripe /></Partie>
-    <Partie titre="Rédaction assistée" actif={iaActive()} oui="Activée"><p>Facultatif. Avec une clé, le ciblage et les messages sont plus fins.</p><ReglageClaude /></Partie></div>;
+    <Partie titre="Ciblage assisté" actif={iaActive()} oui="Activée"><p>Facultatif. Avec une clé, le choix des activités est plus fin.</p><ReglageClaude /></Partie></div>;
 }

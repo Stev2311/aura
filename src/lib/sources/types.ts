@@ -10,6 +10,9 @@ export type Entreprise = {
   departement: string | null;
   effectif: string | null; // code de tranche Insee
   creation: string | null; // aaaa-mm-jj
+  enseigne: string | null; // nom affiché sur la devanture
+  ca: number | null; // dernier chiffre d'affaires publié, en euros
+  caAnnee: number | null;
 };
 
 export type TypeSignal = "creation" | "reprise" | "jeune" | "aucun";

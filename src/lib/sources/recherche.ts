@@ -20,7 +20,8 @@ const Resultat = z.object({
   statut_diffusion: texte,
   // Absent ou illisible : on considère que l'entreprise s'oppose, par prudence
   opposition_diffusion_commerciale: z.boolean().nullish().catch(true),
-  siege: z.object({ adresse: texte, code_postal: texte, libelle_commune: texte, departement: texte }).nullish(),
+  siege: z.object({ adresse: texte, code_postal: texte, libelle_commune: texte, departement: texte, nom_commercial: texte, liste_enseignes: z.array(z.string()).nullish().catch(null) }).nullish(),
+  finances: z.record(z.string(), z.object({ ca: z.number().nullish().catch(null) }).nullish().catch(null)).nullish().catch(null),
   complements: z.object({
     est_entrepreneur_individuel: z.boolean().nullish(),
     est_association: z.boolean().nullish(),
@@ -46,6 +47,8 @@ export function convertir(brut: unknown): Entreprise | null {
   const nom = (r.nom_raison_sociale || r.nom_complet || "").trim();
   if (!nom || /\[ND\]|PROT[ÉE]G[ÉE]/i.test(nom)) return null; // diffusion refusée
   const cache = (v: string | null | undefined) => (v && !/\[ND\]/.test(v) ? v : null);
+  // Un chiffre d'affaires à zéro veut presque toujours dire « non communiqué »
+  const compte = Object.entries(r.finances ?? {}).filter(([a, f]) => /^\d{4}$/.test(a) && (f?.ca ?? 0) > 0).sort(([a], [b]) => b.localeCompare(a))[0];
   const cp = cache(r.siege?.code_postal);
   return {
     siren: r.siren,
@@ -58,6 +61,9 @@ export function convertir(brut: unknown): Entreprise | null {
     departement: r.siege?.departement ?? (cp ? cp.slice(0, /^97|^98/.test(cp) ? 3 : 2) : null),
     effectif: r.tranche_effectif_salarie ?? null,
     creation: r.date_creation ?? null,
+    enseigne: cache(r.siege?.liste_enseignes?.[0] ?? r.siege?.nom_commercial),
+    ca: compte?.[1]?.ca ?? null,
+    caAnnee: compte ? Number(compte[0]) : null,
   };
 }
 

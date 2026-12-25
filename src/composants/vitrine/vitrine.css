@@ -6,7 +6,7 @@
 .v-cache{display:inline-block;overflow:clip;overflow-clip-margin:.02em;padding:.14em .03em .2em 0;margin:-.14em 0 -.2em;white-space:pre;vertical-align:top}.v-cache>span{display:inline-block;transform-origin:0 100%}
 
 .v-haut{min-height:calc(100svh - 5.5rem);display:flex;flex-direction:column}
-.v h1{font-size:min(13.6vw,13.2rem);white-space:nowrap;margin-top:clamp(0rem,1.5vh,1.2rem)}
+.v h1{font-size:min(13.9vw - .7rem,13.2rem);white-space:nowrap;margin-top:clamp(0rem,1.5vh,1.2rem)}
 .v h1 .v-cache>span{animation:monter .9s cubic-bezier(.16,1,.3,1) both}.v h1 .v-cache:nth-child(2)>span{animation-delay:.08s}.v h1 .v-cache:nth-child(3)>span{animation-delay:.16s}
 @keyframes monter{from{transform:translateY(105%) rotate(5deg)}}
 .v-dire{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:1.5rem clamp(2rem,5vw,5rem);align-items:start;margin-top:clamp(1.2rem,3.4vh,2.2rem)}

@@ -12,9 +12,9 @@ function Titre({ children }: { children: string }) {
 }
 
 const CRITERES = [
-  { titre: "Le bon métier.", texte: "Vous vendez aux restaurants ? Flair ne regarde que les restaurants." },
-  { titre: "Le bon endroit.", texte: "Vos départements, et rien d’autre." },
-  { titre: "La bonne taille.", texte: "De l’indépendant à 250 salariés, c’est vous qui choisissez." },
+  { titre: "Le bon métier.", texte: "Vous vendez aux restaurants ? Flair ne regarde que les restaurants, dans vos départements." },
+  { titre: "Le bon besoin.", texte: "Vous créez des sites ? Flair cherche en priorité les entreprises sans site trouvé à leur nom." },
+  { titre: "Le bon budget.", texte: "Donnez votre prix. Flair met devant celles qui peuvent le payer." },
   { titre: "Le bon moment.", texte: "Une ouverture, une reprise. Flair le voit dans les annonces officielles." },
   { titre: "C’est pour vous.", texte: "Tout est réuni. L’entreprise entre dans votre fiche." },
 ];
@@ -34,15 +34,15 @@ function Criteres() {
   </div></section>;
 }
 
-type Client = { nom: string; ville: string; metier: string; raison: string; quand: string; taille: string; moment: number };
+type Client = { nom: string; ville: string; metier: string; raison: string; quand: string; taille: string; site: string; besoin: number; budget: number; moment: number };
 const CLIENTS: Client[] = [
-  { nom: "La Table du Quai", ville: "Cognac", metier: "Restaurant", raison: "Vient d’ouvrir", quand: "il y a 4 jours", taille: "1 à 2 salariés", moment: 45 },
-  { nom: "Pivoine", ville: "Saintes", metier: "Fleuriste", raison: "Change de propriétaire", quand: "il y a 8 jours", taille: "1 à 2 salariés", moment: 42 },
-  { nom: "Salon Josette", ville: "Jarnac", metier: "Coiffeur", raison: "Vient d’ouvrir", quand: "il y a 3 semaines", taille: "Aucun salarié", moment: 38 },
-  { nom: "Fournil Aubin", ville: "Angoulême", metier: "Boulangerie", raison: "Change de propriétaire", quand: "il y a 6 semaines", taille: "3 à 5 salariés", moment: 26 },
-  { nom: "Salle Octave", ville: "Royan", metier: "Salle de sport", raison: "Vient d’ouvrir", quand: "il y a 4 mois", taille: "1 à 2 salariés", moment: 16 },
+  { nom: "La Table du Quai", ville: "Cognac", metier: "Restaurant", raison: "Vient d’ouvrir", quand: "il y a 4 jours", taille: "1 à 2 salariés", site: "Aucun site trouvé", besoin: 30, budget: 15, moment: 20 },
+  { nom: "Pivoine", ville: "Saintes", metier: "Fleuriste", raison: "Change de propriétaire", quand: "il y a 8 jours", taille: "1 à 2 salariés", site: "Aucun site trouvé", besoin: 30, budget: 12, moment: 19 },
+  { nom: "Salon Josette", ville: "Jarnac", metier: "Coiffeur", raison: "Vient d’ouvrir", quand: "il y a 3 semaines", taille: "Aucun salarié", site: "Site pas adapté au téléphone", besoin: 22, budget: 15, moment: 17 },
+  { nom: "Fournil Aubin", ville: "Angoulême", metier: "Boulangerie", raison: "Change de propriétaire", quand: "il y a 6 semaines", taille: "3 à 5 salariés", site: "Site pas adapté au téléphone", besoin: 22, budget: 16, moment: 12 },
+  { nom: "Salle Octave", ville: "Royan", metier: "Salle de sport", raison: "Vient d’ouvrir", quand: "il y a 4 mois", taille: "1 à 2 salariés", site: "Aucun site trouvé", besoin: 30, budget: 6, moment: 8 },
 ];
-const note = (c: Client) => 35 + 12 + 8 + c.moment;
+const note = (c: Client) => 30 + c.besoin + c.budget + c.moment;
 function Compteur({ n }: { n: number }) {
   const ref = useRef<HTMLSpanElement>(null), avant = useRef(0), vu = useInView(ref, { once: true, amount: .5 }), calme = useReducedMotion();
   useEffect(() => { if (!vu) return; const a = animate(avant.current, n, { duration: calme ? 0 : .7, ease: [.2, .8, .2, 1], onUpdate: (v) => { avant.current = v; if (ref.current) ref.current.textContent = String(Math.round(v)); } }); return () => a.stop(); }, [n, vu, calme]);
@@ -50,14 +50,14 @@ function Compteur({ n }: { n: number }) {
 }
 function Fiche() {
   const [i, setI] = useState(0); const c = CLIENTS[i]!;
-  const barres = [["Métier visé", 35, 35], ["Moment", c.moment, 45], ["Taille", 12, 12], ["Adresse", 8, 8]] as const;
+  const barres = [["Métier", 30, 30], ["Besoin", c.besoin, 30], ["Budget", c.budget, 20], ["Moment", c.moment, 20]] as const;
   return <div className="v-fiche">
     <ul>{CLIENTS.map((x, k) => <li key={x.nom}><button type="button" aria-pressed={k === i} onClick={() => setI(k)}>
       {k === i && <motion.span layoutId="choix" className="v-choix" transition={{ type: "spring", stiffness: 380, damping: 34 }} />}
       <Fenetre n={carreaux(note(x))} /><span><b>{x.metier}</b><small>{x.ville}</small></span><em>{x.raison}</em></button></li>)}
       <li className="v-suite">et cinq autres dans la même fiche</li></ul>
     <article><AnimatePresence mode="wait" initial={false}><motion.div key={c.nom} initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: .2 }}>
-      <p className="v-raison">{c.raison} {c.quand}</p><h3>{c.nom}</h3><p>{c.metier}, {c.ville}. {c.taille}.</p></motion.div></AnimatePresence>
+      <p className="v-raison">{c.raison} {c.quand}</p><h3>{c.nom}</h3><p>{c.metier}, {c.ville}. {c.site}. {c.taille}.</p></motion.div></AnimatePresence>
       <p className="v-note"><Compteur n={note(c)} /><small>sur 100</small></p>
       <dl>{barres.map(([nom, v, max]) => <div key={nom}><dt>{nom}</dt><dd><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: v / max }} animate={{ scaleX: v / max }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 120, damping: 20 }} /></dd></div>)}</dl>
     </article></div>;

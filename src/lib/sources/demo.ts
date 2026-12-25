@@ -10,7 +10,7 @@ function fausse(dep: string, i: number): Entreprise {
   const [nom, naf] = NOMS[i % NOMS.length]!;
   const [ville, cp] = (VILLES[dep] ?? [["Ville-Exemple", `${dep}000`]])[i % (VILLES[dep]?.length ?? 1)]!;
   const age = i < 9 ? 6 + i * 4 : i < 14 ? 120 + i * 20 : 1400 + i * 90;
-  return { siren: siren(dep, i), nom: `${nom} (exemple)`, naf, naf25: null, adresse: `${3 + i * 2} rue de l'Exemple, ${cp} ${ville}`, codePostal: cp, ville, departement: dep, effectif: i % 4 === 0 ? "NN" : i % 3 === 0 ? "02" : "01", creation: ilYA(age) };
+  return { siren: siren(dep, i), nom: `${nom} (exemple)`, naf, naf25: null, adresse: `${3 + i * 2} rue de l'Exemple, ${cp} ${ville}`, codePostal: cp, ville, departement: dep, effectif: i % 4 === 0 ? "NN" : i % 3 === 0 ? "02" : "01", creation: ilYA(age), enseigne: null, ca: i >= 14 && i % 2 === 0 ? 240000 + i * 9000 : null, caAnnee: i >= 14 && i % 2 === 0 ? new Date().getFullYear() - 1 : null };
 }
 const pause = () => new Promise((r) => setTimeout(r, 250));
 export const sourcesDemo: Sources = {
@@ -20,5 +20,6 @@ export const sourcesDemo: Sources = {
     return Array.from({ length: b - a }, (_, k): Signal => ({ siren: siren(dep, a + k), type, date: ilYA(3 + (a + k) * 4), source: "https://www.bodacc.fr/" }));
   },
   async parSiren(s) { const i = Number(s.slice(3)) - 900000; const dep = s.slice(0, 3).replace(/^0/, ""); return i >= 0 && i < NOMS.length ? fausse(dep, i) : null; },
+  async site(c) { const i = Number(c.siren.slice(3)) - 900000; return i % 3 === 0 ? { etat: "aucun", url: null, constats: [] } : i % 3 === 1 ? { etat: "trouve", url: "https://exemple.fr/", constats: ["ancien", "description"] } : { etat: "trouve", url: "https://exemple.fr/", constats: [] }; },
   async parActivite(codes, dep) { await pause(); return NOMS.map((_, i) => fausse(dep, i)).filter((e) => codes.includes(e.naf!)); },
 };

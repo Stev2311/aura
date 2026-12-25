@@ -8,7 +8,9 @@ import { anciennete, joursDepuis } from "@/lib/dates";
 import { phraseSignal } from "@/lib/score";
 import { REGLAGES } from "@/lib/config";
 import { charger, paiementActif } from "@/lib/reglages";
-import type { Recherche } from "@/lib/moteur";
+import { siteDeLigne, type LigneSite, type Recherche } from "@/lib/moteur";
+import { besoinDe, phraseSite } from "@/lib/besoin";
+import { euros } from "@/lib/budget";
 import type { TypeSignal } from "@/lib/sources/types";
 import { Actualiser } from "@/composants/champs";
 import { Activites } from "@/composants/activites";
@@ -19,7 +21,7 @@ import { debloquerFiche, lancerRecherche } from "../../actions";
 export const maxDuration = 300;
 export const metadata = { title: "Résultats" };
 
-type Ligne = { siren: string; score: number; signal: TypeSignal; signal_date: string | null; naf: string | null; naf25: string | null; ville: string | null; code_postal: string | null; nom: string; ouverte: number };
+type Ligne = { siren: string; score: number; signal: TypeSignal; signal_date: string | null; naf: string | null; naf25: string | null; ville: string | null; code_postal: string | null; nom: string; ouverte: number } & LigneSite;
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const u = await exiger();
@@ -32,7 +34,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   if (r.etat === "brouillon" || r.etat === "echec") {
     return <div className="large moyen"><h1>Qui contacter ?</h1>
-      <p className="rappel">{r.offre}<span>{lieux}</span></p>
+      <p className="rappel">{r.offre}<span>{lieux}{r.prix ? `, vente à ${euros(r.prix)}` : ""}</span></p>
       {r.erreur && <p className="erreur" role="alert">{r.erreur}</p>}
       <Formulaire action={lancerRecherche} className="pile"><input type="hidden" name="id" value={r.id} />
         <p>{codes.length ? "Voici les activités les plus proches de votre offre. Touchez celles que vous voulez retirer." : "Votre offre ne correspond à aucune activité de notre liste. Choisissez vous-même qui viser."}</p>
@@ -41,17 +43,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   }
 
   if (r.etat === "en_cours") return <div className="large moyen"><Actualiser /><h1>Lecture des annonces en cours</h1>
-    <p className="rappel">{r.offre}<span>{lieux}</span></p>
+    <p className="rappel">{r.offre}<span>{lieux}{r.prix ? `, vente à ${euros(r.prix)}` : ""}</span></p>
     <div className="lecture" aria-hidden="true"><i /><i /><i /><i /><i /></div>
-    <p role="status">Cela prend le plus souvent moins de deux minutes. Vous pouvez quitter cette page, la recherche continue et vous la retrouverez dans vos recherches.</p></div>;
+    <p role="status">Flair lit les annonces, puis vérifie les entreprises une par une. Cela prend le plus souvent moins de trois minutes. Vous pouvez quitter cette page, la recherche continue et vous la retrouverez dans vos recherches.</p></div>;
 
-  const lignes = await sql<Ligne>(`select x.siren,x.score,x.signal,x.signal_date,e.naf,e.naf25,e.ville,e.code_postal,e.nom,
+  const lignes = await sql<Ligne>(`select x.siren,x.score,x.signal,x.signal_date,e.naf,e.naf25,e.ville,e.code_postal,e.nom,e.site_etat,e.site_url,e.site_constats,
     exists(select 1 from fiches f where f.utilisateur=$1 and f.siren=x.siren) ouverte
     from resultats x join entreprises e using(siren) where x.recherche=$2 order by x.score desc, x.signal_date desc, x.siren limit $3`, [u.id, r.id, REGLAGES.resultatsAffiches]);
-  const reste = u.credits - u.utilises;
+  const reste = u.credits - u.utilises, besoin = besoinDe(r.offre);
   return <div className="large">
     <div className="entete"><div><h1>{lignes.length ? `${lignes.length} entreprise${lignes.length > 1 ? "s" : ""} à regarder` : "Aucune entreprise trouvée"}</h1>
-      <p className="rappel">{r.offre}<span>{lieux}</span></p></div>
+      <p className="rappel">{r.offre}<span>{lieux}{r.prix ? `, vente à ${euros(r.prix)}` : ""}</span></p></div>
       <p className="solde"><b>{reste}</b> client{reste > 1 ? "s" : ""} à ouvrir</p></div>
     {r.erreur && <p className="erreur" role="alert">{r.erreur}</p>}
     {!lignes.length && <p>Aucune entreprise ne correspond à ces activités dans ces départements. <Link href="/recherche">Élargissez avec d'autres activités ou un département voisin.</Link></p>}
@@ -59,12 +61,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <ul className="annonces">{lignes.map((l) => {
       const j = joursDepuis(l.signal_date);
       const vif = l.signal === "creation" || l.signal === "reprise";
-      const phrase = phraseSignal(l.signal);
+      const phrase = phraseSignal(l.signal), site = siteDeLigne(l), manque = site && phraseSite(site, besoin);
       return <li key={l.siren} className={l.ouverte ? "ouverte" : undefined}>
         <Fenetre n={carreaux(l.score)} taille={34} />
         <div className="quoi"><h2>{l.ouverte ? <Link href={`/fiches/${l.siren}`}>{l.nom}</Link> : activite(codeConnu(l.naf, l.naf25))?.nom ?? "Entreprise"}</h2>
           <p>{l.ouverte ? `${activite(codeConnu(l.naf, l.naf25))?.nom}, ` : ""}{l.ville ?? "Ville non connue"}{l.code_postal ? `, ${l.code_postal}` : ""}</p></div>
-        <p className="signal">{vif ? <mark>{phrase}</mark> : phrase}{j !== null && `${vif ? "" : ","} ${anciennete(j).replace(/ /g, "\u00a0")}`}</p>
+        <p className="signal">{manque && <mark className="besoin">{manque}</mark>}{vif ? <mark>{phrase}</mark> : phrase}{j !== null && `${vif ? "" : ","} ${anciennete(j).replace(/ /g, "\u00a0")}`}</p>
         <p className="score"><b>{l.score}</b> sur 100</p>
         {l.ouverte ? <Link className="bouton simple" href={`/fiches/${l.siren}`}>Ouvrir la fiche</Link>
           : reste > 0 ? <Formulaire action={debloquerFiche}><input type="hidden" name="recherche" value={r.id} /><input type="hidden" name="siren" value={l.siren} /><Bouton attente="Ouverture">Débloquer</Bouton></Formulaire>

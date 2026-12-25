@@ -35,6 +35,14 @@ create table if not exists fiches(
   debloquee text not null, statut text not null default 'a_contacter', note text not null default '', message text not null default '',
   primary key(utilisateur, siren));
 create table if not exists oppositions(siren text primary key, email text, cree text not null);
+alter table recherches add column if not exists prix integer;
+alter table entreprises add column if not exists enseigne text;
+alter table entreprises add column if not exists ca bigint;
+alter table entreprises add column if not exists ca_annee integer;
+alter table entreprises add column if not exists site_etat text;
+alter table entreprises add column if not exists site_url text;
+alter table entreprises add column if not exists site_constats text;
+alter table entreprises add column if not exists site_maj text;
 create table if not exists compteurs(cle text primary key, total integer not null, expire bigint not null);
 `;
 

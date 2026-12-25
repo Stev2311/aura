@@ -11,7 +11,7 @@ import { regler, charger } from "@/lib/reglages";
 import type { Entreprise, Signal } from "@/lib/sources/types";
 
 const REF = new Date("2026-12-24T10:00:00Z");
-const ent = (siren: string, x: Partial<Entreprise> = {}): Entreprise => ({ siren, nom: "E" + siren, naf: "56.10A", naf25: null, adresse: "1 rue", codePostal: "16100", ville: "Cognac", departement: "16", effectif: "01", creation: "2020-01-01", ...x });
+const ent = (siren: string, x: Partial<Entreprise> = {}): Entreprise => ({ siren, nom: "E" + siren, naf: "56.10A", naf25: null, adresse: "1 rue", codePostal: "16100", ville: "Cognac", departement: "16", effectif: "01", creation: "2020-01-01", enseigne: null, ca: null, caAnnee: null, ...x });
 
 beforeEach(async () => {
   await sql("truncate utilisateurs, recherches, entreprises, resultats, fiches, oppositions, sessions, jetons, reglages, factures, compteurs restart identity cascade");
@@ -21,7 +21,7 @@ const user = (id = 1) => un<Record<string, unknown>>("select * from utilisateurs
 
 const src = (x: Partial<Sources> = {}): Sources => ({
   annonces: async (t) => (t === "creation" ? [{ siren: "111111111", type: "creation", date: "2026-12-20", source: "https://www.bodacc.fr/a" } as Signal] : []),
-  parSiren: async (n) => ent(n), parActivite: async () => ["222222222", "333333333", "111111111"].map((n) => ent(n)), ...x,
+  site: async () => ({ etat: "aucun", url: null, constats: [] }), parSiren: async (n) => ent(n), parActivite: async () => ["222222222", "333333333", "111111111"].map((n) => ent(n)), ...x,
 });
 async function recherche() {
   return (await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,cree,etat) values(1,'Sites','[\"16\"]','[\"56.10A\"]','toutes',$1,'en_cours') returning id", [maintenant()]))!.id;
@@ -32,6 +32,11 @@ describe("moteur Postgres", () => {
     await u1(); const r = await recherche(); await lancer(r, src(), REF);
     const rows = await sql<{ siren: string; signal: string }>("select siren,signal from resultats where recherche=$1 order by score desc", [r]);
     expect(rows).toHaveLength(3); expect(rows[0]).toEqual({ siren: "111111111", signal: "creation" });
+  });
+  it("vérifie les sites une seule fois et garde le résultat", async () => {
+    await u1(); let n = 0; const site = async () => { n++; return { etat: "aucun" as const, url: null, constats: [] }; };
+    const r = await recherche(); await lancer(r, src({ site }), REF); await lancer(await recherche(), src({ site }), REF); expect(n).toBe(3);
+    expect((await un<{ raisons: string }>("select raisons from resultats where recherche=$1 limit 1", [r]))!.raisons).toContain("Aucun site trouvé");
   });
   it("continue si une source tombe, le dit si tout tombe", async () => {
     await u1(); const r = await recherche();

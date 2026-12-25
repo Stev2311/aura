@@ -171,3 +171,5 @@ mark{background:var(--accent-pale);color:var(--accent);border-radius:8px;padding
  .reglage{padding-inline:1.15rem}
 }
 @media(max-width:26rem){.tete nav:not(.onglets) a{font-size:.92rem}.tete .large{gap:.3rem}.tete nav:not(.onglets){font-size:.9rem;gap:.1rem}.tete nav .fort{padding-inline:.75rem}.marque{font-size:1.4rem}.marque svg{width:1.15rem;height:1.15rem}}
+.signal mark{margin:.12rem .35rem .12rem 0;display:inline-block}.signal .besoin{background:var(--accent);color:#fff}
+.constats{background:var(--fond);border-radius:22px;padding:1.15rem 1.35rem;display:grid;gap:.7rem}.constats h2{font-size:1.3rem}.constats ul{list-style:none;padding:0;display:grid;gap:.55rem}.constats li{display:grid;grid-template-columns:auto 1fr;gap:.7rem;align-items:baseline}.constats li::before{content:"";width:.7rem;height:.7rem;border-radius:.2rem;background:var(--accent)}

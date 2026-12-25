@@ -3,22 +3,42 @@ import { sql, un, tx, maintenant } from "./db";
 import { DEMO, REGLAGES } from "./config";
 import { ilYA, joursDepuis } from "./dates";
 import { activite, versNaf25, TAILLES, type Taille } from "./naf";
-import { noter } from "./score";
+import { noter, type Offre } from "./score";
+import { besoinDe, type Constat, type EtatSite, type Site } from "./besoin";
+import { chercherSite, type Cible } from "./sources/site";
 import { SourceIndisponible, type Entreprise, type Signal } from "./sources/types";
 import * as annuaire from "./sources/recherche";
 import * as bodacc from "./sources/bodacc";
 
-export type Sources = { annonces: typeof bodacc.annonces; parSiren: typeof annuaire.parSiren; parActivite: typeof annuaire.parActivite };
-export type Recherche = { id: number; utilisateur: number; offre: string; departements: string; codes: string; taille: Taille; cree: string; etat: string; erreur: string | null };
+export type Sources = { annonces: typeof bodacc.annonces; parSiren: typeof annuaire.parSiren; parActivite: typeof annuaire.parActivite; site: (c: Cible) => Promise<Site> };
+export type Recherche = { id: number; utilisateur: number; offre: string; departements: string; codes: string; taille: Taille; prix: number | null; cree: string; etat: string; erreur: string | null };
 
 const lienAnnuaire = (siren: string) => `https://annuaire-entreprises.data.gouv.fr/entreprise/${siren}`;
-type L = { siren: string; nom: string; naf: string | null; naf25: string | null; adresse: string | null; code_postal: string | null; ville: string | null; departement: string | null; effectif: string | null; creation: string | null };
-const depuisBase = (l: L): Entreprise => ({ siren: l.siren, nom: l.nom, naf: l.naf, naf25: l.naf25, adresse: l.adresse, codePostal: l.code_postal, ville: l.ville, departement: l.departement, effectif: l.effectif, creation: l.creation });
+type L = { siren: string; nom: string; naf: string | null; naf25: string | null; adresse: string | null; code_postal: string | null; ville: string | null; departement: string | null; effectif: string | null; creation: string | null; enseigne: string | null; ca: string | number | null; ca_annee: number | null };
+export const depuisBase = (l: L): Entreprise => ({ siren: l.siren, nom: l.nom, naf: l.naf, naf25: l.naf25, adresse: l.adresse, codePostal: l.code_postal, ville: l.ville, departement: l.departement, effectif: l.effectif, creation: l.creation, enseigne: l.enseigne, ca: l.ca === null ? null : Number(l.ca), caAnnee: l.ca_annee });
+export type LigneSite = { site_etat: string | null; site_url: string | null; site_constats: string | null };
+export const siteDeLigne = (l: LigneSite): Site | null => l.site_etat ? { etat: l.site_etat as EtatSite, url: l.site_url, constats: JSON.parse(l.site_constats ?? "[]") as Constat[] } : null;
 
 export async function enregistrer(e: Entreprise) {
-  await sql(`insert into entreprises(siren,nom,naf,naf25,adresse,code_postal,ville,departement,effectif,creation,maj) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-    on conflict(siren) do update set nom=excluded.nom,naf=excluded.naf,naf25=excluded.naf25,adresse=excluded.adresse,code_postal=excluded.code_postal,ville=excluded.ville,departement=excluded.departement,effectif=excluded.effectif,creation=excluded.creation,maj=excluded.maj`,
-    [e.siren, e.nom, e.naf, e.naf25, e.adresse, e.codePostal, e.ville, e.departement, e.effectif, e.creation, maintenant()]);
+  await sql(`insert into entreprises(siren,nom,naf,naf25,adresse,code_postal,ville,departement,effectif,creation,enseigne,ca,ca_annee,maj) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+    on conflict(siren) do update set nom=excluded.nom,naf=excluded.naf,naf25=excluded.naf25,adresse=excluded.adresse,code_postal=excluded.code_postal,ville=excluded.ville,departement=excluded.departement,effectif=excluded.effectif,creation=excluded.creation,enseigne=excluded.enseigne,ca=excluded.ca,ca_annee=excluded.ca_annee,maj=excluded.maj`,
+    [e.siren, e.nom, e.naf, e.naf25, e.adresse, e.codePostal, e.ville, e.departement, e.effectif, e.creation, e.enseigne, e.ca, e.caAnnee, maintenant()]);
+}
+
+/** Vérifie le site des meilleures entreprises, huit à la fois, sans dépasser le temps donné. Le résultat est gardé 30 jours. */
+async function verifierSites(liste: Entreprise[], sources: Sources, ref: Date, delaiMs = 90_000) {
+  const sites = new Map<string, Site>(), file = [...liste], fin = Date.now() + delaiMs;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    for (let e = file.shift(); e && Date.now() < fin; e = file.shift()) {
+      const garde = await un<LigneSite>("select site_etat,site_url,site_constats from entreprises where siren=$1 and site_maj > $2", [e.siren, ilYA(30, ref)]);
+      const connu = garde && siteDeLigne(garde);
+      if (connu) { sites.set(e.siren, connu); continue; }
+      const s = await sources.site(e).catch((): Site => ({ etat: "inconnu", url: null, constats: [] }));
+      sites.set(e.siren, s);
+      if (s.etat !== "inconnu") await sql("update entreprises set site_etat=$1,site_url=$2,site_constats=$3,site_maj=$4 where siren=$5", [s.etat, s.url, JSON.stringify(s.constats), maintenant(), e.siren]);
+    }
+  }));
+  return sites;
 }
 
 export async function lancer(id: number, sources: Sources, ref = new Date()): Promise<void> {
@@ -60,8 +80,11 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
         }
       });
     }
-    const notes = [...candidats.values()].flatMap(({ e, s }) => { const n = noter(e, s, codes, r.taille, ref); return n ? [{ e, s, n }] : []; })
+    const offre: Offre = { besoin: besoinDe(r.offre), prix: r.prix };
+    const classer = (sites?: Map<string, Site>) => [...candidats.values()].flatMap(({ e, s }) => { const n = noter(e, s, codes, r.taille, ref, offre, sites?.get(e.siren) ?? null); return n ? [{ e, s, n }] : []; })
       .sort((a, b) => b.n.score - a.n.score || a.e.siren.localeCompare(b.e.siren)).slice(0, 200);
+    let notes = classer();
+    if (offre.besoin) notes = classer(await verifierSites(notes.slice(0, REGLAGES.sitesVerifies).map((x) => x.e), sources, ref));
     const panne = [...pannes].map((p, i) => (i ? p.charAt(0).toLowerCase() + p.slice(1) : p)).join(" et ");
     const verbe = pannes.size > 1 ? "ne répondent" : "ne répond";
     await tx(async (t) => {
@@ -80,7 +103,7 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
 
 export async function sourcesActives(): Promise<Sources> {
   if (DEMO) return (await import("./sources/demo")).sourcesDemo;
-  return { annonces: bodacc.annonces, parSiren: annuaire.parSiren, parActivite: annuaire.parActivite };
+  return { annonces: bodacc.annonces, parSiren: annuaire.parSiren, parActivite: annuaire.parActivite, site: chercherSite };
 }
 /** Lance la recherche après la réponse. `after` garde la fonction Vercel en vie jusqu'au bout. */
 export function mettreEnFile(id: number) {

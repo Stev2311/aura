@@ -6,19 +6,17 @@ import { autorise, sql, un, tx, maintenant } from "@/lib/db";
 import { chiffrer, verifier } from "@/lib/passe";
 import { adresse, exiger, exigerAdmin, fermerSession, ouvrirSession } from "@/lib/session";
 import { OFFRES, REGLAGES } from "@/lib/config";
-import { activite, codeConnu, TAILLES } from "@/lib/naf";
+import { activite, TAILLES } from "@/lib/naf";
 import { DEPARTEMENTS } from "@/lib/departements";
 import { cibler } from "@/lib/ciblage";
 import { demander, iaActive } from "@/lib/claude";
 import { menage, mettreEnFile } from "@/lib/moteur";
 import { debloquer, retirer, sirenValide, STATUTS } from "@/lib/fiches";
-import { preparer } from "@/lib/message";
 import { envoyerOubli, envoyerVerification, verifierSmtp } from "@/lib/email";
 import { creerJeton, jetonValable, utiliserJeton } from "@/lib/jetons";
 import { PAYANTES, preparerStripe, stripe, type Payante } from "@/lib/paiement";
 import { adresseSite, charger, emailActif, lire, lireFrais, paiementActif, regler } from "@/lib/reglages";
 import { relierGoogle } from "@/lib/google";
-import type { TypeSignal } from "@/lib/sources/types";
 
 export type Etat = { erreur?: string; ok?: string; valeurs?: Record<string, string> };
 const HEURE = 3_600_000;
@@ -71,15 +69,15 @@ export async function supprimerCompte(_: Etat, f: FormData): Promise<Etat> {
 const DEPS = new Set(DEPARTEMENTS.map((d) => d.code));
 export async function proposer(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger();
-  const valeurs = { offre: champ(f, "offre").trim().slice(0, 300), clients: champ(f, "clients").trim().slice(0, 200), taille: champ(f, "taille") };
+  const valeurs = { offre: champ(f, "offre").trim().slice(0, 300), clients: champ(f, "clients").trim().slice(0, 200), taille: champ(f, "taille"), prix: champ(f, "prix").replace(/[^\d]/g, "").slice(0, 7) };
   if (valeurs.offre.length < 5) return { valeurs, erreur: "Décrivez ce que vous vendez en quelques mots." };
   const deps = [...new Set(f.getAll("departement").map(String))].filter((d) => DEPS.has(d));
   if (!deps.length) return { valeurs, erreur: "Choisissez au moins un département." };
   await charger(); await menage();
   if (!(await autorise(`ciblage:${u.id}`, 30, 24 * HEURE))) return { valeurs, erreur: "Vous avez préparé beaucoup de recherches aujourd'hui. Revenez demain." };
   const codes = await cibler(valeurs.offre, valeurs.clients, iaActive() ? demander : undefined);
-  const r = await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,cree,etat) values($1,$2,$3,$4,$5,$6,'brouillon') returning id",
-    [u.id, valeurs.offre, JSON.stringify(deps.slice(0, REGLAGES.departementsMax)), JSON.stringify(codes), valeurs.taille in TAILLES ? valeurs.taille : "toutes", maintenant()]);
+  const r = await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,prix,cree,etat) values($1,$2,$3,$4,$5,$6,$7,'brouillon') returning id",
+    [u.id, valeurs.offre, JSON.stringify(deps.slice(0, REGLAGES.departementsMax)), JSON.stringify(codes), valeurs.taille in TAILLES ? valeurs.taille : "toutes", Number(valeurs.prix) || null, maintenant()]);
   redirect(`/recherche/${r!.id}`);
 }
 
@@ -115,20 +113,6 @@ export async function suivre(_: Etat, f: FormData): Promise<Etat> {
   await sql("update fiches set statut=$1, note=$2 where utilisateur=$3 and siren=$4", [statut, champ(f, "note").slice(0, 2000), u.id, champ(f, "siren")]);
   revalidatePath("/fiches", "layout");
   return { ok: "Suivi enregistré." };
-}
-
-export async function preparerMessage(_: Etat, f: FormData): Promise<Etat> {
-  const u = await exiger();
-  const siren = champ(f, "siren");
-  const x = await un<{ offre: string; signal: TypeSignal; signal_date: string | null; nom: string; ville: string | null; naf: string | null; naf25: string | null }>(
-    "select f.offre,f.signal,f.signal_date,e.nom,e.ville,e.naf,e.naf25 from fiches f join entreprises e using(siren) where f.utilisateur=$1 and f.siren=$2", [u.id, siren]);
-  if (!x) return { erreur: "Cette fiche n'est plus disponible." };
-  await charger();
-  const ia = iaActive() && (await autorise(`message:${u.id}`, REGLAGES.messagesParJour, 24 * HEURE));
-  const texte = await preparer({ nom: x.nom, ville: x.ville, activite: activite(codeConnu(x.naf, x.naf25))?.nom ?? "", signal: x.signal, date: x.signal_date, offre: x.offre }, ia ? demander : undefined);
-  await sql("update fiches set message=$1 where utilisateur=$2 and siren=$3", [texte, u.id, siren]);
-  revalidatePath(`/fiches/${siren}`);
-  return { ok: "Message préparé. Relisez-le avant de l'envoyer." };
 }
 
 export async function demanderRetrait(_: Etat, f: FormData): Promise<Etat> {
