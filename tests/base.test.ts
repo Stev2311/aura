@@ -47,6 +47,11 @@ describe("moteur Postgres", () => {
     expect(l).toEqual([{ siren: "111111111", signal: "creation" }, { siren: "333333333", signal: "demenagement" }]);
     expect(await sql("select 1 from marches where recherche=$1", [r])).toHaveLength(1);
   });
+  it("ne dit pas « aucun site » pour une grande entreprise", async () => {
+    await u1(); const r = await recherche(); await lancer(r, src({ parActivite: async () => [ent("222222222", { ca: 5_000_000, caAnnee: 2025 }), ent("333333333")] }), REF);
+    const l = await sql<{ siren: string; raisons: string }>("select siren,raisons from resultats where recherche=$1", [r]); const de = (s: string) => l.find((x) => x.siren === s)!.raisons;
+    expect(de("222222222")).toContain("non vérifié"); expect(de("333333333")).toContain("Aucun site trouvé");
+  });
   it("OpenStreetMap : lu une fois, rapproché par nom et par distance", async () => {
     let n = 0; const faux = (async () => { n++; return new Response(JSON.stringify({ elements: [{ lat: 45.69, lon: -0.33, tags: { name: "La Table du Quai", phone: "+33 5 45 00 00 00", website: "latable.fr" } }] })); }) as unknown as typeof fetch;
     expect(await preparerLieux("16", faux)).toBe(1); expect(await preparerLieux("16", faux)).toBe(1); expect(n).toBe(1);

@@ -37,19 +37,22 @@ async function parGroupe<T>(liste: T[], n: number, f: (x: T) => Promise<void>) {
   await Promise.all(Array.from({ length: n }, async () => { for (let x = file.shift(); x !== undefined; x = file.shift()) await f(x); }));
 }
 /** Regarde le site et les coordonnées des meilleures entreprises. Le résultat est gardé 30 jours. */
+/** Au-delà de deux millions d'euros ou de vingt salariés, un site introuvable porte sûrement un autre nom : on ne prétend pas qu'il manque. */
+export const grande = (e: Entreprise) => (e.ca ?? 0) > 2_000_000 || ["12", "21", "22", "31"].includes(e.effectif ?? "");
 async function verifierSites(liste: Entreprise[], sources: Sources, ref: Date, fin: number) {
   const sites = new Map<string, Site>();
   await parGroupe(liste, 8, async (e) => {
     if (Date.now() > fin) return;
     const garde = await un<LigneSite>("select site_etat,site_url,site_constats,email,tel from entreprises where siren=$1 and site_maj > $2", [e.siren, ilYA(30, ref)]);
     const connu = garde && siteDeLigne(garde);
-    if (connu) { sites.set(e.siren, connu); return; }
+    if (connu && !(connu.etat === "aucun" && grande(e))) { sites.set(e.siren, connu); return; }
     const lieu = await trouverLieu(e);
-    const s = await sources.site({ ...e, indice: lieu?.site }).catch((): Site => ({ etat: "inconnu", url: null, constats: [] }));
+    const lu = await sources.site({ ...e, indice: lieu?.site }).catch((): Site => ({ etat: "inconnu", url: null, constats: [] }));
+    const s: Site = lu.etat === "aucun" && grande(e) ? { ...lu, etat: "inconnu" } : lu;
     sites.set(e.siren, s);
     const email = s.email ?? lieu?.email ?? null, tel = s.tel ?? lieu?.tel ?? null;
     const origine = (s.email ?? s.tel) ? "site" : (email ?? tel) ? "osm" : null;
-    if (s.etat !== "inconnu" || origine) await sql("update entreprises set site_etat=$1,site_url=$2,site_constats=$3,site_maj=$4,email=$5,tel=$6,contact_source=$7 where siren=$8", [s.etat, s.url, JSON.stringify(s.constats), maintenant(), email, tel, origine, e.siren]);
+    if (s.etat !== "inconnu" || origine || connu) await sql("update entreprises set site_etat=$1,site_url=$2,site_constats=$3,site_maj=$4,email=$5,tel=$6,contact_source=$7 where siren=$8", [s.etat, s.url, JSON.stringify(s.constats), maintenant(), email, tel, origine, e.siren]);
   });
   return sites;
 }
