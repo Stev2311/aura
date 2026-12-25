@@ -32,10 +32,9 @@ export async function inscrire(_: Etat, f: FormData): Promise<Etat> {
   await charger();
   if (!(await autorise(`inscription:${await adresse()}`, 10, 24 * HEURE))) return { valeurs, erreur: "Trop de comptes créés depuis cette connexion aujourd'hui. Réessayez demain." };
   const passe = await chiffrer(lu.data.passe);
-  const estAdmin = Boolean(process.env.ADMIN_EMAIL && lu.data.email === process.env.ADMIN_EMAIL.toLowerCase());
-  const r = await un<{ id: number }>("insert into utilisateurs(email,passe,cree,credits,admin,verifie) values($1,$2,$3,$4,$5,$5) on conflict(email) do nothing returning id", [lu.data.email, passe, maintenant(), OFFRES.gratuit.fiches, estAdmin]);
+  const r = await un<{ id: number }>("insert into utilisateurs(email,passe,cree,credits) values($1,$2,$3,$4) on conflict(email) do nothing returning id", [lu.data.email, passe, maintenant(), OFFRES.gratuit.fiches]);
   if (!r) return { valeurs, erreur: "Un compte existe déjà avec cette adresse. Connectez-vous." };
-  if (!estAdmin) await envoyerVerification(r.id, lu.data.email);
+  await envoyerVerification(r.id, lu.data.email);
   await ouvrirSession(r.id);
   redirect(valeurs.offre ? `/recherche?offre=${encodeURIComponent(valeurs.offre)}` : "/recherche");
 }
@@ -49,6 +48,8 @@ export async function connecter(_: Etat, f: FormData): Promise<Etat> {
   const u = await un<{ id: number; passe: string | null; verifie: boolean }>("select id,passe,verifie from utilisateurs where email=$1", [email]);
   const bon = await verifier(champ(f, "passe").slice(0, 200), u?.passe ?? LEURRE);
   if (!u || !u.passe || !bon) return { valeurs: { email }, erreur: "L'adresse ou le mot de passe ne correspond pas." };
+  // Le propriétaire devient administrateur en se connectant, jamais à l'inscription : personne ne peut prendre sa place.
+  if (process.env.ADMIN_EMAIL && email === process.env.ADMIN_EMAIL.trim().toLowerCase()) await sql("update utilisateurs set admin=true, verifie=true where id=$1", [u.id]);
   await ouvrirSession(u.id);
   redirect("/recherche");
 }

@@ -13,6 +13,8 @@ import type { TypeSignal } from "@/lib/sources/types";
 import { Actualiser } from "@/composants/champs";
 import { Bouton, Formulaire } from "@/composants/formulaire";
 import { debloquerFiche, lancerRecherche } from "../../actions";
+/** Une recherche lit des centaines d'annonces : on laisse cinq minutes. */
+export const maxDuration = 300;
 export const metadata = { title: "Résultats" };
 
 type Ligne = { siren: string; score: number; signal: TypeSignal; signal_date: string | null; naf: string | null; naf25: string | null; ville: string | null; code_postal: string | null; nom: string; ouverte: number };

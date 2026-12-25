@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { sql, un, tx, maintenant } from "./db";
 import { DEMO, REGLAGES } from "./config";
 import { ilYA, joursDepuis } from "./dates";
@@ -81,9 +82,9 @@ export async function sourcesActives(): Promise<Sources> {
   if (DEMO) return (await import("./sources/demo")).sourcesDemo;
   return { annonces: bodacc.annonces, parSiren: annuaire.parSiren, parActivite: annuaire.parActivite };
 }
-/** Lance la recherche en arrière-plan et répond tout de suite (la page s'actualise). */
+/** Lance la recherche après la réponse. `after` garde la fonction Vercel en vie jusqu'au bout. */
 export function mettreEnFile(id: number) {
-  void (async () => { try { await lancer(id, await sourcesActives()); } catch (e) { console.error("File", e); } })();
+  after(async () => { try { await lancer(id, await sourcesActives()); } catch (e) { console.error("File", e); } });
 }
 /** Efface ce qui n'a jamais été débloqué après 90 jours. */
 export async function menage(ref = new Date()) {

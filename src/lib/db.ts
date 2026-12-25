@@ -39,19 +39,30 @@ create table if not exists compteurs(cle text primary key, total integer not nul
 `;
 
 const g = globalThis as unknown as { bassin?: Pool; prete?: Promise<void> };
+/**
+ * Flair vit dans son propre espace (« flair ») : la base peut servir à un autre projet sans que les tables se mélangent.
+ * On prend l'adresse directe, car l'adresse partagée de Neon ignore le réglage search_path.
+ */
+export const ESPACE = "flair";
+const adresseBase = () => process.env.DATABASE_URL_UNPOOLED || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL || process.env.POSTGRES_URL;
 /** Vrai dès que la base est branchée sur Vercel. */
-export const baseBranchee = () => Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL);
+export const baseBranchee = () => Boolean(adresseBase());
 function bassin(): Pool {
   if (!g.bassin) {
-    const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+    const url = adresseBase();
     if (!url) throw new Error("DATABASE_URL manquant");
-    g.bassin = new Pool({ connectionString: url, max: Number(process.env.PG_MAX) || 3, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000, ...(url.includes("sslmode=require") || url.includes("neon.tech") ? { ssl: { rejectUnauthorized: false } } : {}) });
+    g.bassin = new Pool({ connectionString: url, options: `-c search_path=${ESPACE}`, max: Number(process.env.PG_MAX) || 3, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000 });
   }
   return g.bassin;
 }
+/** Refuse de travailler si l'espace n'est pas le bon : mieux vaut une panne que d'écrire chez le voisin. */
+async function verifierEspace() {
+  const { rows } = await bassin().query("select current_schema() as espace");
+  if (rows[0]?.espace !== ESPACE) throw new Error("Espace de base incorrect");
+}
 /** Crée les tables une seule fois par instance. Le verrou évite que deux instances les créent en même temps. */
 export function pret(): Promise<void> {
-  if (!g.prete) g.prete = (async () => { await bassin().query(`begin; select pg_advisory_xact_lock(7300124); ${SCHEMA} commit;`); })().catch((e) => { g.prete = undefined; throw e; });
+  if (!g.prete) g.prete = (async () => { await bassin().query(`select pg_advisory_lock(7300124); create schema if not exists ${ESPACE}; select pg_advisory_unlock(7300124);`); await verifierEspace(); await bassin().query(`begin; select pg_advisory_xact_lock(7300124); ${SCHEMA} commit;`); })().catch((e) => { g.prete = undefined; throw e; });
   return g.prete;
 }
 
