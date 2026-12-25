@@ -11,6 +11,8 @@ import { charger, paiementActif } from "@/lib/reglages";
 import type { Recherche } from "@/lib/moteur";
 import type { TypeSignal } from "@/lib/sources/types";
 import { Actualiser } from "@/composants/champs";
+import { Activites } from "@/composants/activites";
+import { carreaux, Fenetre } from "@/composants/fenetre";
 import { Bouton, Formulaire } from "@/composants/formulaire";
 import { debloquerFiche, lancerRecherche } from "../../actions";
 /** Une recherche lit des centaines d'annonces : on laisse cinq minutes. */
@@ -29,18 +31,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const lieux = (JSON.parse(r.departements) as string[]).map(nomDepartement).join(", ");
 
   if (r.etat === "brouillon" || r.etat === "echec") {
-    const coches = new Set(codes);
-    const Case = ({ code, nom }: { code: string; nom: string }) => <label className="case"><input type="checkbox" name="code" value={code} defaultChecked={coches.has(code)} />{nom}</label>;
-    return <div className="large moyen"><h1>Qui voulez-vous contacter ?</h1>
+    return <div className="large moyen"><h1>Qui voulez‑vous contacter ?</h1>
       <p className="rappel">{r.offre}<span>{lieux}</span></p>
       {r.erreur && <p className="erreur" role="alert">{r.erreur}</p>}
       <Formulaire action={lancerRecherche} className="pile"><input type="hidden" name="id" value={r.id} />
-        {codes.length > 0 ? <><p>Voici les activités les plus proches de votre offre. Décochez celles qui ne vous intéressent pas.</p>
-          <div className="cases">{ACTIVITES.filter((a) => coches.has(a.code)).map((a) => <Case key={a.code} {...a} />)}</div></>
-          : <p>Votre offre ne correspond à aucune activité de notre liste. Choisissez vous-même qui viser.</p>}
-        <details open={!codes.length}><summary>{codes.length ? "Ajouter d'autres activités" : "Toutes les activités"}</summary>
-          <div className="cases">{ACTIVITES.filter((a) => !coches.has(a.code)).map((a) => <Case key={a.code} {...a} />)}</div></details>
-        <Bouton attente="Lancement">Lancer la recherche</Bouton>
+        <p>{codes.length ? "Voici les activités les plus proches de votre offre. Touchez celles que vous voulez retirer." : "Votre offre ne correspond à aucune activité de notre liste. Choisissez vous-même qui viser."}</p>
+        <Activites toutes={ACTIVITES.map(({ code, nom }) => ({ code, nom }))} proposees={codes} />
       </Formulaire></div>;
   }
 
@@ -65,9 +61,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       const vif = l.signal === "creation" || l.signal === "reprise";
       const phrase = phraseSignal(l.signal);
       return <li key={l.siren} className={l.ouverte ? "ouverte" : undefined}>
+        <Fenetre n={carreaux(l.score)} taille={34} />
         <div className="quoi"><h2>{l.ouverte ? <Link href={`/fiches/${l.siren}`}>{l.nom}</Link> : activite(codeConnu(l.naf, l.naf25))?.nom ?? "Entreprise"}</h2>
-          <p>{l.ouverte ? `${activite(codeConnu(l.naf, l.naf25))?.nom}, ` : ""}{l.ville ?? "ville non connue"}{l.code_postal ? ` (${l.code_postal})` : ""}</p></div>
-        <p className="signal">{vif ? <mark>{phrase}</mark> : phrase}{j !== null && `, ${anciennete(j)}`}</p>
+          <p>{l.ouverte ? `${activite(codeConnu(l.naf, l.naf25))?.nom}, ` : ""}{l.ville ?? "Ville non connue"}{l.code_postal ? `, ${l.code_postal}` : ""}</p></div>
+        <p className="signal">{vif ? <mark>{phrase}</mark> : phrase}{j !== null && `${vif ? "" : ","} ${anciennete(j).replace(/ /g, "\u00a0")}`}</p>
         <p className="score"><b>{l.score}</b> sur 100</p>
         {l.ouverte ? <Link className="bouton simple" href={`/fiches/${l.siren}`}>Ouvrir la fiche</Link>
           : reste > 0 ? <Formulaire action={debloquerFiche}><input type="hidden" name="recherche" value={r.id} /><input type="hidden" name="siren" value={l.siren} /><Bouton attente="Ouverture">Débloquer</Bouton></Formulaire>

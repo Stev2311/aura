@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { exiger } from "@/lib/session";
 import { OFFRES } from "@/lib/config";
 import { dateFr } from "@/lib/dates";
@@ -19,5 +20,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       {(["solo", "pro"] as const).map((k) => <div key={k}><p><b>{OFFRES[k].nom}</b><span>{OFFRES[k].fiches} clients par mois, {OFFRES[k].prix} € par mois</span></p><Abonner offre={k} nom={OFFRES[k].nom} genre={k === "solo" ? "plein" : "simple"} /></div>)}</section>
       : <p className="note">Les abonnements Solo et Pro arrivent bientôt.</p>}
     <form action={deconnecter}><button className="bouton simple">Se déconnecter</button></form>
-    <details><summary>Supprimer mon compte</summary><p>Vos recherches, vos fiches et vos notes seront effacées tout de suite et pour toujours. {u.abonnement && "Votre abonnement sera arrêté. "}Téléchargez vos fiches avant si vous voulez les garder.</p><Suppression aPasse={Boolean(u.aPasse)} /></details></div>;
+    <details><summary>Supprimer mon compte</summary><p>Vos recherches, vos fiches et vos notes seront effacées tout de suite et pour toujours. {u.abonnement && "Votre abonnement sera arrêté. "}Téléchargez vos fiches avant si vous voulez les garder.</p><Suppression aPasse={Boolean(u.aPasse)} /></details>
+    <nav className="legal" aria-label="Informations"><Link href="/confidentialite">Données personnelles</Link><Link href="/conditions">Conditions</Link><Link href="/mentions-legales">Mentions légales</Link><Link href="/retrait">Retirer une entreprise</Link></nav></div>;
 }

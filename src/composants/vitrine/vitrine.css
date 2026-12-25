@@ -1,12 +1,12 @@
 /* La page d'accueil. Une seule couleur du haut en bas, aucune ligne. */
 body:has(.v){background:var(--nuit);color:var(--clair)}
 .v{--doux:#A9C9B4;--pose:#124A38;--pose2:#1A5C46;overflow:clip}
-.v h1,.v h2,.v h3{font-family:var(--titre);font-weight:800;letter-spacing:-.045em;line-height:.98;text-wrap:balance}
+.v h1,.v h2,.v h3{font-family:var(--titre);font-weight:700;letter-spacing:-.04em;line-height:.98;text-wrap:balance}
 .v p{text-wrap:pretty}
 .v-large{width:min(84rem,100% - 3rem);margin-inline:auto;padding-block:clamp(6rem,13vw,12rem) 0}
 .v-haut{min-height:calc(100svh - 5rem);display:flex;flex-direction:column}
 .v-dire{width:min(84rem,100% - 3rem);margin:clamp(1rem,3vh,2.6rem) auto 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1.2rem,3.2vh,2rem) clamp(2rem,5vw,5rem);align-items:center}
-.v h1{font-size:clamp(2.6rem,6.05vw,5.5rem);grid-column:1/-1}.v h1 br{display:block}
+.v h1{line-height:.93;font-size:clamp(3.2rem,7.2vw,6.6rem);grid-column:1/-1}.v h1 br{display:block}
 .v-agir{display:grid;gap:.7rem}
 .v-allume{color:var(--lampe);animation:allumer 1.5s .35s both}
 @keyframes allumer{0%,9%,14%,30%{color:#2B6B54;text-shadow:none}10%,13%,31%,38%{color:var(--lampe);text-shadow:0 0 60px #FFD76A80}39%,45%{color:#7C8B55;text-shadow:none}46%,to{color:var(--lampe);text-shadow:0 0 70px #FFD76A55}}
@@ -24,7 +24,7 @@ body:has(.v){background:var(--nuit);color:var(--clair)}
 .rue{position:relative;flex:1;min-height:clamp(21rem,47vh,34rem);height:0;margin-top:clamp(.25rem,1vh,1rem);overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .rue::after{content:"";position:absolute;inset:auto 0 0;height:12%;background:linear-gradient(transparent,var(--nuit))}
 .rue svg{position:absolute;left:0;bottom:0;display:block;max-width:none;will-change:transform}
-.enseigne{font:800 22px var(--titre);letter-spacing:-.02em;fill:#3E7F67;transition:fill .5s calc(var(--r) + .25s)}
+.enseigne{font:700 22px var(--titre);letter-spacing:-.02em;fill:#3E7F67;transition:fill .5s calc(var(--r) + .25s)}
 .on .enseigne{fill:#FFF1B8}
 .rideau{transform-box:fill-box;transform-origin:top;transition:transform .7s cubic-bezier(.6,0,.2,1) var(--r)}.on .rideau{transform:scaleY(.04)}
 .dedans{opacity:0;transition:opacity .4s}.on .dedans{opacity:1;animation:tube .7s var(--r) both}
@@ -48,7 +48,7 @@ body:has(.v){background:var(--nuit);color:var(--clair)}
 .v-invente{text-align:center;font-size:.9rem;color:#8DB39C;padding:.9rem 1.5rem 0}
 
 .v-titre{display:grid;gap:clamp(1.2rem,2.4vw,2rem);justify-items:start}
-.v h2{font-size:clamp(2rem,1rem + 3.3vw,4.3rem);max-width:19em}
+.v h2{font-size:clamp(2.4rem,1.3rem + 3.6vw,5rem);max-width:19em}
 .v-titre p{font-size:clamp(1.08rem,1rem + .3vw,1.3rem);line-height:1.5;color:#CFE3CF;max-width:40rem}
 .v-fiche{margin-top:clamp(2.5rem,5vw,4.5rem);background:var(--pose);border-radius:36px;padding:clamp(1rem,2vw,1.8rem);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(1rem,2vw,1.8rem)}
 .v-fiche ul{list-style:none;padding:0;display:grid;gap:.3rem;align-content:start}
@@ -56,9 +56,9 @@ body:has(.v){background:var(--nuit);color:var(--clair)}
 .v-fiche li button>*:not(.v-choix){position:relative}.v-fiche li button:hover b{color:var(--lampe)}
 .v-fiche b{display:block;font-weight:700;font-size:1.12rem;transition:color .2s}.v-fiche small{color:var(--doux);font-size:.98rem}.v-fiche em{font-style:normal;color:#CFE3CF;font-size:.98rem;text-align:right}
 .v-fiche .v-suite{color:var(--doux);padding:1rem 1.2rem}
-.fenetre .plein{fill:var(--lampe)}.fenetre .vide{fill:#2B6B54}
+.v .fenetre .plein{fill:var(--lampe)}.v .fenetre .vide{fill:#2B6B54}
 .v-fiche article{background:var(--clair);color:#0C3B2E;border-radius:26px;padding:clamp(1.4rem,3vw,2.6rem);display:grid;gap:1.3rem;align-content:start}
-.v-fiche article .vide{fill:#CBDCC4}.v-fiche article .plein{fill:#F2B91D}
+.v .v-fiche article .vide{fill:#CBDCC4}.v .v-fiche article .plein{fill:#F2B91D}
 .v-nom{display:flex;justify-content:space-between;gap:1rem;align-items:center}.v h3{font-size:clamp(1.8rem,1.2rem + 1.7vw,2.9rem)}
 .v-raison{justify-self:start;background:var(--lampe);border-radius:12px;padding:.55rem .9rem;font-weight:700;font-size:1.08rem}
 .v-fiche dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 1.5rem}.v-fiche dt{color:#4E7663;font-size:.95rem}.v-fiche dd{font-weight:650;font-size:1.08rem}
@@ -77,12 +77,22 @@ body:has(.v) .tete{color:var(--clair)}body:has(.v) :is(.tete,.pied) .large{width
  .v-dire,.v-fiche{grid-template-columns:minmax(0,1fr)}
  .v-haut{min-height:0}.rue{flex:none;height:22rem;min-height:0;margin-top:0}
 }
-@media(max-width:36rem){
- .v-dire,.v-large,.v-final .v-titre{width:calc(100% - 2.2rem)}
- .v h1{font-size:clamp(2.2rem,11.4vw,3.4rem)}.v h1 br{display:none}
- .v form{grid-template-columns:auto minmax(0,1fr);padding:.5rem .5rem .5rem 1.1rem}.v form button{grid-column:1/-1;margin-left:-.6rem}.v .v-petit{padding-left:0}
- .tete .large{flex-wrap:nowrap}.tete .large{width:calc(100% - 2.2rem)!important;gap:.6rem}.tete nav{flex-wrap:nowrap;gap:.7rem}.tete nav a{font-size:.92rem;white-space:nowrap}.tete nav .fort{padding:.6rem .7rem}.marque{font-size:1.3rem;gap:.4rem}.marque svg{width:1.2rem;height:1.2rem}
- .v-essais{flex-wrap:nowrap;justify-content:start;overflow-x:auto;scrollbar-width:none;padding-inline:1.1rem}.v-essais button{white-space:nowrap}
- .v-fiche{border-radius:28px;margin-inline:-.4rem}.v-fiche li button{grid-template-columns:auto minmax(0,1fr);gap:.2rem 1rem;padding:.85rem 1rem}.v-fiche em{grid-column:2;text-align:left}
+@media(max-width:44rem){
+ .v-dire,.v-large,.v-final .v-titre,body:has(.v) :is(.tete,.pied) .large{width:calc(100% - 2.2rem)}
+ .v-large{padding-top:5.5rem}.v-final{padding-top:5.5rem}
+ .v-dire{gap:1rem;margin-top:.4rem}
+ .v h1{font-size:clamp(2.9rem,14.2vw,4.4rem)}.v h1 br{display:none}.v h2{font-size:clamp(2.3rem,10.4vw,3.2rem);line-height:1}
+ .v-dire>p{font-size:1.06rem;line-height:1.42}
+ .v form{grid-template-columns:auto minmax(0,1fr);padding:.45rem .45rem .45rem 1.1rem;gap:.2rem .4rem;border-radius:20px}.v .v-champ input{padding:.75rem .3rem}.v form button{grid-column:1/-1;margin-left:-.65rem;padding-block:1.05rem}
+ .v .v-petit{padding-left:0;font-size:.95rem;text-align:center}
+ .rue{height:19rem;margin-top:.2rem}.rue.fin{height:22rem;margin-top:1.5rem}
+ .v-essais{flex-wrap:nowrap;justify-content:start;overflow-x:auto;scrollbar-width:none;padding:1rem 1.1rem 0;scroll-snap-type:x proximity;scroll-padding:1.1rem}.v-essais button{white-space:nowrap;scroll-snap-align:start;background:var(--pose);color:var(--clair);padding:.85rem 1.1rem}
+ .v-titre p{font-size:1.08rem}
+ .v-fiche{margin-top:2rem;border-radius:0;background:none;padding:0;gap:.9rem}
+ .v-fiche ul{display:flex;gap:.5rem;overflow-x:auto;scrollbar-width:none;margin-inline:-1.1rem;padding-inline:1.1rem;scroll-snap-type:x proximity;scroll-padding:1.1rem}.v-fiche li{flex:none;scroll-snap-align:start}
+ .v-fiche li button{grid-template-columns:auto auto;gap:.8rem;padding:.75rem 1.1rem .75rem .9rem;border-radius:18px;background:var(--pose)}.v-fiche em,.v-fiche .v-suite{display:none}.v-fiche b{font-size:1.02rem}.v-fiche small{display:block;font-size:.88rem}
+ .v-fiche article{border-radius:26px;padding:1.4rem}.v-fiche article h3{font-size:2.1rem}.v-raison{font-size:1rem}
+ .v-annonce{margin-top:2rem;font-size:1.4rem;line-height:1.35}
+ .v-promesse p{margin-top:1.4rem;font-size:1.08rem}.v-bouton{justify-self:stretch;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){.v *,.rue *{animation:none!important;transition:none!important}}

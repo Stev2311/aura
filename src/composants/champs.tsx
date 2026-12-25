@@ -69,7 +69,14 @@ export function Actualiser() {
 }
 export function Copier({ texte }: { texte: string }) {
   const [ok, setOk] = useState(false);
-  return <button type="button" className="bouton simple" onClick={async () => { try { await navigator.clipboard.writeText(texte); setOk(true); setTimeout(() => setOk(false), 2000); } catch { setOk(false); } }}>{ok ? "Message copié" : "Copier le message"}</button>;
+  return <button type="button" className="bouton plein" onClick={async () => { try { await navigator.clipboard.writeText(texte); setOk(true); setTimeout(() => setOk(false), 2000); } catch { setOk(false); } }}>{ok ? "Copié" : "Copier"}</button>;
+}
+
+/** Ouvre le partage du téléphone (SMS, e-mail, messagerie). Absent quand le navigateur ne le propose pas. */
+export function Partager({ texte }: { texte: string }) {
+  const [possible, setPossible] = useState(false);
+  useEffect(() => setPossible(typeof navigator.share === "function"), []);
+  return possible ? <button type="button" className="bouton simple" onClick={() => { navigator.share({ text: texte }).catch(() => {}); }}>Partager</button> : null;
 }
 
 export const Renvoyer = () => <Formulaire action={renvoyerVerification}><Bouton genre="simple" attente="Envoi">Recevoir un nouveau lien</Bouton></Formulaire>;

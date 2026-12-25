@@ -89,7 +89,7 @@ export function Commerce({ b, allume, retard = 0 }: { b: Boutique; allume: boole
     {(() => { const n = Math.round(vl / 22), w = (vl + 20) / n, sx = vx - 10, sy = vy - 14; return <g>
       {Array.from({ length: n }, (_, i) => <path key={i} d={`M${sx + i * w} ${sy}h${w}v26a${w / 2} 9 0 0 1 ${-w} 0z`} fill={i % 2 ? "#2B6B54" : "#1F5A45"} />)}
       <g className="couleur">{Array.from({ length: n }, (_, i) => <path key={i} d={`M${sx + i * w} ${sy}h${w}v26a${w / 2} 9 0 0 1 ${-w} 0z`} fill={i % 2 ? "#F1F6E4" : b.store} />)}</g></g>; })()}
-    <text className="enseigne" x={b.x + b.l / 2} y={vy - 28} textAnchor="middle" style={{ fontSize: Math.min(22, (b.l - 30) / (b.nom.length * .79)) }}>{b.nom}</text>
+    <text className="enseigne" x={b.x + b.l / 2} y={vy - 28} textAnchor="middle" style={{ fontSize: Math.min(27, (b.l - 30) / (b.nom.length * .5)) }}>{b.nom}</text>
   </g>;
 }
 

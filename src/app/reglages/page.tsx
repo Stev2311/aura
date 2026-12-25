@@ -16,7 +16,7 @@ export default async function Page() {
   return <div className="etroit texte"><h1>Réglages</h1>
     <p>{n.c} compte{n.c > 1 ? "s" : ""}, {n.p} abonné{n.p > 1 ? "s" : ""}, {n.fi} fiche{n.fi > 1 ? "s" : ""} débloquée{n.fi > 1 ? "s" : ""}.</p>
     <Partie titre="Connexion avec Google" actif={googleActif()} oui="Relié">
-      <p>Dans Google Cloud, créez un client OAuth de type application Web, avec cette adresse de retour :</p>
+      <p>Dans Google Cloud, créez un client OAuth de type application Web, avec cette adresse de retour.</p>
       <p className="code">{adresseSite()}/api/google/retour</p>
       <ReglageGoogle id={lire("google_id")} pose={Boolean(lire("google_secret"))} /></Partie>
     <Partie titre="E-mails" actif={emailActif()} oui={lire("smtp_utilisateur")}>

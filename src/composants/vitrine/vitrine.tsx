@@ -3,13 +3,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { OFFRES_DEMO } from "./boutiques";
+import { Fenetre } from "@/composants/fenetre";
 import { RueAllumee, RueVivante } from "./rue";
-
-/** Le score, en fenêtre : plus il y a de carreaux allumés, plus le client vous correspond. */
-export function Fenetre({ n, taille = 26 }: { n: number; taille?: number }) {
-  return <svg className="fenetre" viewBox="0 0 26 26" width={taille} height={taille} role="img" aria-label={`${n} carreaux allumés sur 4`}>
-    {[[0, 0], [14, 0], [0, 14], [14, 14]].map(([x, y], i) => <rect key={i} x={x} y={y} width="12" height="12" rx="3" className={i < n ? "plein" : "vide"} />)}</svg>;
-}
 
 type Client = { nom: string; ville: string; metier: string; raison: string; quand: string; taille: string; creee: string; n: number; message: string };
 const CLIENTS: Client[] = [
@@ -64,7 +59,7 @@ export function Vitrine({ clients }: { clients: number }) {
     <section className="v-haut">
       <div className="v-dire">
         <h1>Ça <span className="v-allume">vient d’ouvrir</span><br /> à côté de chez vous.</h1>
-        <p>Dites ce que vous vendez. Flair suit la piste dans les annonces officielles, trouve les entreprises qui bougent autour de vous et vous donne une bonne raison d’aller les voir.</p>
+        <p>Dites ce que vous vendez. Flair trouve les entreprises qui bougent autour de vous et vous donne une bonne raison d’aller les voir.</p>
         <div className="v-agir"><form action="/inscription">
           <label htmlFor="offre">Je vends</label>
           <div className="v-champ"><input id="offre" name="offre" maxLength={300} value={saisie} onChange={(e) => setSaisie(e.target.value)} autoComplete="off" placeholder={calme ? OFFRES_DEMO[0]!.texte : " "} />

@@ -1,30 +1,29 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import "@fontsource-variable/syne";
+import "@fontsource-variable/familjen-grotesk";
 import "@fontsource-variable/figtree";
 import "./style.css";
 import "@/composants/vitrine/vitrine.css";
 import { DEMO, PRODUIT } from "@/lib/config";
 import { utilisateur } from "@/lib/session";
+import { Onglets } from "@/composants/onglets";
 import { charger, emailActif } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: { default: `${PRODUIT.nom}, trouver des entreprises à contacter`, template: `%s, ${PRODUIT.nom}` }, description: PRODUIT.promesse };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0C3B2E" };
 export const dynamic = "force-dynamic";
 
 export default async function Cadre({ children }: { children: React.ReactNode }) {
   await charger();
   const u = await utilisateur();
   return (
-    <html lang="fr"><body>
+    <html lang="fr"><body className={u ? "app" : undefined}>
       <a className="saut" href="#contenu">Aller au contenu</a>
       {DEMO && <p className="demo">Version d'essai, toutes les entreprises affichées sont inventées.</p>}
       <header className="tete"><div className="large">
         <Link href={u ? "/recherche" : "/"} className="marque"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="12" height="12" rx="3" fill="currentColor" opacity=".35" /><rect x="14" width="12" height="12" rx="3" fill="#FFD76A" /><rect y="14" width="12" height="12" rx="3" fill="currentColor" opacity=".35" /><rect x="14" y="14" width="12" height="12" rx="3" fill="currentColor" opacity=".35" /></svg>{PRODUIT.nom}</Link>
-        <nav aria-label="Navigation principale">
-          {u ? <>
-            <Link href="/recherche">Rechercher</Link><Link href="/fiches">Mes clients</Link><Link href="/compte">Compte</Link>{u.admin ? <Link href="/reglages">Réglages</Link> : null}
-          </> : <><Link href="/connexion">Se connecter</Link><Link href="/inscription" className="fort">Créer un compte</Link></>}
-        </nav></div>
+        {u ? <Onglets admin={Boolean(u.admin)} />
+          : <nav aria-label="Navigation principale"><Link href="/connexion">Se connecter</Link><Link href="/inscription" className="fort">Créer un compte</Link></nav>}</div>
       </header>
       {u && !u.verifie && emailActif() && <p className="bandeau">Confirmez votre adresse avec le lien reçu par e-mail. <Link href="/compte">Recevoir un nouveau lien</Link></p>}
       <main id="contenu">{children}</main>

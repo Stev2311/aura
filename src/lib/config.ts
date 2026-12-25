@@ -6,7 +6,7 @@ export const PRODUIT = {
 };
 
 export const OFFRES = {
-  gratuit: { nom: "Gratuit", prix: 0, fiches: 10, detail: "une seule fois, sans carte bancaire" },
+  gratuit: { nom: "Découverte", prix: 0, fiches: 10, detail: "une seule fois, sans carte bancaire" },
   solo: { nom: "Solo", prix: 19, fiches: 100, detail: "par mois" },
   pro: { nom: "Pro", prix: 39, fiches: 300, detail: "par mois" },
 } as const;
