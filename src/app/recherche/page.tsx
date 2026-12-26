@@ -20,6 +20,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
     <aside><h2>{passees.length ? "Vos recherches" : "Comment ça marche"}</h2>
       {passees.length ? <ul className="passees">{passees.map((r) => <li key={r.id}><Link href={`/recherche/${r.id}`}>{r.offre}</Link>
         <span>{(JSON.parse(r.departements) as string[]).map(nomDepartement).join(", ")}, {dateFr(r.cree)}</span><b>{ETATS[r.etat] ?? `${r.n} entreprise${r.n > 1 ? "s" : ""}`}</b></li>)}</ul>
-        : <ol className="mode"><li>Vous décrivez votre offre et votre zone.</li><li>Flair propose les activités à viser, vous corrigez.</li><li>Il lit les annonces officielles et vous montre la liste.</li><li>Vous ouvrez les fiches qui vous plaisent. {u.credits - u.utilises > 0 && `Il vous en reste ${u.credits - u.utilises}.`}</li></ol>}
+        : <ol className="mode"><li>Vous décrivez votre offre et votre zone.</li><li>Flair propose les activités à viser, vous corrigez.</li><li>Il lit les annonces officielles et vous montre la liste.</li><li>Vous ouvrez les entreprises qui vous plaisent. {u.credits - u.utilises > 0 && `Il vous en reste ${u.credits - u.utilises}.`}</li></ol>}
     </aside></div></div>;
 }

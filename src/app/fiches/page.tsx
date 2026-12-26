@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const l = choisi ? tous.filter((f) => f.statut === choisi) : tous, combien = (s: Statut) => tous.filter((f) => f.statut === s).length;
   return <div className="large">
     <div className="entete"><h1>Mes clients</h1>{tous.length > 0 && <a className="bouton simple" href="/fiches/export">Télécharger pour Excel</a>}</div>
-    {!tous.length ? <div className="carton"><p>Les entreprises dont vous ouvrez la fiche arrivent ici, avec leur suivi.</p><Link className="bouton" href="/recherche">Trouver des clients</Link></div> : <>
+    {!tous.length ? <div className="carton"><p>Les entreprises que vous ouvrez arrivent ici, avec leur suivi.</p><Link className="bouton" href="/recherche">Trouver des clients</Link></div> : <>
       <nav className="statuts" aria-label="Où en êtes-vous"><Link href="/fiches" aria-current={choisi ? undefined : "true"}>Tous <b>{tous.length}</b></Link>{(Object.keys(STATUTS) as Statut[]).filter((s) => combien(s) || s === choisi).map((s) => <Link key={s} href={`/fiches?statut=${s}`} aria-current={s === choisi ? "true" : undefined}>{STATUTS[s]} <b>{combien(s)}</b></Link>)}</nav>
       {!l.length && <p className="info">Aucun client à cette étape.</p>}
       <div className="colonnes clients" aria-hidden="true"><span>Entreprise</span><span>Pourquoi elle</span><span>Contact</span><span>Ventes par an</span><span>Suivi</span></div>

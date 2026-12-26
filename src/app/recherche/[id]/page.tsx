@@ -69,12 +69,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const publics = await sql<{ id: string; objet: string; acheteur: string; limite: string; lien: string }>("select id,objet,acheteur,limite,lien from marches where recherche=$1 and limite >= $2 order by limite limit 8", [r.id, new Date().toISOString().slice(0, 10)]);
   const reste = u.credits - u.utilises;
   return <div className="large"><Etapes ici={3} />
-    <h1>{lignes.length ? `${lignes.length} client${lignes.length > 1 ? "s" : ""} possible${lignes.length > 1 ? "s" : ""}` : "Aucune entreprise trouvée"}</h1>
+    <h1>{lignes.length ? `${lignes.length} entreprise${lignes.length > 1 ? "s" : ""} trouvée${lignes.length > 1 ? "s" : ""}` : "Aucune entreprise trouvée"}</h1>
     <p className="rappel">{rappel}</p>
     {r.erreur && <p className="erreur" role="alert">{r.erreur}</p>}
     {!lignes.length && <p>Aucune entreprise ne correspond à ces activités dans ces départements. <Link href="/recherche">Élargissez avec d'autres activités ou un département voisin.</Link></p>}
-    {reste === 0 && lignes.length > 0 && <p className="info">Vous avez ouvert vos {u.credits} clients. Vous les retrouvez dans <Link href="/fiches">vos clients</Link>. {u.offre === "gratuit" && paiementActif() && <Link href="/compte">En avoir plus</Link>}</p>}
+    {reste === 0 && lignes.length > 0 && <p className="info">Vous avez ouvert vos {u.credits} entreprises. Vous les retrouvez dans <Link href="/fiches">vos clients</Link>. {u.offre === "gratuit" && paiementActif() && <Link href="/compte">En avoir plus</Link>}</p>}
     {lignes.length > 0 && <Liste lignes={lignes} recherche={r.id} reste={reste} />}
-    {publics.length > 0 && <section className="publics"><h2>Ils le demandent déjà</h2><p>Des acheteurs publics cherchent en ce moment ce type de service. C'est offert, hors de vos clients.</p>
+    {publics.length > 0 && <section className="publics"><h2>Ils le demandent déjà</h2><p>Des acheteurs publics cherchent en ce moment ce type de service. C'est offert, sans toucher à vos entreprises à ouvrir.</p>
       <ul>{publics.map((m) => <li key={m.id}><a href={m.lien} target="_blank" rel="noreferrer">{m.objet}</a><span>{m.acheteur}. Réponse avant le {dateFr(m.limite)}</span></li>)}</ul><p className="note">Source BOAMP</p></section>}</div>;
 }

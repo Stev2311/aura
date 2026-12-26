@@ -102,8 +102,8 @@ function DEMO() { return process.env.DEMO === "1"; }
 export async function debloquerFiche(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger();
   const r = await debloquer(u.id, Number(champ(f, "recherche")) || 0, Number(champ(f, "rang")) || 0);
-  if (r.etat === "quota") return { erreur: "Vous avez utilisé tous vos clients offerts." };
-  if (r.etat !== "ok") return { erreur: "Cette fiche n'est plus disponible." };
+  if (r.etat === "quota") return { erreur: "Vous avez ouvert toutes vos entreprises." };
+  if (r.etat !== "ok") return { erreur: "Cette entreprise n'est plus disponible." };
   await completer(r.siren);
   revalidatePath("/", "layout"); // le nombre de clients à ouvrir est affiché partout
   redirect(`/fiches/${r.siren}`);

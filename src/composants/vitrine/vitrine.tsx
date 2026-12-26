@@ -12,7 +12,7 @@ function Titre({ children }: { children: string }) {
 const ETAPES = [
   ["Décrivez votre offre", "Une phrase suffit. Ajoutez votre prix si vous voulez voir d’abord celles qui peuvent le payer."],
   ["Choisissez votre zone", "Un à trois départements. Flair lit les annonces officielles et l’annuaire des entreprises pour vous."],
-  ["Ouvrez les fiches", "Vous voyez qui elle est, pourquoi elle a besoin de vous et comment la joindre. Vous la contactez vous-même."],
+  ["Ouvrez les entreprises", "Vous voyez qui elle est, pourquoi elle a besoin de vous et comment la joindre. Vous la contactez vous-même."],
 ];
 const METIERS: { nom: string; clients: [string, string][] }[] = [
   { nom: "Création de sites", clients: [["Un restaurant repris", "Le nouveau propriétaire n’a pas encore de site"], ["Un artisan déjà en ligne", "Son site ne s’affiche pas bien sur téléphone"], ["Un commerce qui déménage", "L’adresse a changé, il faut tout remettre à jour"]] },
@@ -36,7 +36,7 @@ const FICHE: [string, [string, string][]][] = [
 ];
 const QUESTIONS: [string, string][] = [
   ["Est-ce que Flair écrit aux entreprises à ma place ?", "Non. Flair vous dit qui contacter et pourquoi. C’est vous qui appelez, écrivez ou passez les voir."],
-  ["Est-ce que je trouverai toujours un téléphone ou un e-mail ?", "Non, seulement quand l’entreprise les publie. Vous voyez avant d’ouvrir une fiche si elle est joignable. L’adresse, elle, est presque toujours connue."],
+  ["Est-ce que je trouverai toujours un téléphone ou un e-mail ?", "Non, seulement quand l’entreprise les publie. Vous voyez avant d’ouvrir une entreprise si elle est joignable. L’adresse, elle, est presque toujours connue."],
   ["Mon métier est-il pris en charge ?", "Oui, si vous vendez à des entreprises. Vous décrivez votre offre avec vos mots et vous choisissez les activités à viser."],
   ["D’où viennent les informations ?", "Du bulletin officiel des annonces commerciales, de l’annuaire officiel des entreprises, et de ce que chaque entreprise publie sur son site ou sur OpenStreetMap."],
   ["Et les entreprises qui ne veulent pas être démarchées ?", "Elles sont écartées. Toute entreprise peut aussi se retirer de Flair en une minute."],
@@ -49,7 +49,7 @@ export function Vitrine({ clients }: { clients: number }) {
         <h1>Trouvez qui achète.</h1>
         <p>Écrivez ce que vous vendez. Flair vous donne les entreprises françaises qui ont une raison de l’acheter en ce moment, et comment les joindre.</p>
         <form action="/inscription"><label htmlFor="offre">Je vends</label><input id="offre" name="offre" maxLength={300} autoComplete="off" placeholder="des sites internet" /><button>Trouver mes clients</button></form>
-        <p className="v-petit">{clients} clients offerts, sans carte bancaire.</p>
+        <p className="v-petit">{clients} entreprises offertes, sans carte bancaire.</p>
       </div>
       <Demo />
     </section>
@@ -65,14 +65,14 @@ export function Vitrine({ clients }: { clients: number }) {
     </section>
 
     <section className="v-cadre v-bloc" id="fiche">
-      <div className="v-titre"><Titre>Une fiche, tout dedans.</Titre><p>Voilà ce que vous voyez quand vous ouvrez un client. L’entreprise est inventée, les rubriques sont les vraies.</p></div>
+      <div className="v-titre"><Titre>Une entreprise, en détail.</Titre><p>Voilà ce que vous voyez quand vous ouvrez une entreprise. Celle-ci est inventée, les rubriques sont les vraies.</p></div>
       <article className="v-fiche"><header><h3>La Table du Quai</h3><p>Restaurant, Cognac</p><p className="v-raison">Nouveau propriétaire depuis 4 jours, et aucun site internet</p></header>
         {FICHE.map(([t, l]) => <section key={t}><h4>{t}</h4><dl>{l.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>)}</article>
     </section>
 
     <section className="v-cadre v-bloc" id="prix">
       <div className="v-titre"><Titre>Commencez sans payer.</Titre></div>
-      <div className="v-prix"><div className="v-plein"><h3>Découverte</h3><p className="v-gros">0 €</p><p>{clients} clients à ouvrir, une seule fois. Recherche et filtres compris.</p><Link className="v-bouton" href="/inscription">Créer mon compte</Link></div>
+      <div className="v-prix"><div className="v-plein"><h3>Découverte</h3><p className="v-gros">0 €</p><p>{clients} entreprises à ouvrir, une seule fois. Recherche et filtres compris.</p><Link className="v-bouton" href="/inscription">Créer mon compte</Link></div>
         <div><h3>Solo</h3><p className="v-gros">Bientôt</p><p>Pour trouver des clients chaque mois quand on travaille seul.</p></div>
         <div><h3>Pro</h3><p className="v-gros">Bientôt</p><p>Pour ceux qui prospectent toutes les semaines.</p></div></div>
     </section>
@@ -82,6 +82,6 @@ export function Vitrine({ clients }: { clients: number }) {
       <div>{QUESTIONS.map(([q, r], i) => <details key={q} open={i === 0}><summary>{q}</summary><p>{r}{i === 4 && <> <Link href="/retrait">Retirer mon entreprise</Link></>}</p></details>)}</div>
     </section>
 
-    <section className="v-noir v-fin"><div className="v-cadre"><Titre>Qui va acheter chez vous ?</Titre><Link className="v-bouton" href="/inscription">Trouver mes {clients} premiers clients</Link></div></section>
+    <section className="v-noir v-fin"><div className="v-cadre"><Titre>Qui va acheter chez vous ?</Titre><Link className="v-bouton" href="/inscription">Trouver mes clients</Link></div></section>
   </div>;
 }

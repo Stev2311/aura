@@ -14,7 +14,7 @@ export default async function Page() {
   const n = (await un<{ c: number; p: number; fi: number }>("select count(*)::int c, count(*) filter (where offre<>'gratuit')::int p, coalesce(sum(utilises),0)::int fi from utilisateurs"))!;
   const test = lire("stripe_cle").includes("_test_");
   return <div className="etroit texte"><h1>Réglages</h1>
-    <p>{n.c} compte{n.c > 1 ? "s" : ""}, {n.p} abonné{n.p > 1 ? "s" : ""}, {n.fi} fiche{n.fi > 1 ? "s" : ""} débloquée{n.fi > 1 ? "s" : ""}.</p>
+    <p>{n.c} compte{n.c > 1 ? "s" : ""}, {n.p} abonné{n.p > 1 ? "s" : ""}, {n.fi} entreprise{n.fi > 1 ? "s" : ""} ouverte{n.fi > 1 ? "s" : ""}.</p>
     <Partie titre="Connexion avec Google" actif={googleActif()} oui="Relié">
       <p>Dans Google Cloud, créez un client OAuth de type application Web, avec cette adresse de retour.</p>
       <p className="code">{adresseSite()}/api/google/retour</p>

@@ -14,7 +14,7 @@ import { completer, depuisBase, historique, siteDeLigne, type LigneSite } from "
 import type { TypeSignal } from "@/lib/sources/types";
 import { Bouton, Formulaire } from "@/composants/formulaire";
 import { suivre } from "../../actions";
-export const metadata = { title: "Fiche" };
+export const metadata = { title: "Entreprise" };
 export const maxDuration = 60;
 
 type F = Parameters<typeof depuisBase>[0] & LigneSite & { recherche: number | null; raisons: string; signal: TypeSignal; signal_date: string | null; source: string; statut: Statut; note: string; maj: string; contact_source: string | null };

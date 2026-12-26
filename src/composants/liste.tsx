@@ -44,7 +44,7 @@ export function Liste({ lignes, recherche, reste }: { lignes: LigneListe[]; rech
   };
   const actifs = Object.values(choix).filter(Boolean).length + Number(joignable) + Number(gagne);
   const effacer = () => { setChoix({}); setJoignable(false); setGagne(false); setN(PAR_PAGE); };
-  const ouvrir = (l: LigneListe) => l.ouverte ? <Link className="bouton simple" href={`/fiches/${l.ouverte.siren}`}>Voir la fiche</Link>
+  const ouvrir = (l: LigneListe) => l.ouverte ? <Link className="bouton simple" href={`/fiches/${l.ouverte.siren}`}>Voir l'entreprise</Link>
     : reste > 0 ? <Formulaire action={debloquerFiche}><input type="hidden" name="recherche" value={recherche} /><input type="hidden" name="rang" value={l.rang} /><Bouton attente="Ouverture">Ouvrir</Bouton></Formulaire>
     : <span className="note">Quota atteint</span>;
   return <div className="tableau">
