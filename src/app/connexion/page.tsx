@@ -9,7 +9,7 @@ export const metadata = { title: "Se connecter" };
 export default async function Page({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
   if (!baseBranchee()) return <Bientot />;
   await charger();
-  if (await utilisateur()) redirect("/recherche");
+  if (await utilisateur()) redirect("/tableau");
   const { google } = await searchParams;
   return <div className="etroit"><h1>Se connecter</h1>
     {google === "echec" && <p className="erreur" role="alert">La connexion avec Google n'a pas abouti. Réessayez, ou utilisez votre e-mail.</p>}

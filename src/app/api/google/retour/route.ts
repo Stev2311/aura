@@ -20,7 +20,7 @@ export async function GET(q: Request) {
     const { id_token } = (await r.json()) as { id_token?: string };
     if (!id_token) throw new Error("Jeton absent");
     await ouvrirSession(await relierGoogle(await verifierJetonGoogle(id_token, lire("google_id"), nonce)));
-    return vers(offre ? `/recherche?offre=${encodeURIComponent(offre)}` : "/recherche");
+    return vers(offre ? `/recherche?offre=${encodeURIComponent(offre)}` : "/tableau");
   } catch (e) {
     console.error("Connexion Google", e instanceof Error ? e.message : "");
     return vers("/connexion?google=echec");

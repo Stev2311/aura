@@ -28,7 +28,7 @@ export async function utilisateur(): Promise<Utilisateur | null> {
   } catch (e) { console.error("Base injoignable (session)", e instanceof Error ? e.message : ""); return null; }
 }
 export async function exiger(): Promise<Utilisateur> { return (await utilisateur()) ?? redirect("/connexion"); }
-export async function exigerAdmin(): Promise<Utilisateur> { const u = await exiger(); return u.admin ? u : redirect("/recherche"); }
+export async function exigerAdmin(): Promise<Utilisateur> { const u = await exiger(); return u.admin ? u : redirect("/tableau"); }
 
 /** Adresse du visiteur, via l'en-tête de Vercel. */
 export async function adresse() {

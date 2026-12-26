@@ -62,7 +62,7 @@ export function Liste({ lignes, recherche, reste }: { lignes: LigneListe[]; rech
     {!vues.length && <p className="info">Aucune entreprise avec ces filtres. <button type="button" className="lien" onClick={effacer}><b>Tout effacer</b></button></p>}
     <div className="colonnes" aria-hidden="true"><span>Entreprise</span><span>Pourquoi elle</span><span>Ventes par an</span><span>Salariés</span><span>Joignable par</span></div>
     <ul className="rangs">{vues.slice(0, n).map((l) => { const plein = deplie === l.rang; return <motion.li key={l.rang} layout={calme ? false : "position"} transition={{ type: "spring", stiffness: 420, damping: 40 }} className={plein ? "plein" : undefined}>
-      <div className="r-qui"><h2>{l.ouverte?.nom ?? l.activite}</h2><p>{l.ouverte ? `${l.activite}, ` : ""}{l.ville}</p></div>
+      <div className="r-qui"><span className="sigle" aria-hidden="true">{(l.ouverte?.nom ?? l.activite)[0]}</span><h2>{l.ouverte?.nom ?? l.activite}</h2><p>{l.ouverte ? `${l.activite}, ` : ""}{l.ville}</p></div>
       <div className="r-raison">{l.vif || !l.manque ? <><b className={l.vif ? "vif" : undefined}>{l.evenement}</b>{l.quand && <span>{l.quand}</span>}</> : null}{l.manque && <b className="vif">{l.manque}</b>}</div>
       <div className="r-fait"><small>Ventes par an</small><span>{l.ventes}</span></div>
       <div className="r-fait"><small>Salariés</small><span>{l.effectif.replace(" salariés", "").replace(" salarié", "")}</span></div>

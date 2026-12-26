@@ -42,7 +42,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <p className="rappel">{rappel}</p>
       {r.erreur && <p className="erreur" role="alert">{r.erreur}</p>}
       <Formulaire action={lancerRecherche} className="pile carton"><input type="hidden" name="id" value={r.id} />
-        <p>{codes.length ? "Flair vous propose les activités en noir. Touchez pour en retirer ou en ajouter." : "Choisissez qui viser. Touchez « Toutes les activités » si votre offre convient à n'importe quelle entreprise."}</p>
+        <p>{codes.length ? "Les activités allumées sont celles que Flair vous propose. Touchez pour en retirer ou en ajouter." : "Choisissez qui viser. Touchez « Toutes les activités » si votre offre convient à n'importe quelle entreprise."}</p>
         <Activites toutes={[{ code: TOUTES, nom: "Toutes les activités" }, ...ACTIVITES.map(({ code, nom }) => ({ code, nom }))]} proposees={codes} />
       </Formulaire></div>;
   }
@@ -74,6 +74,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     {r.erreur && <p className="erreur" role="alert">{r.erreur}</p>}
     {!lignes.length && <p>Aucune entreprise ne correspond à ces activités dans ces départements. <Link href="/recherche">Élargissez avec d'autres activités ou un département voisin.</Link></p>}
     {reste === 0 && lignes.length > 0 && <p className="info">Vous avez ouvert vos {u.credits} entreprises. Vous les retrouvez dans <Link href="/fiches">vos clients</Link>. {u.offre === "gratuit" && paiementActif() && <Link href="/compte">En avoir plus</Link>}</p>}
+    {lignes.length > 0 && <div className="mesures">
+      <div className="panneau mesure"><span>Viennent de changer</span><b>{lignes.filter((l) => l.vif).length}</b><small>propriétaire, adresse, direction, création</small></div>
+      <div className="panneau mesure"><span>Joignables</span><b>{lignes.filter((l) => l.tel || l.email).length}</b><small>par téléphone ou e-mail</small></div>
+      <div className="panneau mesure"><span>Sans site trouvé</span><b>{lignes.filter((l) => l.siteEtat === "aucun").length}</b><small>sur {lignes.filter((l) => l.siteEtat !== "inconnu").length} vérifiées</small></div>
+      <div className="panneau mesure"><span>Gagnent de l'argent</span><b>{lignes.filter((l) => l.rentable).length}</b><small>sur {lignes.filter((l) => l.rentable !== null).length} qui publient leur résultat</small></div></div>}
     {lignes.length > 0 && <Liste lignes={lignes} recherche={r.id} reste={reste} />}
     {publics.length > 0 && <section className="publics"><h2>Ils le demandent déjà</h2><p>Des acheteurs publics cherchent en ce moment ce type de service. C'est offert, sans toucher à vos entreprises à ouvrir.</p>
       <ul>{publics.map((m) => <li key={m.id}><a href={m.lien} target="_blank" rel="noreferrer">{m.objet}</a><span>{m.acheteur}. Réponse avant le {dateFr(m.limite)}</span></li>)}</ul><p className="note">Source BOAMP</p></section>}</div>;

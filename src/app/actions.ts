@@ -36,7 +36,7 @@ export async function inscrire(_: Etat, f: FormData): Promise<Etat> {
   if (!r) return { valeurs, erreur: "Un compte existe déjà avec cette adresse. Connectez-vous." };
   await envoyerVerification(r.id, lu.data.email);
   await ouvrirSession(r.id);
-  redirect(valeurs.offre ? `/recherche?offre=${encodeURIComponent(valeurs.offre)}` : "/recherche");
+  redirect(valeurs.offre ? `/recherche?offre=${encodeURIComponent(valeurs.offre)}` : "/tableau");
 }
 
 const LEURRE = "00000000000000000000000000000000:" + "00".repeat(64);
@@ -51,7 +51,7 @@ export async function connecter(_: Etat, f: FormData): Promise<Etat> {
   // Le propriétaire devient administrateur en se connectant, jamais à l'inscription : personne ne peut prendre sa place.
   if (process.env.ADMIN_EMAIL && email === process.env.ADMIN_EMAIL.trim().toLowerCase()) await sql("update utilisateurs set admin=true, verifie=true where id=$1", [u.id]);
   await ouvrirSession(u.id);
-  redirect("/recherche");
+  redirect("/tableau");
 }
 export async function deconnecter() { await fermerSession(); revalidatePath("/", "layout"); redirect("/"); }
 
@@ -141,7 +141,7 @@ export async function confirmerAdresse(_: Etat, f: FormData): Promise<Etat> {
   if (!j?.utilisateur) return { erreur: "Ce lien a expiré ou a déjà servi. Demandez-en un autre dans votre page Compte." };
   await sql("update utilisateurs set verifie=true where id=$1", [j.utilisateur]);
   revalidatePath("/", "layout");
-  redirect("/recherche");
+  redirect("/tableau");
 }
 export async function demanderNouveauPasse(_: Etat, f: FormData): Promise<Etat> {
   const email = champ(f, "email").trim().toLowerCase().slice(0, 200);
@@ -162,7 +162,7 @@ export async function choisirPasse(_: Etat, f: FormData): Promise<Etat> {
   await sql("delete from sessions where utilisateur=$1", [j.utilisateur]);
   await ouvrirSession(j.utilisateur);
   revalidatePath("/", "layout");
-  redirect("/recherche");
+  redirect("/tableau");
 }
 
 export async function abonner(_: Etat, f: FormData): Promise<Etat> {

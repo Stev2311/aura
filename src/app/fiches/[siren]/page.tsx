@@ -51,7 +51,7 @@ export default async function Page({ params }: { params: Promise<{ siren: string
   const adresseSite = site?.url && site.etat !== "aucun" ? site.url : null;
   return <div className="large">
     <p className="retour"><Link href={f.recherche ? `/recherche/${f.recherche}` : "/fiches"}>Retour à la liste</Link></p>
-    <div className="fiche"><header className="identite"><h1>{e.nom}</h1>
+    <div className="fiche"><header className="identite"><span className="sigle" aria-hidden="true">{e.nom[0]}</span><h1>{e.nom}</h1>
         <p className="grand">{metier ?? "Activité non connue"}, {villeLisible(e.ville)}{e.enseigne && e.enseigne.toLowerCase() !== e.nom.toLowerCase() && <>. Enseigne {e.enseigne}</>}</p>
         <p className="signal grand">{vif ? <mark>{phraseSignal(f.signal)}</mark> : phraseSignal(f.signal)}{j !== null && `${vif ? "" : ","} ${anciennete(j).replace(/ /g, "\u00a0")}`}</p>
         {site?.plus?.presentation && <blockquote>{site.plus.presentation}<cite>Lu sur son site</cite></blockquote>}</header>
