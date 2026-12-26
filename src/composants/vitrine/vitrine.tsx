@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
+import { Carte } from "./carte";
 import { Demo } from "./demo";
 import { Apercu, Mini } from "./apercu";
 import { Signe } from "../marque";
@@ -22,7 +23,7 @@ const JeVends = ({ id }: { id: string }) => <form action="/inscription" classNam
 
 function Ouverture({ clients }: { clients: number }) {
   const ref = useRef<HTMLElement>(null), calme = useReducedMotion(), { scrollYProgress: p } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const incline = useTransform(p, [0, .35], [calme ? 0 : 16, 0]), monte = useTransform(p, [0, .6], [0, calme ? 0 : -70]), arc = useTransform(p, [0, .7], [0, calme ? 0 : 90]);
+  const incline = useTransform(p, [0, .35], [calme ? 0 : 16, 0]), monte = useTransform(p, [0, .6], [0, calme ? 0 : -70]), fond = useTransform(p, [0, .7], [0, calme ? 0 : 60]);
   const entre = (d: number) => ({ initial: calme ? false as const : { opacity: 0, y: 26, filter: "blur(8px)" }, animate: { opacity: 1, y: 0, filter: "blur(0px)" }, transition: { duration: .9, delay: d, ease: [.2, .7, .2, 1] as const } });
   return <section className="l-ouverture" ref={ref}>
     <div className="l-faisceaux" aria-hidden="true"><i /><i /><i /></div>
@@ -33,7 +34,7 @@ function Ouverture({ clients }: { clients: number }) {
       <motion.div className="l-champ" {...entre(.28)}><JeVends id="offre" /></motion.div>
     </div>
     <div className="l-scene">
-      <motion.div className="l-arc" style={{ y: arc }} aria-hidden="true"><motion.div initial={calme ? false : { opacity: 0, y: 260, scale: .86 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 1.7, delay: .25, ease: [.16, .8, .24, 1] }}><i className="a-halo" /><i className="a-cadran" /><i className="a-anneau" /><i className="a-bord" /><i className="a-coeur" /></motion.div></motion.div>
+      <motion.div className="l-fond" style={{ y: fond }}><Carte /></motion.div>
       <motion.div className="l-ecran" style={{ rotateX: incline, y: monte }}><motion.div initial={calme ? false : { opacity: 0, y: 160 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.2, delay: .55, ease: [.16, .8, .24, 1] }}><Apercu /></motion.div></motion.div>
     </div></section>;
 }
