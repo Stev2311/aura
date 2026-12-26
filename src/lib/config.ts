@@ -7,8 +7,8 @@ export const PRODUIT = {
 
 export const OFFRES = {
   gratuit: { nom: "Découverte", prix: 0, fiches: 10, detail: "une seule fois, sans carte bancaire" },
-  solo: { nom: "Solo", prix: 19, fiches: 100, detail: "par mois" },
-  pro: { nom: "Pro", prix: 39, fiches: 300, detail: "par mois" },
+  solo: { nom: "Solo", prix: 29, fiches: 100, detail: "par mois" },
+  pro: { nom: "Pro", prix: 79, fiches: 300, detail: "par mois" },
 } as const;
 
 export const REGLAGES = {
@@ -23,6 +23,8 @@ export const REGLAGES = {
 
 /** Offre de lancement : les premiers comptes reçoivent plus de crédits, en échange de leur avis. */
 export const LANCEMENT = { places: 50, credits: 15 };
+/** Remise des premiers comptes, gardée tant que l'abonnement dure. À saisir avant la fin du 3 janvier 2027, heure de Paris. */
+export const FONDATEUR = { code: "FONDATEUR40", remise: 40, fin: "2027-01-03T22:59:59Z", finDite: "3 janvier" };
 
 /** Ce qui protège les sources gratuites et garde la facture à zéro. */
 export const LIMITES = {

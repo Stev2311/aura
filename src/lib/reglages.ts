@@ -2,7 +2,7 @@ import "server-only";
 import { sql, un } from "./db";
 import { fermee, fermer, ouvrir } from "./coffre";
 
-export const CLES = ["google_id", "google_secret", "smtp_hote", "smtp_port", "smtp_utilisateur", "smtp_passe", "smtp_nom", "stripe_cle", "stripe_webhook", "stripe_prix_solo", "stripe_prix_pro", "stripe_portail", "claude_cle", "emploi_id", "emploi_secret"] as const;
+export const CLES = ["google_id", "google_secret", "smtp_hote", "smtp_port", "smtp_utilisateur", "smtp_passe", "smtp_nom", "stripe_cle", "stripe_webhook", "stripe_prix_solo", "stripe_prix_pro", "stripe_portail", "stripe_coupon", "stripe_tarif", "claude_cle", "emploi_id", "emploi_secret"] as const;
 export type Cle = (typeof CLES)[number];
 const SECRETS = new Set<string>(["google_secret", "smtp_passe", "stripe_cle", "stripe_webhook", "claude_cle", "emploi_secret"]);
 

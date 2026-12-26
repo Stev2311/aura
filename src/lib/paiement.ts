@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { sql, un, tx, maintenant } from "./db";
-import { OFFRES, PRODUIT } from "./config";
+import { FONDATEUR, OFFRES, PRODUIT } from "./config";
 import { adresseSite, lire, regler } from "./reglages";
 
 export type Payante = "solo" | "pro";
@@ -19,6 +19,8 @@ export async function preparerStripe(cle: string) {
     const deja = trouves.data.find((p) => p.lookup_key === reference(o));
     prix[o] = deja?.id ?? (await s.prices.create({ currency: "eur", unit_amount: OFFRES[o].prix * 100, recurring: { interval: "month" }, lookup_key: reference(o), product_data: { name: `${PRODUIT.nom} ${OFFRES[o].nom}, ${OFFRES[o].fiches} entreprises par mois` } })).id;
   }
+  const coupon = `flair_fondateur_${FONDATEUR.remise}`;
+  await s.coupons.retrieve(coupon).catch((e) => { if ((e as { code?: string }).code !== "resource_missing") throw e; return s.coupons.create({ id: coupon, name: `Fondateur, ${FONDATEUR.remise} % de remise`, percent_off: FONDATEUR.remise, duration: "forever" }); });
   const url = `${adresseSite()}/api/stripe`;
   if (!url.startsWith("https://")) throw new Error("Le site doit être en https pour relier Stripe.");
   const anciens = (await s.webhookEndpoints.list({ limit: 100 })).data.filter((w) => w.url === url);
@@ -30,6 +32,7 @@ export async function preparerStripe(cle: string) {
   });
   await regler("stripe_cle", cle); await regler("stripe_webhook", nouveau.secret ?? ""); await regler("stripe_portail", portail.id);
   await regler("stripe_prix_solo", prix.solo!); await regler("stripe_prix_pro", prix.pro!);
+  await regler("stripe_coupon", coupon); await regler("stripe_tarif", `${OFFRES.solo.prix}-${OFFRES.pro.prix}`);
 }
 
 type Abonnement = Pick<Stripe.Subscription, "id" | "status" | "metadata" | "customer" | "cancel_at"> & { prix: string | undefined };

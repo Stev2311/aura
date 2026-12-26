@@ -8,6 +8,8 @@ import { utilisateur } from "@/lib/session";
 import { Marque } from "@/composants/marque";
 import { Onglets } from "@/composants/onglets";
 import { Avis } from "@/composants/avis";
+import { FenetreFondateur } from "@/composants/fondateur";
+import { offreFondateur } from "@/lib/lancement";
 import { adresseSite, charger, emailActif } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: { default: `${PRODUIT.nom}, trouvez les entreprises qui ont besoin de vous`, template: `%s, ${PRODUIT.nom}` }, description: PRODUIT.promesse,
@@ -17,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Cadre({ children }: { children: React.ReactNode }) {
   await charger();
-  const u = await utilisateur(), reste = u ? u.credits - u.utilises : 0, formule = OFFRES[u?.offre as keyof typeof OFFRES] ?? OFFRES.gratuit;
+  const u = await utilisateur(), reste = u ? u.credits - u.utilises : 0, fondateur = u && reste === 0 ? offreFondateur(u) : null, formule = OFFRES[u?.offre as keyof typeof OFFRES] ?? OFFRES.gratuit;
   return (
     <html lang="fr"><body className={u ? "app" : undefined}>
       <a className="saut" href="#contenu">Aller au contenu</a>
@@ -34,6 +36,7 @@ export default async function Cadre({ children }: { children: React.ReactNode })
           : <nav className="visite" aria-label="Navigation principale"><Link className="ancre" href="/#etapes">Ce qu'il fait</Link><Link className="ancre" href="/#metiers">Pour qui</Link><Link className="ancre" href="/#prix">Prix</Link><Link className="ancre" href="/#questions">Questions</Link><Link href="/connexion">Se connecter</Link><Link href="/inscription" className="brille">Essayer</Link></nav>}</div>
       </header>
       {u && !u.verifie && emailActif() && <p className="bandeau">Confirmez votre adresse avec le lien reçu par e-mail. <Link href="/reglages">Recevoir un nouveau lien</Link></p>}
+      {u && fondateur && <FenetreFondateur o={fondateur} credits={u.credits} compte={u.id} />}
       <main id="contenu">{children}</main>
       <footer className="pied"><div className="large">
         <div><Marque vers="/" /><p>Flair lit le bulletin officiel des annonces commerciales et l'annuaire des entreprises, et vous dit qui a une raison d'acheter.</p></div>

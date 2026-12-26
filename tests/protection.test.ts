@@ -88,3 +88,12 @@ describe("offre de lancement", () => {
     process.env.ADMIN_EMAIL = "chef@essai.fr"; expect(await tx((t) => creditsDeBienvenue(t, "chef@essai.fr"))).toEqual({ credits: 15, lancement: false }); delete process.env.ADMIN_EMAIL;
   });
 });
+
+describe("offre fondateur", () => {
+  it("réservée aux premiers comptes, jusqu'au 3 janvier, et un prix réservé reste acquis", async () => {
+    const { etatFondateur, memeCode, prixFr, reduit } = await import("@/lib/fondateur"), av = new Date("2027-01-03T22:00:00Z"), ap = new Date("2027-01-04T00:00:00Z"), c = { email: "a@a.fr", lancement: true, fondateur: null, fondateur_offre: null };
+    expect(etatFondateur(c, av)).toMatchObject({ propose: true, remise: false }); expect(etatFondateur({ ...c, lancement: false, fondateur: "x" }, av)).toMatchObject({ propose: false, remise: false });
+    expect(etatFondateur({ ...c, fondateur: "x" }, av).remise).toBe(true); expect(etatFondateur({ ...c, fondateur: "x" }, ap).remise).toBe(false); expect(etatFondateur({ ...c, fondateur: "x", fondateur_offre: "solo" }, ap).remise).toBe(true);
+    expect(memeCode(" fondateur 40")).toBe(true); expect(memeCode("FONDATEUR50")).toBe(false); expect([prixFr(reduit(29)), prixFr(reduit(79)), prixFr(29)]).toEqual(["17,40\u00a0€", "47,40\u00a0€", "29\u00a0€"]);
+  });
+});

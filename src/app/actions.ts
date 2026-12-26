@@ -8,6 +8,7 @@ import { adresse, exiger, exigerAdmin, fermerSession, garderSeulementIci, ouvrir
 import { LIMITES, OFFRES } from "@/lib/config";
 import { refusDeChercher } from "@/lib/limites";
 import { creditsDeBienvenue } from "@/lib/lancement";
+import { etatFondateur, memeCode } from "@/lib/fondateur";
 import { activite, TAILLES } from "@/lib/naf";
 import { DEPARTEMENTS } from "@/lib/departements";
 import { cibler } from "@/lib/ciblage";
@@ -269,6 +270,25 @@ export async function choisirPasse(_: Etat, f: FormData): Promise<Etat> {
   redirect("/tableau");
 }
 
+export async function appliquerCode(_: Etat, f: FormData): Promise<Etat> {
+  const u = await exiger(), valeurs = { code: champ(f, "code").trim().slice(0, 30) }, e = etatFondateur(u);
+  if (!(await autorise(`code:${u.id}`, 20, HEURE))) return { valeurs, erreur: "Trop d'essais. Attendez une heure." };
+  if (!memeCode(valeurs.code)) return { valeurs, erreur: "Ce code n'est pas le bon. Recopiez-le tel qu'il est écrit." };
+  if (!e.eligible) return { valeurs, erreur: "Ce code est réservé aux 50 premiers comptes." };
+  if (!e.ouvert && !e.code) return { valeurs, erreur: "Cette offre est terminée." };
+  await sql("update utilisateurs set fondateur=coalesce(fondateur,$1) where id=$2", [maintenant(), u.id]);
+  revalidatePath("/", "layout");
+  return {};
+}
+export async function reserverPrix(_: Etat, f: FormData): Promise<Etat> {
+  const u = await exiger(), offre = champ(f, "offre");
+  if (!PAYANTES.includes(offre as Payante)) return { erreur: "Cette formule n'existe pas." };
+  if (!etatFondateur(u).remise) return { erreur: "Appliquez d'abord votre code." };
+  await sql("update utilisateurs set fondateur_offre=$1 where id=$2", [offre, u.id]);
+  revalidatePath("/", "layout");
+  return {};
+}
+
 export async function abonner(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger();
   await charger();
@@ -281,6 +301,7 @@ export async function abonner(_: Etat, f: FormData): Promise<Etat> {
     const infos = { utilisateur: String(u.id), offre };
     const s = await stripe().checkout.sessions.create({
       mode: "subscription", line_items: [{ price: lire(`stripe_prix_${offre}`), quantity: 1 }], locale: "fr",
+      ...(etatFondateur(u).remise && lire("stripe_coupon") ? { discounts: [{ coupon: lire("stripe_coupon") }] } : {}),
       ...(u.client_stripe ? { customer: u.client_stripe } : { customer_email: u.email }),
       client_reference_id: String(u.id), metadata: infos, subscription_data: { metadata: infos },
       success_url: `${adresseSite()}/reglages?paiement=ok`, cancel_url: `${adresseSite()}/reglages`,

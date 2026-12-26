@@ -61,6 +61,8 @@ alter table utilisateurs add column if not exists offre_defaut text;
 alter table utilisateurs add column if not exists zone_defaut text;
 alter table utilisateurs add column if not exists accueil text;
 alter table utilisateurs add column if not exists lancement boolean not null default false;
+alter table utilisateurs add column if not exists fondateur text;
+alter table utilisateurs add column if not exists fondateur_offre text;
 create table if not exists ecartees(siren text primary key, maj text not null);
 create table if not exists lieux(departement text not null, nom text not null, cle text not null, lat double precision not null, lon double precision not null, site text, tel text, email text);
 create index if not exists i_lieux on lieux(departement, cle);

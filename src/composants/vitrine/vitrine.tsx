@@ -1,4 +1,5 @@
 "use client";
+import { FONDATEUR, OFFRES } from "@/lib/config";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
@@ -60,7 +61,7 @@ const QUESTIONS: [string, string][] = [
   ["Et les entreprises qui ne veulent pas être démarchées ?", "Elles sont écartées. Toute entreprise peut aussi se retirer de Flair en une minute."],
 ];
 
-export function Vitrine({ clients, places, activites }: { clients: number; places: number; activites: string[] }) {
+export function Vitrine({ clients, places, paiement, fondateur, activites }: { clients: number; places: number; paiement: boolean; fondateur: boolean; activites: string[] }) {
   const ruban = activites.filter((a) => a.length < 24).slice(0, 26);
   return <div className="l"><Lueur /><Ouverture clients={clients} places={places} />
 
@@ -86,11 +87,11 @@ export function Vitrine({ clients, places, activites }: { clients: number; place
 
     <section className="l-cadre l-bloc" id="metiers"><Allume className="l-titre"><h2>Et pour votre métier ?</h2><p>Choisissez ce que vous vendez, voici qui Flair cherche.</p></Allume><Metiers /></section>
 
-    <section className="l-cadre l-bloc" id="prix"><Allume className="l-titre"><h2>Commencez sans payer.</h2><p>Essayez sur de vraies entreprises de votre zone. Vous déciderez après.</p></Allume>
+    <section className="l-cadre l-bloc" id="prix"><Allume className="l-titre"><h2>Commencez sans payer.</h2><p>Essayez sur de vraies entreprises. {fondateur ? `Les 50 premiers comptes gardent ${FONDATEUR.remise} % de remise s’ils s’abonnent avant la fin du ${FONDATEUR.finDite}.` : "Vous déciderez après."}</p></Allume>
       <div className="l-prix">
-        <Allume className="l-carte" delai={.08}><h3>Solo</h3><p className="gros">Bientôt</p><p>Pour trouver des clients chaque mois quand on travaille seul.</p><span className="bouton simple" aria-disabled="true">Pas encore ouvert</span><ul className="coche"><li>De nouvelles entreprises chaque mois</li><li>Recherche et filtres</li><li>Suivi et export pour Excel</li></ul></Allume>
+        <Allume className="l-carte" delai={.08}><h3>Solo</h3><p className="gros">{OFFRES.solo.prix} €<small> par mois</small></p><p>Pour trouver des clients chaque mois quand on travaille seul.</p>{paiement ? <Link className="bouton simple ouvre" href="/inscription">Essayer d’abord</Link> : <span className="bouton simple" aria-disabled="true">Ouvre dans quelques jours</span>}<ul className="coche"><li>{OFFRES.solo.fiches} entreprises à débloquer chaque mois</li><li>Recherche et filtres</li><li>Suivi et export pour Excel</li></ul></Allume>
         <Allume className="l-carte l-phare"><h3>Découverte</h3><p className="gros">0 €</p><p>{clients} entreprises à débloquer, une seule fois, sans carte bancaire.{places > 0 && ` Réservé aux 50 premiers comptes, encore ${places} place${places > 1 ? "s" : ""}.`}</p><Link className="brille" href="/inscription">Créer mon compte</Link><ul className="coche"><li>{clients} entreprises complètes</li><li>Recherche et filtres</li><li>Suivi et export pour Excel</li><li>Toutes les activités</li></ul></Allume>
-        <Allume className="l-carte" delai={.16}><h3>Pro</h3><p className="gros">Bientôt</p><p>Pour ceux qui prospectent toutes les semaines.</p><span className="bouton simple" aria-disabled="true">Pas encore ouvert</span><ul className="coche"><li>Davantage d’entreprises chaque mois</li><li>Recherche et filtres</li><li>Suivi et export pour Excel</li></ul></Allume></div></section>
+        <Allume className="l-carte" delai={.16}><h3>Pro</h3><p className="gros">{OFFRES.pro.prix} €<small> par mois</small></p><p>Pour ceux qui prospectent toutes les semaines.</p>{paiement ? <Link className="bouton simple ouvre" href="/inscription">Essayer d’abord</Link> : <span className="bouton simple" aria-disabled="true">Ouvre dans quelques jours</span>}<ul className="coche"><li>{OFFRES.pro.fiches} entreprises à débloquer chaque mois</li><li>Recherche et filtres</li><li>Suivi et export pour Excel</li></ul></Allume></div></section>
 
     <section className="l-cadre l-bloc l-questions" id="questions"><Allume><h2>Vos questions</h2></Allume><Allume delai={.08}>{QUESTIONS.map(([q, r], i) => <details key={q} open={i === 0}><summary>{q}</summary><p>{r}{i === 4 && <> <Link href="/retrait">Retirer mon entreprise</Link></>}</p></details>)}</Allume></section>
 
