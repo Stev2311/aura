@@ -13,6 +13,7 @@ import { DEPARTEMENTS } from "@/lib/departements";
 import { cibler } from "@/lib/ciblage";
 import { demander, iaActive } from "@/lib/claude";
 import { TOUTES } from "@/lib/metiers";
+import { estProfil } from "@/lib/profil";
 import { jeton } from "@/lib/sources/emploi";
 import { completer, menage, mettreEnFile } from "@/lib/moteur";
 import { debloquer, retirer, sirenValide, STATUTS } from "@/lib/fiches";
@@ -72,18 +73,18 @@ export async function supprimerCompte(_: Etat, f: FormData): Promise<Etat> {
 
 const DEPS = new Set(DEPARTEMENTS.map((d) => d.code));
 const zoneDe = (f: FormData) => { const d = [...new Set(f.getAll("departement").map(String))].filter((x) => DEPS.has(x)); return d.length === DEPS.size ? [] : d; }; // vide : toute la France
-type Demande = { offre: string; clients: string; taille: string; prix: string };
+type Demande = { offre: string; clients: string; taille: string; prix: string; profil: string };
 /** Prépare une recherche : on propose qui viser, la personne corrige ensuite. */
 async function preparer(u: Utilisateur, v: Demande, deps: string[]): Promise<{ id: number } | { erreur: string }> {
   await charger(); await menage();
   if (!(await autorise(`ciblage:${u.id}`, 30, 24 * HEURE))) return { erreur: "Vous avez préparé beaucoup de recherches aujourd'hui. Revenez demain." };
   const codes = await cibler(v.offre, v.clients, iaActive() ? demander : undefined);
-  return (await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,prix,cree,etat) values($1,$2,$3,$4,$5,$6,$7,'brouillon') returning id",
-    [u.id, v.offre, JSON.stringify(deps), JSON.stringify(codes), v.taille in TAILLES ? v.taille : "toutes", Number(v.prix) || null, maintenant()]))!;
+  return (await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,prix,cree,profil,etat) values($1,$2,$3,$4,$5,$6,$7,$8,'brouillon') returning id",
+    [u.id, v.offre, JSON.stringify(deps), JSON.stringify(codes), v.taille in TAILLES ? v.taille : "toutes", Number(v.prix) || null, maintenant(), estProfil(v.profil) ? v.profil : "toutes"]))!;
 }
 export async function proposer(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger();
-  const valeurs = { offre: champ(f, "offre").trim().slice(0, 300), clients: champ(f, "clients").trim().slice(0, 200), taille: champ(f, "taille"), prix: champ(f, "prix").replace(/[^\d]/g, "").slice(0, 7) };
+  const valeurs = { offre: champ(f, "offre").trim().slice(0, 300), clients: champ(f, "clients").trim().slice(0, 200), taille: champ(f, "taille"), prix: champ(f, "prix").replace(/[^\d]/g, "").slice(0, 7), profil: champ(f, "profil") };
   if (valeurs.offre.length < 5) return { valeurs, erreur: "Décrivez ce que vous vendez en quelques mots." };
   const r = await preparer(u, valeurs, zoneDe(f));
   if ("erreur" in r) return { valeurs, erreur: r.erreur };
@@ -94,11 +95,11 @@ export async function proposer(_: Etat, f: FormData): Promise<Etat> {
 const texteCourt = (f: FormData, n: string, max: number) => champ(f, n).replace(/\s+/g, " ").trim().slice(0, max);
 export async function terminerAccueil(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger();
-  const offre = texteCourt(f, "offre", 300), zone = zoneDe(f);
+  const offre = texteCourt(f, "offre", 300), zone = zoneDe(f), profil = estProfil(champ(f, "profil")) ? champ(f, "profil") : "toutes";
   if (offre.length < 5) return { erreur: "Décrivez ce que vous vendez en quelques mots." };
-  const r = await preparer(u, { offre, clients: "", taille: "toutes", prix: "" }, zone);
+  const r = await preparer(u, { offre, clients: "", taille: "toutes", prix: "", profil }, zone);
   if ("erreur" in r) return { erreur: r.erreur };
-  await sql("update utilisateurs set prenom=$1, societe=$2, offre_defaut=$3, zone_defaut=$4, accueil=$5 where id=$6", [texteCourt(f, "prenom", 60) || null, texteCourt(f, "societe", 100) || null, offre, JSON.stringify(zone), maintenant(), u.id]);
+  await sql("update utilisateurs set prenom=$1, societe=$2, offre_defaut=$3, zone_defaut=$4, accueil=$5, profil_defaut=$7 where id=$6", [texteCourt(f, "prenom", 60) || null, texteCourt(f, "societe", 100) || null, offre, JSON.stringify(zone), maintenant(), u.id, profil]);
   revalidatePath("/", "layout");
   redirect(`/recherche/${r.id}`);
 }
@@ -115,7 +116,7 @@ export async function enregistrerProfil(_: Etat, f: FormData): Promise<Etat> {
 }
 export async function enregistrerActivite(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger(), offre = texteCourt(f, "offre", 300);
-  await sql("update utilisateurs set offre_defaut=$1, zone_defaut=$2 where id=$3", [offre || null, JSON.stringify(zoneDe(f)), u.id]);
+  await sql("update utilisateurs set offre_defaut=$1, zone_defaut=$2, profil_defaut=$4 where id=$3", [offre || null, JSON.stringify(zoneDe(f)), u.id, estProfil(champ(f, "profil")) ? champ(f, "profil") : "toutes"]);
   return { valeurs: { offre }, ok: "C'est enregistré. Votre prochaine recherche partira de là." };
 }
 async function bonPasse(id: number, passe: string): Promise<boolean> {

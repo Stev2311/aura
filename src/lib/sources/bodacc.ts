@@ -24,6 +24,13 @@ export function sirenDuRegistre(registre: string[] | string | null | undefined):
   return null;
 }
 
+/** Le capital déclaré, en euros. C'est la seule chose qu'on lit ici avec le type : le reste de la fiche peut citer des personnes. */
+export function capitalDe(listepersonnes: unknown): number | null {
+  const t = typeof listepersonnes === "string" ? listepersonnes : JSON.stringify(listepersonnes ?? ""), m = t.match(/"montantCapital"\s*:\s*"?([\d\s.,]+)"?/), d = t.match(/"devise"\s*:\s*"([^"]+)"/)?.[1];
+  const n = m ? Math.round(Number(m[1]!.replace(/\s/g, "").replace(",", "."))) : NaN;
+  return Number.isFinite(n) && n > 0 && n < 1e12 && (!d || /^eur/i.test(d)) ? n : null;
+}
+
 export function lienAnnonce(a: { id: string; url_complete?: string | null }) {
   const lien = a.url_complete ?? "";
   return /^https:\/\/(www\.)?bodacc\.fr\//.test(lien) ? lien : `https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:${encodeURIComponent(a.id)}`;
@@ -35,7 +42,8 @@ export function versSignal(brut: unknown, type: "creation" | "reprise"): Signal 
   if (!lu.success) return null;
   const siren = sirenDuRegistre(lu.data.registre);
   if (!siren) return null;
-  return { siren, type, date: lu.data.dateparution.slice(0, 10), source: lienAnnonce(lu.data) };
+  const capital = type === "creation" ? capitalDe((brut as { listepersonnes?: unknown }).listepersonnes) : null;
+  return { siren, type, date: lu.data.dateparution.slice(0, 10), source: lienAnnonce(lu.data), ...(capital ? { capital } : {}) };
 }
 
 /** L'annonce décrit l'activité en toutes lettres : utile pour n'enrichir que les bonnes. */

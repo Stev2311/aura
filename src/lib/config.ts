@@ -22,7 +22,7 @@ export const REGLAGES = {
 };
 
 /** Offre de lancement : les premiers comptes reçoivent plus de crédits, en échange de leur avis. */
-export const LANCEMENT = { places: 30, credits: 15 };
+export const LANCEMENT = { places: 50, credits: 15 };
 
 /** Ce qui protège les sources gratuites et garde la facture à zéro. */
 export const LIMITES = {

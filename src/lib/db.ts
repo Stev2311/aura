@@ -75,6 +75,10 @@ create table if not exists joignables(siren text primary key, tel text, email te
 alter table joignables add column if not exists nom text;
 alter table joignables add column if not exists reseaux text;
 create index if not exists i_joignables on joignables(genre, departement);
+alter table recherches add column if not exists profil text not null default 'toutes';
+alter table utilisateurs add column if not exists profil_defaut text;
+alter table entreprises add column if not exists capital bigint;
+create table if not exists mesures(jour text primary key, valeur text not null);
 create table if not exists travaux(cle text primary key, valeur text not null, maj text not null);
 create table if not exists compteurs(cle text primary key, total integer not null, expire bigint not null);
 `;

@@ -5,10 +5,13 @@ import { un } from "@/lib/db";
 import { exiger } from "@/lib/session";
 import { activite, codeConnu, nomEffectif } from "@/lib/naf";
 import { anciennete, dateFr, joursDepuis } from "@/lib/dates";
-import { phraseSignal, VIFS, type Raison } from "@/lib/score";
+import { phraseSignal, VIFS } from "@/lib/score";
 import { STATUTS, type Statut } from "@/lib/fiches";
 import { budgetDe, euros } from "@/lib/budget";
-import { CONSTATS } from "@/lib/besoin";
+import { besoinDe, CONSTATS } from "@/lib/besoin";
+import { approcher } from "@/lib/approche";
+import { metierDe } from "@/lib/metiers";
+import { Copier } from "@/composants/copier";
 import { CATEGORIES, nomConvention, numeroTva, rentable, villeLisible, type Exercice } from "@/lib/identite";
 import { completer, depuisBase, historique, siteDeLigne, type LigneSite } from "@/lib/moteur";
 import type { TypeSignal } from "@/lib/sources/types";
@@ -17,8 +20,8 @@ import { suivre } from "../../actions";
 export const metadata = { title: "Entreprise" };
 export const maxDuration = 60;
 
-type F = Parameters<typeof depuisBase>[0] & LigneSite & { recherche: number | null; raisons: string; signal: TypeSignal; signal_date: string | null; source: string; statut: Statut; note: string; maj: string; contact_source: string | null };
-const lire = (id: number, siren: string) => un<F>("select f.recherche,f.raisons,f.signal,f.signal_date,f.source,f.statut,f.note,e.* from fiches f join entreprises e using(siren) where f.utilisateur=$1 and f.siren=$2", [id, siren]);
+type F = Parameters<typeof depuisBase>[0] & LigneSite & { recherche: number | null; offre: string; raisons: string; signal: TypeSignal; signal_date: string | null; source: string; statut: Statut; note: string; maj: string; contact_source: string | null; capital: string | number | null };
+const lire = (id: number, siren: string) => un<F>("select f.recherche,f.offre,f.raisons,f.signal,f.signal_date,f.source,f.statut,f.note,e.* from fiches f join entreprises e using(siren) where f.utilisateur=$1 and f.siren=$2", [id, siren]);
 const hote = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 const espacer = (n: string, re: RegExp) => n.replace(re, "$1 ").trim();
 
@@ -46,12 +49,12 @@ export default async function Page({ params }: { params: Promise<{ siren: string
   // Seulement ce que l'entreprise affiche elle-même. LinkedIn et le registre s'ouvrent chez eux : on n'y recopie rien, et aucun nom de personne n'est gardé ici
   const reseaux = [...(site?.plus?.reseaux ?? []), ...(publie?.reseaux ? JSON.parse(publie.reseaux) as { nom: string; url: string }[] : [])].filter((r, i, l) => l.findIndex((x) => x.nom === r.nom) === i);
   const auNom = publie?.tel === f.tel && publie?.nom ? publie.nom : e.enseigne ?? e.nom;
+  const approche = approcher({ nom: auNom, signal: f.signal, date: f.signal_date, site, besoin: besoinDe(f.offre), metier: metierDe(f.offre), offre: f.offre, prenom: u.prenom, societe: u.societe, source: f.contact_source });
   const metier = activite(codeConnu(e.naf, e.naf25))?.nom;
   const resultat = d?.comptes.find((c) => c.resultat !== null && c.resultat !== 0);
   const nomLieu = e.enseigne ?? e.nom, lieu = [nomLieu, e.adresse ?? e.ville].filter(Boolean).join(", ");
   const carte = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lieu)}`, google = `https://www.google.com/search?q=${encodeURIComponent(`${nomLieu} ${e.ville ?? ""}`)}`;
   const nomSource = f.source.includes("bodacc") ? "BODACC" : f.source.includes("francetravail") ? "France Travail" : "Annuaire des entreprises";
-  const raisons = (JSON.parse(f.raisons) as Raison[]).map((r) => r.texte === "Activité que vous visez" && metier ? `${metier}, une activité que vous visez` : r.texte).filter((t) => t !== phraseSignal(f.signal) && t !== "Site internet non vérifié");
   const adresseSite = site?.url && site.etat !== "aucun" ? site.url : null;
   return <div className="large">
     <p className="retour"><Link href={f.recherche ? `/recherche/${f.recherche}` : "/fiches"}>Retour à la liste</Link></p>
@@ -73,7 +76,12 @@ export default async function Page({ params }: { params: Promise<{ siren: string
     </section>
     <article>
 
-      <section className="bloc"><h2>Pourquoi elle</h2><ul className="points">{raisons.map((r) => <li key={r}>{r}</li>)}</ul></section>
+      <section className="bloc"><h2>Pourquoi elle peut avoir besoin de vous maintenant</h2><ul className="points">{approche.pourquoi.map((r) => <li key={r}>{r}</li>)}</ul></section>
+
+      <section className="bloc approche"><h2>Pour commencer</h2>
+        <div><div className="ligne"><p><b>Au téléphone</b></p><Copier texte={approche.appel} /></div><blockquote>{approche.appel}</blockquote></div>
+        <div><div className="ligne"><p><b>Par e-mail</b></p>{f.email ? <a className="bouton simple" href={`mailto:${f.email}?subject=${encodeURIComponent(approche.sujet)}&body=${encodeURIComponent(approche.message)}`}>Ouvrir dans ma boîte</a> : <Copier texte={approche.message} />}</div><blockquote>{approche.message}</blockquote></div>
+        <p className="note">Un point de départ, à mettre avec vos mots.</p></section>
 
       <section className="bloc"><h2>Ses chiffres</h2>
         {(d?.comptes.length ?? 0) > 1 && <Comptes comptes={d!.comptes} />}
@@ -97,6 +105,7 @@ export default async function Page({ params }: { params: Promise<{ siren: string
       <section className="bloc"><h2>Son identité</h2><dl className="faits">
         <div><dt>Création</dt><dd>{e.creation ? dateFr(e.creation) : "Non connue"}</dd></div>
         {d?.installation && d.installation !== e.creation && <div><dt>À cette adresse depuis</dt><dd>{dateFr(d.installation)}</dd></div>}
+        {f.capital && <div><dt>Capital de départ</dt><dd>{euros(Number(f.capital))}</dd></div>}
         {d?.forme && <div><dt>Forme</dt><dd>{d.forme}</dd></div>}
         {d?.categorie && CATEGORIES[d.categorie] && <div><dt>Catégorie</dt><dd>{CATEGORIES[d.categorie]}</dd></div>}
         <div><dt>SIREN</dt><dd>{espacer(e.siren, /(\d{3})(?=\d)/g)}</dd></div>

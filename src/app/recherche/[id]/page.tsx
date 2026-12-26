@@ -11,6 +11,7 @@ import { TOUTES } from "@/lib/metiers";
 import { REGLAGES } from "@/lib/config";
 import { charger } from "@/lib/reglages";
 import { depuisBase, siteDeLigne, type LigneSite, type Recherche } from "@/lib/moteur";
+import { infosConnues, PROFILS } from "@/lib/profil";
 import { besoinDe, phraseSite } from "@/lib/besoin";
 import { budgetDe, euros } from "@/lib/budget";
 import { formeCourte, rentable, villeLisible } from "@/lib/identite";
@@ -37,7 +38,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const codes = JSON.parse(r.codes) as string[];
   const lieux = nomZone(JSON.parse(r.departements) as string[]);
 
-  const rappel = <>{r.offre}<span>{lieux}{r.prix ? `, vente à ${euros(r.prix)}` : ""}. <Link href={`/recherche?offre=${encodeURIComponent(r.offre)}`}>Changer</Link></span></>;
+  const rappel = <>{r.offre}<span>{lieux}{r.profil !== "toutes" && `, ${PROFILS[r.profil].nom.toLowerCase()}`}{r.prix ? `, vente à ${euros(r.prix)}` : ""}. <Link href={`/recherche?offre=${encodeURIComponent(r.offre)}`}>Changer</Link></span></>;
   if (r.etat === "brouillon" || r.etat === "echec") {
     return <div className="large"><Etapes ici={2} /><h1>Qui voulez-vous viser ?</h1>
       <p className="rappel">{rappel}</p>
@@ -64,7 +65,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       evenement: phraseSignal(l.signal), vif: VIFS.includes(l.signal), quand: j === null ? "" : anciennete(j).replace(/ /g, "\u00a0"), jours: j, manque: site && phraseSite(site, besoin),
       ventes: b ? `${b.publie ? "" : "Environ "}${euros(b.ca)}${b.publie ? ` en ${b.annee}` : ""}` : "Pas encore connues", ca: b?.ca ?? null, effectif: nomEffectif(e.effectif).replace("Effectif non connu", "Non connu"), creation, age: creation ? an - creation : null, forme: formeCourte(d?.forme ?? null),
       site: !site || site.etat === "inconnu" ? "Vérifié au déblocage" : site.etat === "trouve" ? site.plus?.outils[0] ? `Oui, fait avec ${site.plus.outils[0]}` : "Oui" : site.etat === "aucun" ? "Aucun trouvé" : "À vérifier", siteEtat: site?.etat ?? "inconnu",
-      tel: Boolean(l.tel), email: Boolean(l.email), etablissements: d?.etablissements ?? null, labels: d?.labels ?? [], rentable: rentable(d),
+      tel: Boolean(l.tel), email: Boolean(l.email), etablissements: d?.etablissements ?? null, labels: d?.labels ?? [], rentable: rentable(d), infos: infosConnues({ tel: l.tel, email: l.email, site: site?.etat, ca: e.ca, effectif: e.effectif }),
     };
   });
   const publics = await sql<{ id: string; objet: string; acheteur: string; limite: string; lien: string }>("select id,objet,acheteur,limite,lien from marches where recherche=$1 and limite >= $2 order by limite limit 8", [r.id, new Date().toISOString().slice(0, 10)]);

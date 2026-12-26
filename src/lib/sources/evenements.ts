@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { lireJson } from "./http";
-import { SOURCE, sirenDuRegistre, URL_API, lienAnnonce } from "./bodacc";
+import { capitalDe, SOURCE, sirenDuRegistre, URL_API, lienAnnonce } from "./bodacc";
 import type { Signal, TypeSignal } from "./types";
 import { simplifier } from "../mots";
+import { euros } from "../budget";
 import { filtreZone, zoneValide, type Zone } from "../zone";
 
 const Ligne = z.object({ id: z.string(), dateparution: z.string(), familleavis: z.string(), registre: z.union([z.array(z.string()), z.string()]).nullish(), url_complete: z.string().nullish(), modificationsgenerales: z.unknown().optional(), depot: z.unknown().optional() });
@@ -54,7 +55,8 @@ export function direAnnonce(brut: unknown): { date: string; texte: string; lien:
   const nature = natureModification(l.data.modificationsgenerales);
   const texte = f === "creation" || f === "immatriculation" ? "Immatriculation" : f === "vente" ? "Vente ou reprise de l'activité" : f === "dpc" ? `Dépôt des comptes${annee ? ` ${annee}` : ""}` : f === "radiation" ? "Radiation" : f === "collective" ? "Procédure collective"
     : f === "modification" ? (nature ? NATURES[nature] : "Mise à jour au registre") : null;
-  return texte ? { date: l.data.dateparution.slice(0, 10), texte, lien: lienAnnonce(l.data) } : null;
+  const capital = f === "creation" || f === "immatriculation" || nature === "capital" ? capitalDe((brut as { listepersonnes?: unknown }).listepersonnes) : null;
+  return texte ? { date: l.data.dateparution.slice(0, 10), texte: capital ? `${texte}, ${nature === "capital" ? "capital de" : "capital de départ"} ${euros(capital)}` : texte, lien: lienAnnonce(l.data) } : null;
 }
 export async function historique(siren: string) {
   if (!/^\d{9}$/.test(siren)) throw new Error("SIREN invalide");

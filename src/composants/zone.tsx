@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
+import { PROFILS } from "@/lib/profil";
 
+export const ChoixProfil = ({ initial = "toutes" }: { initial?: string }) => <label>Quelles entreprises préférez-vous contacter ?<select name="profil" defaultValue={initial}>{Object.entries(PROFILS).map(([k, p]) => <option key={k} value={k}>{p.nom}. {p.detail}</option>)}</select></label>;
 type D = { code: string; nom: string };
 /** Où chercher. Rien de choisi veut dire toute la France. */
 export function ChoixZone({ departements, initial = [], titre = "Où cherchez-vous ?" }: { departements: D[]; initial?: string[]; titre?: string }) {

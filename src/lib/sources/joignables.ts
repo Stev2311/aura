@@ -1,5 +1,5 @@
 import "server-only";
-import { autorise, maintenant, sql, un } from "../db";
+import { maintenant, sql, un } from "../db";
 import contours from "@/composants/vitrine/departements.json";
 import { emailGeneral, ligneFixe } from "./contact";
 import type { Zone } from "../zone";
@@ -62,19 +62,19 @@ async function garder(l: J[]) {
 
 /** La France en carreaux, pour ne jamais demander trop d'un coup à un service bénévole. */
 const CARREAUX = [41.2, 43.6, 44.6, 45.6, 46.8, 48, 48.75, 49.4].flatMap((s, i, l) => [-5.3, 0, 2.2, 2.6, 5].map((o, j, m) => [s, o, l[i + 1] ?? 51.2, m[j + 1] ?? 9.7] as const));
-const SERVEURS = ["https://overpass.openstreetmap.fr/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+const SERVEURS = ["https://overpass.openstreetmap.fr/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
 async function lireCarreau(k: number): Promise<number> {
-  const b = CARREAUX[k]!.join(","), q = `[out:json][timeout:80];(nwr["ref:FR:SIRET"]["phone"](${b});nwr["ref:FR:SIRET"]["contact:phone"](${b}););out tags center;`;
-  let raison = "";
+  const b = CARREAUX[k]!.join(","), q = `[out:json][timeout:55];(nwr["ref:FR:SIRET"]["phone"](${b});nwr["ref:FR:SIRET"]["contact:phone"](${b}););out tags center;`;
+  const raisons: string[] = [];
   for (const s of SERVEURS) {
     try {
-      const r = await fetch(s, { method: "POST", body: new URLSearchParams({ data: q }), headers: AGENT, signal: AbortSignal.timeout(85_000) });
-      if (!r.ok) { raison = `${new URL(s).hostname} ${r.status}`; continue; }
-      const d = await r.json() as { elements?: Element[]; remark?: string }; if (d.remark) { raison = d.remark; continue; }
+      const r = await fetch(s, { method: "POST", body: new URLSearchParams({ data: q }), headers: AGENT, signal: AbortSignal.timeout(60_000) });
+      if (!r.ok) { raisons.push(`${new URL(s).hostname} ${r.status}`); continue; }
+      const d = await r.json() as { elements?: Element[]; remark?: string }; if (d.remark) { raisons.push(d.remark.slice(0, 80)); continue; }
       return await garder((d.elements ?? []).flatMap((e) => lireCommerce(e) ?? []));
-    } catch (e) { raison = `${new URL(s).hostname} ${e instanceof Error ? e.name : ""}`; }
+    } catch (e) { raisons.push(`${new URL(s).hostname} ${e instanceof Error ? e.name : ""}`); }
   }
-  throw new Error(raison);
+  throw new Error(raisons.join(", "));
 }
 const URL_RGE = "https://data.ademe.fr/data-fair/api/v1/datasets/liste-des-entreprises-rge-2/lines?size=10000&select=siret,telephone,email,site_internet,nom_entreprise,code_postal,domaine";
 async function lireRge(suite: string | null): Promise<{ n: number; suite: string | null }> {
@@ -84,24 +84,28 @@ async function lireRge(suite: string | null): Promise<{ n: number; suite: string
   return { n: await garder(d.results.flatMap((x) => lireArtisan(x) ?? [])), suite: d.results.length ? d.next ?? null : null };
 }
 
-export type Avancee = { carreau: number; rge: "a_faire" | "fini"; suite: string | null; ratees: string[]; debut: string; fini: string | null };
-const NEUVE = (): Avancee => ({ carreau: 0, rge: "a_faire", suite: null, ratees: [], debut: maintenant(), fini: null });
-export async function etatAnnuaire(): Promise<Avancee | null> { const l = await un<{ valeur: string }>("select valeur from travaux where cle='annuaire'"); return l ? JSON.parse(l.valeur) as Avancee : null; }
-/** Reprend la lecture là où elle s'est arrêtée, pendant quatre minutes au plus. Repart de zéro après un mois. */
+export type Avancee = { reste: number[]; rge: "a_faire" | "fini"; suite: string | null; ratees: Record<string, string>; essais: Record<string, number>; debut: string; fini: string | null };
+const NEUVE = (): Avancee => ({ reste: CARREAUX.map((_, i) => i), rge: "a_faire", suite: null, ratees: {}, essais: {}, debut: maintenant(), fini: null });
+export async function etatAnnuaire(): Promise<Avancee | null> { const l = await un<{ valeur: string }>("select valeur from travaux where cle='annuaire'"); if (!l) return null; const a = JSON.parse(l.valeur) as Avancee; return Array.isArray(a.reste) ? a : { ...NEUVE(), rge: a.rge, suite: a.suite, debut: a.debut }; }
+/** Reprend la lecture là où elle s'est arrêtée, pendant quatre minutes au plus. Un morceau raté repasse à la fin, cinq fois au plus. Repart de zéro après un mois. */
 export async function avancerAnnuaire(): Promise<void> {
   let a = await etatAnnuaire(); const fin = Date.now() + 200_000;
   if (!a || (a.fini && Date.now() - Date.parse(a.fini) > 30 * 864e5)) a = NEUVE();
-  if (a.fini || !(await autorise(`annuaire:${Math.floor(Date.now() / 290_000)}`, 1, 290_000))) return; // une seule lecture à la fois
+  if (a.fini) return;
+  const verrou = await un("insert into travaux(cle,valeur,maj) values('annuaire-verrou','',$1) on conflict(cle) do update set maj=excluded.maj where travaux.maj < $2 returning cle", [maintenant(), new Date(Date.now() - 290_000).toISOString()]);
+  if (!verrou) return; // une seule lecture à la fois
   const noter = () => sql("insert into travaux(cle,valeur,maj) values('annuaire',$1,$2) on conflict(cle) do update set valeur=excluded.valeur, maj=excluded.maj", [JSON.stringify(a), maintenant()]);
   while (Date.now() < fin && a.rge !== "fini") {
-    try { const r = await lireRge(a.suite); a.suite = r.suite; if (!r.suite) a.rge = "fini"; } catch (e) { a.ratees.push(`rge ${e instanceof Error ? e.message : ""}`); a.rge = "fini"; }
+    try { const r = await lireRge(a.suite); a.suite = r.suite; if (!r.suite) a.rge = "fini"; } catch (e) { a.ratees.rge = e instanceof Error ? e.message : ""; a.rge = "fini"; }
     await noter();
   }
-  while (Date.now() < fin && a.carreau < CARREAUX.length) {
-    try { await lireCarreau(a.carreau); } catch (e) { a.ratees.push(`carreau ${a.carreau} ${e instanceof Error ? e.message : ""}`); }
-    a.carreau++; await noter(); await new Promise((r) => setTimeout(r, 1500));
+  while (Date.now() < fin && a.reste.length) {
+    const k = a.reste.shift()!;
+    try { await lireCarreau(k); delete a.ratees[k]; } catch (e) { a.ratees[k] = e instanceof Error ? e.message : ""; a.essais[k] = (a.essais[k] ?? 0) + 1; if (a.essais[k]! < 5) a.reste.push(k); await new Promise((r) => setTimeout(r, 6000)); }
+    await noter(); await new Promise((r) => setTimeout(r, 1500));
   }
-  if (a.rge === "fini" && a.carreau >= CARREAUX.length) { a.fini = maintenant(); await noter(); await sql("delete from joignables where maj < $1", [new Date(Date.parse(a.debut) - 30 * 864e5).toISOString()]); }
+  if (a.rge === "fini" && !a.reste.length) { a.fini = maintenant(); await noter(); await sql("delete from joignables where maj < $1", [new Date(Date.parse(a.debut) - 30 * 864e5).toISOString()]); }
+  await sql("update travaux set maj='2000' where cle='annuaire-verrou'");
 }
 
 /** Des entreprises joignables, prises au hasard parmi les activités visées. Quand on vend des sites, celles sans site passent devant. */

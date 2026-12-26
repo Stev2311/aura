@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { passerAccueil, terminerAccueil } from "@/app/actions";
 import { Bouton, Formulaire } from "./formulaire";
-import { ChoixZone } from "./zone";
+import { ChoixProfil, ChoixZone } from "./zone";
 
 const EXEMPLES = ["Je crée des sites internet", "Je nettoie des bureaux", "Je suis comptable", "Je vends des assurances", "Je pose des enseignes"];
 /** Trois questions, une par écran, puis la première recherche. */
@@ -20,8 +20,8 @@ export function Accueil({ offre, credits, departements }: { offre: string; credi
       <section {...ici(1)}><h1>Que vendez-vous{prenom.trim() ? `, ${prenom.trim()}` : ""} ?</h1><p>Une phrase suffit. Flair s'en sert pour choisir qui vous montrer.</p>
         <label>Votre offre<textarea name="offre" rows={2} maxLength={300} value={vend} placeholder="Je crée des sites internet pour les restaurants" onChange={(e) => setVend(e.target.value)} /></label>
         <div className="exemples"><span>Par exemple</span>{EXEMPLES.map((e) => <button key={e} type="button" onClick={() => setVend(e)}>{e}</button>)}</div></section>
-      <section {...ici(2)}><h1>Où sont vos clients ?</h1><p>Vous pourrez changer de zone à chaque recherche.</p>
-        <ChoixZone departements={departements} titre="Votre zone" />
+      <section {...ici(2)}><h1>Quels clients cherchez-vous ?</h1><p>Vous pourrez changer à chaque recherche.</p>
+        <ChoixZone departements={departements} titre="Votre zone" /><ChoixProfil />
         <p className="info"><b>Vous avez {credits} crédits offerts.</b> Chercher est gratuit. 1 crédit débloque le nom et le contact d'une entreprise qui vous plaît.</p></section>
       {manque && <p className="erreur" role="alert">{manque}</p>}
       <div className="boutons">{n > 0 && <button type="button" className="bouton simple" onClick={() => { setManque(""); setN(n - 1); }}>Retour</button>}

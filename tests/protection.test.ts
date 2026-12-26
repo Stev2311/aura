@@ -80,9 +80,9 @@ describe("adresse du propriétaire", () => {
 });
 
 describe("offre de lancement", () => {
-  it("15 crédits aux 30 premiers, 10 ensuite, et le propriétaire ne prend la place de personne", async () => {
+  it("15 crédits aux 50 premiers, 10 ensuite, et le propriétaire ne prend la place de personne", async () => {
     const { creditsDeBienvenue, placesRestantes } = await import("@/lib/lancement"), { tx } = await import("@/lib/db");
-    await sql("truncate utilisateurs restart identity cascade"); await sql("insert into utilisateurs(email,passe,cree,credits,lancement) select 'p'||g||'@x.fr','x','2026',15,true from generate_series(1,29) g");
+    await sql("truncate utilisateurs restart identity cascade"); await sql("insert into utilisateurs(email,passe,cree,credits,lancement) select 'p'||g||'@x.fr','x','2026',15,true from generate_series(1,49) g");
     expect(await placesRestantes()).toBe(1); expect(await tx((t) => creditsDeBienvenue(t, "n@x.fr"))).toEqual({ credits: 15, lancement: true });
     await sql("insert into utilisateurs(email,passe,cree,credits,lancement) values('n@x.fr','x','2026',15,true)"); expect(await placesRestantes()).toBe(0); expect(await tx((t) => creditsDeBienvenue(t, "z@x.fr"))).toEqual({ credits: 10, lancement: false });
     process.env.ADMIN_EMAIL = "chef@essai.fr"; expect(await tx((t) => creditsDeBienvenue(t, "chef@essai.fr"))).toEqual({ credits: 15, lancement: false }); delete process.env.ADMIN_EMAIL;

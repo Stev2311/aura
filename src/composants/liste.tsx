@@ -10,7 +10,7 @@ export type LigneListe = {
   rang: number; ouverte: { siren: string; nom: string } | null; activite: string; ville: string; codePostal: string; departement: string;
   evenement: string; vif: boolean; quand: string; jours: number | null; manque: string | null;
   ventes: string; ca: number | null; effectif: string; creation: number | null; age: number | null; forme: string | null;
-  site: string; siteEtat: string; tel: boolean; email: boolean; etablissements: number | null; labels: string[]; rentable: boolean | null;
+  site: string; siteEtat: string; tel: boolean; email: boolean; etablissements: number | null; labels: string[]; rentable: boolean | null; infos: string[];
 };
 type Cle = "evenement" | "activite" | "ville" | "ventes" | "effectif" | "age" | "site" | "departement";
 const VENTES = ["Moins de 250 000 €", "250 000 € à 1 million", "Plus de 1 million", "Pas encore connues"];
@@ -22,10 +22,10 @@ const lire: Record<Cle, (l: LigneListe) => string> = {
   age: (l) => AGES[l.age === null ? 4 : l.age < 2 ? 0 : l.age < 5 ? 1 : l.age < 15 ? 2 : 3]!,
 };
 const FILTRES: [Cle, string][] = [["evenement", "Ce qui s'est passé"], ["activite", "Activité"], ["departement", "Département"], ["ville", "Ville"], ["ventes", "Ventes"], ["effectif", "Salariés"], ["age", "Ancienneté"], ["site", "Site"]];
-const TRIS = { adaptees: "Les plus adaptées", recentes: "Les plus récentes", ventes: "Les plus grosses ventes", anciennes: "Les plus anciennes", ville: "Par ville" };
+const TRIS = { adaptees: "Les plus adaptées", completes: "Les plus d'informations", recentes: "Les plus récentes", ventes: "Les plus grosses ventes", anciennes: "Les plus anciennes", ville: "Par ville" };
 type Tri = keyof typeof TRIS;
 const COMPARER: Record<Tri, (a: LigneListe, b: LigneListe) => number> = {
-  adaptees: (a, b) => a.rang - b.rang, recentes: (a, b) => (a.jours ?? 1e9) - (b.jours ?? 1e9) || a.rang - b.rang, ventes: (a, b) => (b.ca ?? -1) - (a.ca ?? -1) || a.rang - b.rang,
+  adaptees: (a, b) => a.rang - b.rang, completes: (a, b) => b.infos.length - a.infos.length || a.rang - b.rang, recentes: (a, b) => (a.jours ?? 1e9) - (b.jours ?? 1e9) || a.rang - b.rang, ventes: (a, b) => (b.ca ?? -1) - (a.ca ?? -1) || a.rang - b.rang,
   anciennes: (a, b) => (b.age ?? -1) - (a.age ?? -1) || a.rang - b.rang, ville: (a, b) => a.ville.localeCompare(b.ville, "fr") || a.rang - b.rang,
 };
 const PAR_PAGE = 30;
@@ -69,7 +69,7 @@ export function Liste({ lignes, recherche, reste, depart }: { lignes: LigneListe
       <div className="r-fait"><small>Joignable par</small><span>{l.tel && l.email ? "Téléphone, e-mail" : l.tel ? "Téléphone" : l.email ? "E-mail" : "Adresse"}</span></div>
       <div className="r-agir">{ouvrir(l)}<button type="button" className="deplier" aria-expanded={plein} aria-label={plein ? "Moins de détails" : "Plus de détails"} onClick={() => setDeplie(plein ? null : l.rang)}><span>{plein ? "Moins" : "Détails"}</span></button></div>
       {plein && <motion.dl className="faits" initial={calme ? false : { opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
-        <div><dt>Créée en</dt><dd>{l.creation ?? "Non connue"}</dd></div>{l.forme && <div><dt>Forme</dt><dd>{l.forme}</dd></div>}
+        <div><dt>Informations connues</dt><dd>{l.infos.length} sur 5<small>{l.infos.join(", ")}</small></dd></div><div><dt>Créée en</dt><dd>{l.creation ?? "Non connue"}</dd></div>{l.forme && <div><dt>Forme</dt><dd>{l.forme}</dd></div>}
         <div><dt>Site internet</dt><dd>{l.site}</dd></div>{l.rentable !== null && <div><dt>Dernier résultat publié</dt><dd>{l.rentable ? "Gagne de l'argent" : "En perte"}</dd></div>}
         {l.codePostal && <div><dt>Code postal</dt><dd>{l.codePostal}</dd></div>}{(l.etablissements ?? 0) > 1 && <div><dt>Adresses ouvertes</dt><dd>{l.etablissements}</dd></div>}{l.labels.length > 0 && <div><dt>Labels</dt><dd>{l.labels.join(", ")}</dd></div>}</motion.dl>}
     </motion.li>; })}</ul>

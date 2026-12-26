@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { abonner, choisirPasse, confirmerAdresse, connecter, demanderNouveauPasse, demanderRetrait, devenirAdmin, gererAbonnement, inscrire, proposer, relierClaude, relierEmploi, relierEmail, relierGoogleReglage, relierStripe, renvoyerVerification, supprimerCompte } from "@/app/actions";
 import { Bouton, Formulaire } from "./formulaire";
-import { ChoixZone } from "./zone";
+import { ChoixProfil, ChoixZone } from "./zone";
 
 function Compte({ v, nouveau }: { v: Record<string, string>; nouveau: boolean }) {
   return <>
@@ -38,7 +38,7 @@ export const Retrait = () => (
   </Formulaire>);
 
 const EXEMPLES = ["Je crée des sites internet", "Je nettoie des bureaux", "Je suis comptable", "Je vends des assurances", "Je pose des enseignes"];
-export function NouvelleRecherche({ offre, zone, departements, tailles }: { offre: string; zone: string[]; departements: { code: string; nom: string }[]; tailles: { code: string; nom: string }[] }) {
+export function NouvelleRecherche({ offre, zone, profil, departements, tailles }: { offre: string; zone: string[]; profil: string; departements: { code: string; nom: string }[]; tailles: { code: string; nom: string }[] }) {
   const champ = useRef<HTMLTextAreaElement>(null);
   return (
     <Formulaire action={proposer} className="pile demande" initial={{ offre, taille: "toutes" }}>{(v) => <>
@@ -46,6 +46,7 @@ export function NouvelleRecherche({ offre, zone, departements, tailles }: { offr
         <textarea ref={champ} name="offre" rows={2} maxLength={300} required defaultValue={v.offre} placeholder="Je crée des sites internet pour les restaurants" /></label>
         <div className="exemples"><span>Par exemple</span>{EXEMPLES.map((e) => <button key={e} type="button" onClick={() => { if (champ.current) { champ.current.value = e; champ.current.focus(); } }}>{e}</button>)}</div></div>
       <div className="question"><ChoixZone departements={departements} initial={zone} /></div>
+      <div className="question"><ChoixProfil initial={profil} /></div>
       <details className="question precisions"><summary>Préciser, si vous voulez</summary>
         <label>Votre prix<small>Pour une vente, sur un an. Flair montre d'abord celles qui peuvent le payer</small><input name="prix" inputMode="numeric" maxLength={9} defaultValue={v.prix} placeholder="1500" /></label>
         <label>Des clients en tête ?<small>Sinon Flair propose</small><input name="clients" maxLength={200} defaultValue={v.clients} placeholder="Restaurants, traiteurs" /></label>

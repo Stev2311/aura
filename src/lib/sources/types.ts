@@ -22,7 +22,7 @@ export type Entreprise = {
 
 export type TypeSignal = "creation" | "reprise" | "demenagement" | "capital" | "direction" | "recrutement" | "jeune" | "aucun";
 
-export type Signal = { siren: string; type: TypeSignal; date: string | null; source: string };
+export type Signal = { siren: string; type: TypeSignal; date: string | null; source: string; capital?: number | null };
 
 export class SourceIndisponible extends Error {
   constructor(readonly source: string, detail: string) {

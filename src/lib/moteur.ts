@@ -9,6 +9,7 @@ import { besoinDe, type Constat, type EtatSite, type PlusSite, type Site } from 
 import { lireDetails } from "./identite";
 import { chercherSite, type Cible } from "./sources/site";
 import { vaste } from "./zone";
+import { convient, type Profil } from "./profil";
 import { SourceIndisponible, type Entreprise, type Signal, type TypeSignal } from "./sources/types";
 import * as annuaire from "./sources/recherche";
 import * as bodacc from "./sources/bodacc";
@@ -20,7 +21,7 @@ import { completerContacts, contactsDe, graines, type Contact } from "./sources/
 
 export type Sources = { annonces: typeof bodacc.annonces; parSiren: typeof annuaire.parSiren; parActivite: typeof annuaire.parActivite; site: (c: Cible) => Promise<Site>;
   evenements: typeof evts.evenements; changements: typeof evts.changements; historique: typeof evts.historique; marches: typeof lireMarches; recruteurs: typeof recruteurs; preparerLieux: (dep: string) => Promise<number> };
-export type Recherche = { id: number; utilisateur: number; offre: string; departements: string; codes: string; taille: Taille; prix: number | null; cree: string; etat: string; erreur: string | null };
+export type Recherche = { id: number; utilisateur: number; offre: string; departements: string; codes: string; taille: Taille; prix: number | null; profil: Profil; cree: string; etat: string; erreur: string | null };
 
 const lienAnnuaire = (siren: string) => `https://annuaire-entreprises.data.gouv.fr/entreprise/${siren}`;
 type L = { siren: string; nom: string; naf: string | null; naf25: string | null; adresse: string | null; code_postal: string | null; ville: string | null; departement: string | null; effectif: string | null; creation: string | null; enseigne: string | null; ca: string | number | null; ca_annee: number | null; lat: number | null; lon: number | null; details?: string | null };
@@ -76,7 +77,7 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
   const enCache = (siren: string) => un<L>("select * from entreprises where siren=$1 and maj > $2 and details is not null", [siren, ilYA(30, ref)]);
   const candidats = new Map<string, { e: Entreprise; s: Signal }>();
   const pannes = new Set<string>();
-  const garder = async (e: Entreprise, s: Signal) => { if (!candidats.has(e.siren) && !refuses.has(e.siren) && (!deps.length || !e.departement || deps.includes(e.departement))) { candidats.set(e.siren, { e, s }); await enregistrer(e); } };
+  const garder = async (e: Entreprise, s: Signal) => { if (!candidats.has(e.siren) && !refuses.has(e.siren) && (!deps.length || !e.departement || deps.includes(e.departement))) { candidats.set(e.siren, { e, s }); await enregistrer(e); if (s.capital) await sql("update entreprises set capital=$1 where siren=$2", [s.capital, e.siren]); } };
   const essayer = async (f: () => Promise<void>) => { try { await f(); } catch (x) { if (x instanceof SourceIndisponible) pannes.add(x.source); else throw x; } };
   // Beaucoup de jeunes sociétés refusent d'être démarchées : on retient ce refus 30 jours pour ne pas redemander à l'annuaire
   const ecartees = new Set((await sql<{ siren: string }>("select siren from ecartees where maj > $1", [ilYA(30, ref)])).map((x) => x.siren));
@@ -91,9 +92,9 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
   try {
     const lieux = Promise.all((vaste(deps) ? [] : deps).map((d) => sources.preparerLieux(d).catch(() => 0)));
     for (const zone of zones) {
-      for (const type of ["creation", "reprise"] as const)
-        await essayer(async () => suivre(await sources.annonces(type, zone, ilYA(REGLAGES.joursBodacc, ref), vaste(deps) ? (type === "creation" ? 100 : 180) : type === "creation" ? Math.round(REGLAGES.annoncesMax / zones.length) : 40, mots)));
-      if (large) await essayer(async () => suivre((await sources.changements(zone, ilYA(60, ref))).filter((s) => utiles.has(s.type)).slice(0, 100)));
+      for (const type of ["creation", "reprise"] as const) if (!(r.profil === "naissantes" && type === "reprise") && !((r.profil === "installees" || r.profil === "changent") && type === "creation"))
+        await essayer(async () => suivre(await sources.annonces(type, zone, ilYA(REGLAGES.joursBodacc, ref), vaste(deps) ? (type === "creation" ? (r.profil === "naissantes" ? 330 : 100) : r.profil === "changent" ? 330 : 180) : type === "creation" ? Math.round(REGLAGES.annoncesMax / zones.length) : 40, mots)));
+      if (large || r.profil === "changent") await essayer(async () => suivre((await sources.changements(zone, ilYA(60, ref))).filter((s) => utiles.has(s.type)).slice(0, 100)));
       if (utiles.has("recrutement")) for (const { e, s } of await sources.recruteurs(codes, zone).catch(() => [])) await garder(e, s);
       await essayer(async () => {
         const tranches = TAILLES[r.taille].codes, nouveaux = versNaf25(codes);
@@ -108,7 +109,7 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
       });
     }
     // Des entreprises dont le téléphone ou l'e-mail est public : une bonne raison d'appeler ne sert à rien sans numéro
-    await essayer(async () => parGroupe(await graines(codes, deps, vaste(deps) ? 170 : 110, offre.besoin === "site"), 8, async (siren) => {
+    await essayer(async () => parGroupe(await graines(codes, deps, r.profil === "naissantes" || r.profil === "changent" ? 70 : vaste(deps) ? 170 : 110, offre.besoin === "site"), 8, async (siren) => {
       if (candidats.has(siren) || refuses.has(siren) || ecartees.has(siren) || Date.now() > debut + 110_000) return;
       const connue = await enCache(siren), e = connue ? depuisBase(connue) : await sources.parSiren(siren);
       if (!e) { ecartees.add(siren); await sql("insert into ecartees(siren,maj) values($1,$2) on conflict(siren) do update set maj=excluded.maj", [siren, maintenant()]); return; }
@@ -131,7 +132,7 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
     const contacts = await contactsDe([...candidats.keys()]), joints = new Set(contacts.keys());
     // À besoin égal, une entreprise joignable passe devant
     const poids = (x: { e: Entreprise; n: { score: number } }) => x.n.score + (joints.has(x.e.siren) ? 18 : 0);
-    const classer = (sites?: Map<string, Site>) => [...candidats.values()].flatMap(({ e, s }) => { const n = noter(e, s, codes, r.taille, ref, offre, sites?.get(e.siren) ?? null); return n ? [{ e, s, n }] : []; })
+    const classer = (sites?: Map<string, Site>) => [...candidats.values()].filter(({ e, s }) => convient(r.profil, e, s.type, ref)).flatMap(({ e, s }) => { const n = noter(e, s, codes, r.taille, ref, offre, sites?.get(e.siren) ?? null); return n ? [{ e, s, n }] : []; })
       .sort((a, b) => poids(b) - poids(a) || a.e.siren.localeCompare(b.e.siren)).slice(0, 200);
     let notes = classer();
     const sites = await verifierSites(notes.slice(0, REGLAGES.sitesVerifies).map((x) => x.e), sources, ref, Math.min(Date.now() + 90_000, debut + DUREE_MAX - 20_000), contacts);
