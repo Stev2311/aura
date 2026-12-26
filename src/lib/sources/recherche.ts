@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { lireJson } from "./http";
 import type { Entreprise } from "./types";
+import { LABELS, nomForme, type Exercice } from "../identite";
 
 const URL_API = "https://recherche-entreprises.api.gouv.fr/search";
 const SOURCE = "L'annuaire officiel des entreprises";
@@ -20,13 +21,18 @@ const Resultat = z.object({
   statut_diffusion: texte,
   // Absent ou illisible : on considère que l'entreprise s'oppose, par prudence
   opposition_diffusion_commerciale: z.boolean().nullish().catch(true),
-  siege: z.object({ adresse: texte, code_postal: texte, libelle_commune: texte, departement: texte, latitude: z.coerce.number().nullish().catch(null), longitude: z.coerce.number().nullish().catch(null), nom_commercial: texte, liste_enseignes: z.array(z.string()).nullish().catch(null) }).nullish(),
-  finances: z.record(z.string(), z.object({ ca: z.number().nullish().catch(null) }).nullish().catch(null)).nullish().catch(null),
+  categorie_entreprise: texte,
+  annee_tranche_effectif_salarie: texte,
+  nombre_etablissements_ouverts: z.number().nullish().catch(null),
+  siege: z.object({ siret: texte, date_debut_activite: texte, adresse: texte, code_postal: texte, libelle_commune: texte, departement: texte, latitude: z.coerce.number().nullish().catch(null), longitude: z.coerce.number().nullish().catch(null), nom_commercial: texte, liste_enseignes: z.array(z.string()).nullish().catch(null) }).nullish(),
+  finances: z.record(z.string(), z.object({ ca: z.number().nullish().catch(null), resultat_net: z.number().nullish().catch(null) }).nullish().catch(null)).nullish().catch(null),
   complements: z.object({
     est_entrepreneur_individuel: z.boolean().nullish(),
     est_association: z.boolean().nullish(),
     est_administration: z.boolean().nullish(),
     est_service_public: z.boolean().nullish(),
+    liste_idcc: z.array(z.string()).nullish().catch(null),
+    ...Object.fromEntries(Object.keys(LABELS).map((k) => [k, z.boolean().nullish().catch(null)])) as Record<keyof typeof LABELS, z.ZodCatch<z.ZodOptional<z.ZodNullable<z.ZodBoolean>>>>,
   }).nullish(),
 });
 const Reponse = z.object({ results: z.array(z.unknown()), total_results: z.number().catch(0), total_pages: z.number().catch(1) });
@@ -49,6 +55,8 @@ export function convertir(brut: unknown): Entreprise | null {
   const cache = (v: string | null | undefined) => (v && !/\[ND\]/.test(v) ? v : null);
   // Un chiffre d'affaires à zéro veut presque toujours dire « non communiqué »
   const compte = Object.entries(r.finances ?? {}).filter(([a, f]) => /^\d{4}$/.test(a) && (f?.ca ?? 0) > 0).sort(([a], [b]) => b.localeCompare(a))[0];
+  const comptes = Object.entries(r.finances ?? {}).filter(([a]) => /^\d{4}$/.test(a)).map(([a, f]): Exercice => ({ annee: Number(a), ca: (f?.ca ?? 0) > 0 ? f!.ca! : null, resultat: f?.resultat_net || null }))
+    .filter((x) => x.ca !== null || x.resultat !== null).sort((x, y) => y.annee - x.annee).slice(0, 5);
   const cp = cache(r.siege?.code_postal);
   return {
     siren: r.siren,
@@ -66,6 +74,10 @@ export function convertir(brut: unknown): Entreprise | null {
     caAnnee: compte ? Number(compte[0]) : null,
     lat: r.siege?.latitude || null,
     lon: r.siege?.longitude || null,
+    details: {
+      siret: /^\d{14}$/.test(r.siege?.siret ?? "") ? r.siege!.siret! : null, forme: nomForme(nature), categorie: r.categorie_entreprise ?? null, etablissements: r.nombre_etablissements_ouverts ?? null, effectifAnnee: r.annee_tranche_effectif_salarie ?? null,
+      installation: r.siege?.date_debut_activite ?? null, comptes, labels: (Object.keys(LABELS) as (keyof typeof LABELS)[]).filter((k) => c?.[k]).map((k) => LABELS[k]), conventions: (c?.liste_idcc ?? []).filter((x) => /^\d{1,4}$/.test(x) && !["9998", "9999"].includes(x)).slice(0, 2),
+    },
   };
 }
 

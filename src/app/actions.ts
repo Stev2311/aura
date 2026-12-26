@@ -12,7 +12,7 @@ import { cibler } from "@/lib/ciblage";
 import { demander, iaActive } from "@/lib/claude";
 import { TOUTES } from "@/lib/metiers";
 import { jeton } from "@/lib/sources/emploi";
-import { menage, mettreEnFile } from "@/lib/moteur";
+import { completer, menage, mettreEnFile } from "@/lib/moteur";
 import { debloquer, retirer, sirenValide, STATUTS } from "@/lib/fiches";
 import { envoyerOubli, envoyerVerification, verifierSmtp } from "@/lib/email";
 import { creerJeton, jetonValable, utiliserJeton } from "@/lib/jetons";
@@ -101,11 +101,11 @@ function DEMO() { return process.env.DEMO === "1"; }
 
 export async function debloquerFiche(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger();
-  const siren = champ(f, "siren");
-  const r = await debloquer(u.id, Number(champ(f, "recherche")), siren);
-  if (r === "quota") return { erreur: "Vous avez utilisé tous vos clients offerts." };
-  if (r === "introuvable") return { erreur: "Cette fiche n'est plus disponible." };
-  redirect(`/fiches/${siren}`);
+  const r = await debloquer(u.id, Number(champ(f, "recherche")) || 0, Number(champ(f, "rang")) || 0);
+  if (r.etat === "quota") return { erreur: "Vous avez utilisé tous vos clients offerts." };
+  if (r.etat !== "ok") return { erreur: "Cette fiche n'est plus disponible." };
+  await completer(r.siren);
+  redirect(`/fiches/${r.siren}`);
 }
 
 export async function suivre(_: Etat, f: FormData): Promise<Etat> {

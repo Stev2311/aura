@@ -2,6 +2,7 @@ import { Resolver } from "node:dns/promises";
 import { simplifier } from "../mots";
 import type { Constat, Site } from "../besoin";
 import { contactDePage } from "./contact";
+import { plusDePage } from "./outils";
 
 /**
  * Cherche le site d'une entreprise à partir de son nom, sans aucun service payant.
@@ -97,7 +98,7 @@ export function pagesUtiles(p: Page): string[] {
 }
 
 export async function chercherSite(c: Cible, o: Outils = reel): Promise<Site> {
-  if (c.indice) { try { const p = await o.ouvrir(c.indice); if (p) return { etat: "trouve", url: p.url, constats: constater(p), ...contactDePage(p.html, p.url) }; } catch { /* on cherche autrement */ } }
+  if (c.indice) { try { const p = await o.ouvrir(c.indice); if (p) return { etat: "trouve", url: p.url, constats: constater(p), plus: plusDePage(p.html), ...contactDePage(p.html, p.url) }; } catch { /* on cherche autrement */ } }
   const liste = adresses(c);
   if (!liste.length) return { etat: "inconnu", url: null, constats: [] };
   const etats = await Promise.all(liste.map((h) => o.existe(h)));
@@ -117,7 +118,7 @@ export async function chercherSite(c: Cible, o: Outils = reel): Promise<Site> {
         const k = contactDePage(p.html, page.url); contact = { email: contact.email ?? k.email, tel: contact.tel ?? k.tel };
       } catch { /* page absente */ }
     }
-    if (avis === "oui") return { etat: "trouve", url: page.url, constats: constater(page), ...contact };
+    if (avis === "oui") return { etat: "trouve", url: page.url, constats: constater(page), plus: plusDePage(page.html), ...contact };
     if (!lues && !possible) possible = page.url; // rien pour trancher
   }
   if (possible) return { etat: "possible", url: possible, constats: [] };

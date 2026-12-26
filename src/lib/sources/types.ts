@@ -1,3 +1,5 @@
+import type { Details } from "../identite";
+
 /** Seuls ces champs entrent dans l'application. Aucun nom de personne. Les coordonnées de l'entreprise sont lues à part (contact.ts). */
 export type Entreprise = {
   siren: string;
@@ -15,6 +17,7 @@ export type Entreprise = {
   caAnnee: number | null;
   lat: number | null;
   lon: number | null;
+  details?: Details | null; // forme, comptes, labels
 };
 
 export type TypeSignal = "creation" | "reprise" | "demenagement" | "capital" | "direction" | "recrutement" | "jeune" | "aucun";

@@ -4,7 +4,7 @@ import { SOURCE, sirenDuRegistre, URL_API, lienAnnonce } from "./bodacc";
 import type { Signal, TypeSignal } from "./types";
 import { simplifier } from "../mots";
 
-const Ligne = z.object({ id: z.string(), dateparution: z.string(), familleavis: z.string(), registre: z.union([z.array(z.string()), z.string()]).nullish(), url_complete: z.string().nullish(), modificationsgenerales: z.unknown().optional() });
+const Ligne = z.object({ id: z.string(), dateparution: z.string(), familleavis: z.string(), registre: z.union([z.array(z.string()), z.string()]).nullish(), url_complete: z.string().nullish(), modificationsgenerales: z.unknown().optional(), depot: z.unknown().optional() });
 const Reponse = z.object({ results: z.array(z.unknown()) });
 
 /** On lit seulement la nature du changement. Le texte peut citer des personnes : il est jeté aussitôt. */
@@ -42,4 +42,21 @@ export async function evenements(sirens: string[], depuis: string, depuisDifficu
 export async function changements(departement: string, depuis: string): Promise<Signal[]> {
   if (!/^\d[\dAB]\d?$/.test(departement) || !/^\d{4}-\d\d-\d\d$/.test(depuis)) throw new Error("Filtre invalide");
   return (await appeler(`familleavis="modification" and numerodepartement="${departement}" and dateparution>=date'${depuis}'`)).flatMap((e) => e.signal ?? []);
+}
+
+const NATURES = { demenagement: "Changement d'adresse", capital: "Modification du capital", direction: "Changement de direction" };
+/** Une annonce, dite simplement. On garde la nature et la date, jamais le texte, qui peut citer des personnes. */
+export function direAnnonce(brut: unknown): { date: string; texte: string; lien: string } | null {
+  const l = Ligne.safeParse(brut); if (!l.success) return null;
+  const { familleavis: f, depot } = l.data;
+  const annee = JSON.stringify(depot ?? "").match(/dateCloture\W+(\d{4})/i)?.[1] ?? JSON.stringify(depot ?? "").match(/dateCloture[^}]*?\b(20\d{2})\b/i)?.[1];
+  const nature = natureModification(l.data.modificationsgenerales);
+  const texte = f === "creation" || f === "immatriculation" ? "Immatriculation" : f === "vente" ? "Vente ou reprise de l'activité" : f === "dpc" ? `Dépôt des comptes${annee ? ` ${annee}` : ""}` : f === "radiation" ? "Radiation" : f === "collective" ? "Procédure collective"
+    : f === "modification" ? (nature ? NATURES[nature] : "Mise à jour au registre") : null;
+  return texte ? { date: l.data.dateparution.slice(0, 10), texte, lien: lienAnnonce(l.data) } : null;
+}
+export async function historique(siren: string) {
+  if (!/^\d{9}$/.test(siren)) throw new Error("SIREN invalide");
+  const r = Reponse.parse(await lireJson(SOURCE, `${URL_API}?${new URLSearchParams({ where: `registre="${siren}" or registre="${espaces(siren)}"`, order_by: "dateparution desc", limit: "40" })}`));
+  return r.results.flatMap((b) => direAnnonce(b) ?? []);
 }

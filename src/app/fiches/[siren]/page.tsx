@@ -1,62 +1,112 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { un } from "@/lib/db";
 import { exiger } from "@/lib/session";
 import { activite, codeConnu, nomEffectif } from "@/lib/naf";
 import { anciennete, dateFr, joursDepuis } from "@/lib/dates";
 import { phraseSignal, VIFS, type Raison } from "@/lib/score";
 import { STATUTS, type Statut } from "@/lib/fiches";
-import { budgetDe, phraseBudget } from "@/lib/budget";
-import { besoinDe, CONSTATS } from "@/lib/besoin";
-import { siteDeLigne, type LigneSite } from "@/lib/moteur";
+import { budgetDe, euros } from "@/lib/budget";
+import { CONSTATS } from "@/lib/besoin";
+import { CATEGORIES, nomConvention, numeroTva, rentable, villeLisible, type Exercice } from "@/lib/identite";
+import { completer, depuisBase, historique, siteDeLigne, type LigneSite } from "@/lib/moteur";
 import type { TypeSignal } from "@/lib/sources/types";
-import { carreaux, Fenetre } from "@/composants/fenetre";
 import { Bouton, Formulaire } from "@/composants/formulaire";
 import { suivre } from "../../actions";
 export const metadata = { title: "Fiche" };
+export const maxDuration = 60;
 
-type F = { siren: string; recherche: number | null; raisons: string; score: number; signal: TypeSignal; signal_date: string | null; source: string; statut: Statut; note: string; offre: string; nom: string; enseigne: string | null; ca: string | null; ca_annee: number | null; naf: string | null; naf25: string | null; adresse: string | null; ville: string | null; effectif: string | null; creation: string | null; maj: string; contact_source: string | null } & LigneSite;
+type F = Parameters<typeof depuisBase>[0] & LigneSite & { recherche: number | null; raisons: string; signal: TypeSignal; signal_date: string | null; source: string; statut: Statut; note: string; maj: string; contact_source: string | null };
+const lire = (id: number, siren: string) => un<F>("select f.recherche,f.raisons,f.signal,f.signal_date,f.source,f.statut,f.note,e.* from fiches f join entreprises e using(siren) where f.utilisateur=$1 and f.siren=$2", [id, siren]);
+const hote = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+const espacer = (n: string, re: RegExp) => n.replace(re, "$1 ").trim();
+
+/** Les ventes, année par année. Une barre par exercice, la plus haute sert d'échelle. */
+function Comptes({ comptes }: { comptes: Exercice[] }) {
+  const max = Math.max(...comptes.map((c) => c.ca ?? 0));
+  return <ol className="comptes">{[...comptes].reverse().map((c) => <li key={c.annee}><span className="colonne" aria-hidden="true">{c.ca !== null && <i style={{ height: `${Math.max(4, c.ca / max * 100)}%` }} />}</span>
+    <b>{c.annee}</b><span>{c.ca === null ? "Non publié" : euros(c.ca)}</span>{c.resultat !== null && <small className={c.resultat < 0 ? "perte" : undefined}>{c.resultat < 0 ? "Perte" : "Bénéfice"} de {euros(Math.abs(c.resultat))}</small>}</li>)}</ol>;
+}
+async function Parcours({ siren }: { siren: string }) {
+  const h = await historique(siren);
+  if (!h) return <p className="note">Le bulletin officiel ne répond pas en ce moment. Revenez dans quelques minutes.</p>;
+  if (!h.length) return <p className="note">Aucune annonce officielle trouvée.</p>;
+  return <ol className="parcours">{h.slice(0, 12).map((x, i) => <li key={i}><a href={x.lien} target="_blank" rel="noreferrer">{x.texte}</a><span>{dateFr(x.date)}</span></li>)}</ol>;
+}
+
 export default async function Page({ params }: { params: Promise<{ siren: string }> }) {
   const u = await exiger();
   const { siren } = await params;
-  const f = await un<F>("select f.*,e.nom,e.naf,e.naf25,e.adresse,e.ville,e.effectif,e.creation,e.maj,e.enseigne,e.ca,e.ca_annee,e.site_etat,e.site_url,e.site_constats,e.email,e.tel,e.contact_source from fiches f join entreprises e using(siren) where f.utilisateur=$1 and f.siren=$2", [u.id, siren]);
+  let f = await lire(u.id, siren);
   if (!f) notFound();
-  const j = joursDepuis(f.signal_date);
-  const vif = VIFS.includes(f.signal);
-  const budget = budgetDe({ siren: f.siren, nom: f.nom, naf: f.naf, naf25: f.naf25, adresse: f.adresse, codePostal: null, ville: f.ville, departement: null, effectif: f.effectif, creation: f.creation, enseigne: f.enseigne, ca: f.ca === null ? null : Number(f.ca), caAnnee: f.ca_annee, lat: null, lon: null });
-  const site = siteDeLigne(f), besoin = besoinDe(f.offre);
-  const verifier = `https://www.google.com/search?q=${encodeURIComponent(`${f.enseigne ?? f.nom} ${f.ville ?? ""}`)}`;
+  if (!f.details) { await completer(siren, false); f = await lire(u.id, siren) ?? f; }
+  const e = depuisBase(f), d = e.details, site = siteDeLigne(f), budget = budgetDe(e), gagne = rentable(d ?? null), j = joursDepuis(f.signal_date), vif = VIFS.includes(f.signal);
+  const metier = activite(codeConnu(e.naf, e.naf25))?.nom;
+  const nomLieu = e.enseigne ?? e.nom, lieu = [nomLieu, e.adresse ?? e.ville].filter(Boolean).join(", ");
+  const carte = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lieu)}`, google = `https://www.google.com/search?q=${encodeURIComponent(`${nomLieu} ${e.ville ?? ""}`)}`;
   const nomSource = f.source.includes("bodacc") ? "BODACC" : f.source.includes("francetravail") ? "France Travail" : "Annuaire des entreprises";
+  const raisons = (JSON.parse(f.raisons) as Raison[]).map((r) => r.texte === "Activité que vous visez" && metier ? `${metier}, une activité que vous visez` : r.texte).filter((t) => t !== phraseSignal(f.signal) && t !== "Site internet non vérifié");
+  const adresseSite = site?.url && site.etat !== "aucun" ? site.url : null;
   return <div className="large">
     <p className="retour"><Link href={f.recherche ? `/recherche/${f.recherche}` : "/fiches"}>Retour à la liste</Link></p>
     <div className="fiche"><article>
-      <div className="nom"><h1>{f.nom}</h1><Fenetre n={carreaux(f.score)} taille={44} /></div>
-      <p className="signal grand">{vif ? <mark>{phraseSignal(f.signal)}</mark> : phraseSignal(f.signal)}{j !== null && `${vif ? "" : ","} ${anciennete(j).replace(/ /g, "\u00a0")}`}</p>
-      <dl className="infos">
-        <div><dt>Activité</dt><dd>{activite(codeConnu(f.naf, f.naf25))?.nom ?? "Non connue"}</dd></div>
-        <div><dt>Adresse</dt><dd>{f.adresse ?? f.ville ? <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.adresse ?? f.ville ?? "")}`} target="_blank" rel="noreferrer">{f.adresse ?? f.ville}</a> : "Non connue"}</dd></div>
-        {f.enseigne && f.enseigne.toLowerCase() !== f.nom.toLowerCase() && <div><dt>Enseigne</dt><dd>{f.enseigne}</dd></div>}
-        {f.tel && <div><dt>Téléphone</dt><dd><a href={`tel:${f.tel.replace(/ /g, "")}`}>{f.tel}</a></dd></div>}
-        {f.email && <div><dt>E-mail</dt><dd><a href={`mailto:${f.email}`}>{f.email}</a></dd></div>}
-        <div><dt>Ventes</dt><dd>{phraseBudget(budget)}</dd></div>
-        {(besoin || site?.etat === "trouve") && <div><dt>Site</dt><dd>{site?.url && site.etat !== "aucun" ? <a href={site.url} target="_blank" rel="noreferrer nofollow">{new URL(site.url).hostname.replace(/^www\./, "")}</a> : site?.etat === "aucun" ? "Aucun trouvé à son nom" : "Non vérifié"}{site?.etat === "possible" && ", à vérifier"}{site?.etat !== "trouve" && <>. <a href={verifier} target="_blank" rel="noreferrer">Vérifier sur Google</a></>}</dd></div>}
-        <div><dt>Taille</dt><dd>{nomEffectif(f.effectif)}</dd></div>
-        <div><dt>Création</dt><dd>{f.creation ? dateFr(f.creation) : "Non connue"}</dd></div>
-        <div><dt>SIREN</dt><dd>{f.siren.replace(/(\d{3})(?=\d)/g, "$1 ")}</dd></div>
-      </dl>
+      <header className="identite"><h1>{e.nom}</h1>
+        <p className="grand">{metier ?? "Activité non connue"}, {villeLisible(e.ville)}{e.enseigne && e.enseigne.toLowerCase() !== e.nom.toLowerCase() && <>. Enseigne {e.enseigne}</>}</p>
+        <p className="signal grand">{vif ? <mark>{phraseSignal(f.signal)}</mark> : phraseSignal(f.signal)}{j !== null && `${vif ? "" : ","} ${anciennete(j).replace(/ /g, "\u00a0")}`}</p>
+        {site?.plus?.presentation && <blockquote>{site.plus.presentation}<cite>Lu sur son site</cite></blockquote>}</header>
+
+      <div className="joindre">
+        {f.tel && <a href={`tel:${f.tel.replace(/ /g, "")}`}><small>Appeler</small><b>{f.tel}</b></a>}
+        {f.email && <a href={`mailto:${f.email}`}><small>Écrire</small><b>{f.email}</b></a>}
+        {adresseSite && <a href={adresseSite} target="_blank" rel="noreferrer nofollow"><small>{site!.etat === "possible" ? "Site à vérifier" : "Son site"}</small><b>{hote(adresseSite)}</b></a>}
+        <a href={carte} target="_blank" rel="noreferrer"><small>Google Maps</small><b>{e.adresse ?? villeLisible(e.ville)}</b></a>
+        {!f.tel && !f.email && <a href={google} target="_blank" rel="noreferrer"><small>Aucun contact publié</small><b>Chercher sur Google</b></a>}
+      </div>
       {(f.tel || f.email) && <p className="note">Dites qui vous êtes, où vous avez trouvé l'entreprise, et arrêtez si elle le demande.</p>}
-      {besoin && site?.etat === "trouve" && site.constats.length > 0 && <div className="constats"><h2>Ce qui manque à son site</h2><ul>{site.constats.map((c) => <li key={c}>{CONSTATS[c]}</li>)}</ul></div>}
+
+      <section className="bloc"><h2>Ses chiffres</h2>
+        {(d?.comptes.length ?? 0) > 0 && <Comptes comptes={d!.comptes} />}
+        <dl className="faits">
+          <div><dt>Ventes</dt><dd>{!budget ? "Pas encore connues" : budget.publie ? `${euros(budget.ca)} en ${budget.annee}` : `Environ ${euros(budget.ca)} par an`}{budget && !budget.publie && <small>Estimé d'après l'effectif</small>}</dd></div>
+          {gagne !== null && <div><dt>Résultat</dt><dd>{gagne ? "Gagne de l'argent" : "En perte au dernier exercice"}</dd></div>}
+          <div><dt>Salariés</dt><dd>{nomEffectif(e.effectif)}{d?.effectifAnnee && e.effectif && e.effectif !== "NN" && <small>Relevé en {d.effectifAnnee}</small>}</dd></div>
+          {d?.etablissements != null && <div><dt>Adresses ouvertes</dt><dd>{d.etablissements}</dd></div>}
+        </dl></section>
+
+      <section className="bloc"><h2>Pourquoi elle</h2><ul className="points">{raisons.map((r) => <li key={r}>{r}</li>)}</ul></section>
+
+      <section className="bloc"><h2>Son site</h2>
+        {site?.etat === "trouve" ? <>
+          <dl className="faits"><div><dt>Adresse</dt><dd><a href={site.url!} target="_blank" rel="noreferrer nofollow">{hote(site.url!)}</a></dd></div>
+            {(site.plus?.outils.length ?? 0) > 0 && <div><dt>Outils repérés</dt><dd>{site.plus!.outils.join(", ")}</dd></div>}
+            {(site.plus?.reseaux.length ?? 0) > 0 && <div><dt>Réseaux sociaux</dt><dd className="liens">{site.plus!.reseaux.map((r) => <a key={r.nom} href={r.url} target="_blank" rel="noreferrer nofollow">{r.nom}</a>)}</dd></div>}</dl>
+          {site.constats.length ? <ul className="points">{site.constats.map((c) => <li key={c}>{CONSTATS[c]}</li>)}</ul> : <p>Il est sécurisé, adapté au téléphone et bien décrit pour Google.</p>}</>
+        : <p>{site?.etat === "aucun" ? "Aucun site trouvé à son nom." : site?.etat === "possible" ? <>Un site porte ce nom, sans preuve que ce soit le sien. <a href={site.url!} target="_blank" rel="noreferrer nofollow">{hote(site.url!)}</a>.</> : "Son site n'a pas pu être vérifié."} <a href={google} target="_blank" rel="noreferrer">Vérifier sur Google</a></p>}</section>
+
+      <section className="bloc"><h2>Son parcours</h2><Suspense fallback={<p className="note" role="status">Lecture des annonces officielles</p>}><Parcours siren={siren} /></Suspense></section>
+
+      <section className="bloc"><h2>Son identité</h2><dl className="faits">
+        <div><dt>Création</dt><dd>{e.creation ? dateFr(e.creation) : "Non connue"}</dd></div>
+        {d?.installation && d.installation !== e.creation && <div><dt>À cette adresse depuis</dt><dd>{dateFr(d.installation)}</dd></div>}
+        {d?.forme && <div><dt>Forme</dt><dd>{d.forme}</dd></div>}
+        {d?.categorie && CATEGORIES[d.categorie] && <div><dt>Catégorie</dt><dd>{CATEGORIES[d.categorie]}</dd></div>}
+        <div><dt>SIREN</dt><dd>{espacer(e.siren, /(\d{3})(?=\d)/g)}</dd></div>
+        {d?.siret && <div><dt>SIRET du siège</dt><dd>{d.siret.replace(/(\d{3})(\d{3})(\d{3})(\d{5})/, "$1 $2 $3 $4")}</dd></div>}
+        <div><dt>TVA</dt><dd>{numeroTva(e.siren)}</dd></div>
+        {e.naf && <div><dt>Code d'activité</dt><dd>{e.naf}</dd></div>}
+        {(d?.conventions.length ?? 0) > 0 && <div><dt>Convention collective</dt><dd>{d!.conventions.map(nomConvention).join(", ")}</dd></div>}
+        {(d?.labels.length ?? 0) > 0 && <div><dt>Labels</dt><dd>{d!.labels.join(", ")}</dd></div>}
+      </dl></section>
+
+      <p className="note">Trouvée dans <a href={f.source} rel="noreferrer" target="_blank">{nomSource}</a>. <a href={`https://annuaire-entreprises.data.gouv.fr/entreprise/${e.siren}`} target="_blank" rel="noreferrer">Voir sa page officielle</a>. Informations relevées le {dateFr(f.maj)}.{f.contact_source === "site" ? " Coordonnées lues sur son site." : f.contact_source === "osm" ? <> Coordonnées © les contributeurs d'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>.</> : null}</p>
     </article>
     <div className="agir">
       <section><h2>Suivi</h2>
-        <Formulaire action={suivre} className="pile"><input type="hidden" name="siren" value={f.siren} />
+        <Formulaire action={suivre} className="pile"><input type="hidden" name="siren" value={e.siren} />
           <label>Où en êtes-vous ?<select name="statut" defaultValue={f.statut} key={f.statut}>{Object.entries(STATUTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-          <label>Note<textarea name="note" rows={3} maxLength={2000} defaultValue={f.note} key={f.note} /></label>
+          <label>Mes remarques<textarea name="note" rows={4} maxLength={2000} defaultValue={f.note} key={f.note} /></label>
           <Bouton attente="Enregistrement" genre="simple">Enregistrer le suivi</Bouton></Formulaire>
       </section>
-    </div>
-    <details className="pourquoi" open><summary><h2>Pourquoi cette entreprise</h2><span>{f.score} sur 100</span></summary>
-      <table className="raisons"><tbody>{(JSON.parse(f.raisons) as Raison[]).map((r) => <tr key={r.texte}><th>{r.texte}</th><td>{r.points} points</td></tr>)}</tbody><tfoot><tr><th>Score</th><td>{f.score} sur 100</td></tr></tfoot></table>
-      <p className="note">Source <a href={f.source} rel="noreferrer" target="_blank">{nomSource}</a>. Informations relevées le {dateFr(f.maj)}.{f.contact_source === "site" ? " Coordonnées lues sur son site." : f.contact_source === "osm" ? <> Coordonnées © les contributeurs d'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>.</> : null}</p>
-    </details></div></div>;
+    </div></div></div>;
 }

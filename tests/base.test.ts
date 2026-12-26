@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { generateKeyPair, SignJWT } from "jose";
 import type Stripe from "stripe";
 import { sql, un, tx, autorise, maintenant } from "@/lib/db";
-import { lancer, menage, enregistrer, type Sources } from "@/lib/moteur";
+import { lancer, menage, enregistrer, type Sources, depuisBase, siteDeLigne, type LigneSite } from "@/lib/moteur";
 import { preparerLieux, trouverLieu } from "@/lib/sources/osm";
 import { debloquer, retirer } from "@/lib/fiches";
 import { relierGoogle, verifierJetonGoogle } from "@/lib/google";
@@ -22,7 +22,7 @@ const user = (id = 1) => un<Record<string, unknown>>("select * from utilisateurs
 
 const src = (x: Partial<Sources> = {}): Sources => ({
   annonces: async (t) => (t === "creation" ? [{ siren: "111111111", type: "creation", date: "2026-12-20", source: "https://www.bodacc.fr/a" } as Signal] : []),
-  evenements: async () => [], changements: async () => [], marches: async () => [], recruteurs: async () => [], preparerLieux: async () => 0, site: async () => ({ etat: "aucun", url: null, constats: [] }), parSiren: async (n) => ent(n), parActivite: async () => ["222222222", "333333333", "111111111"].map((n) => ent(n)), ...x,
+  evenements: async () => [], changements: async () => [], marches: async () => [], recruteurs: async () => [], historique: async () => [], preparerLieux: async () => 0, site: async () => ({ etat: "aucun", url: null, constats: [] }), parSiren: async (n) => ent(n), parActivite: async () => ["222222222", "333333333", "111111111"].map((n) => ent(n)), ...x,
 });
 async function recherche() {
   return (await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,cree,etat) values(1,'Sites','[\"16\"]','[\"56.10A\"]','toutes',$1,'en_cours') returning id", [maintenant()]))!.id;
@@ -68,24 +68,32 @@ describe("moteur Postgres", () => {
   });
   it("quota : une seule fois par fiche, pas de dépassement", async () => {
     await u1(6, 4); const r = await recherche(); await lancer(r, src(), REF);
-    expect(await debloquer(1, r, "111111111")).toBe("ok"); expect(await debloquer(1, r, "111111111")).toBe("ok");
-    expect(await debloquer(1, r, "222222222")).toBe("ok"); expect(await debloquer(1, r, "333333333")).toBe("quota");
+    expect(await debloquer(1, r, 1)).toEqual({ etat: "ok", siren: "111111111" }); expect(await debloquer(1, r, 1)).toMatchObject({ etat: "ok" });
+    expect(await debloquer(1, r, 2)).toMatchObject({ etat: "ok" }); expect(await debloquer(1, r, 3)).toEqual({ etat: "quota" }); expect(await debloquer(1, r, 99)).toEqual({ etat: "introuvable" });
     expect((await user())!.utilises).toBe(6);
   });
   it("interdit de débloquer la recherche d'un autre", async () => {
     await u1(); await un("insert into utilisateurs(id,email,passe,cree,credits) values(2,'b@b.fr','x',$1,10) returning id", [maintenant()]);
     const r = await recherche(); await lancer(r, src(), REF);
-    expect(await debloquer(2, r, "111111111")).toBe("introuvable"); expect((await user(2))!.utilises).toBe(0);
+    expect(await debloquer(2, r, 1)).toEqual({ etat: "introuvable" }); expect((await user(2))!.utilises).toBe(0);
   });
   it("retrait : partout et pour toujours", async () => {
-    await u1(); const r = await recherche(); await lancer(r, src(), REF); await debloquer(1, r, "111111111");
+    await u1(); const r = await recherche(); await lancer(r, src(), REF); await debloquer(1, r, 1);
     await retirer("111111111", ""); expect((await sql("select 1 from fiches"))).toHaveLength(0);
     await lancer(r, src(), REF); expect(await un("select 1 from resultats where siren='111111111'")).toBeUndefined();
   });
   it("ménage sans toucher aux fiches débloquées", async () => {
-    await u1(); const r = await recherche(); await lancer(r, src(), REF); await debloquer(1, r, "111111111");
+    await u1(); const r = await recherche(); await lancer(r, src(), REF); await debloquer(1, r, 1);
     await menage(new Date(Date.now() + 200 * 86400000));
     expect(await sql("select siren from entreprises")).toEqual([{ siren: "111111111" }]);
+  });
+  it("garde les détails de l'entreprise et le site jusqu'à la fiche", async () => {
+    await u1(); const r = await recherche(); const details = { siret: "22222222200012", forme: "Société par actions simplifiée (SAS)", categorie: "PME", etablissements: 2, effectifAnnee: "2024", installation: null, comptes: [{ annee: 2025, ca: 300000, resultat: -500 }], labels: ["RGE"], conventions: [] };
+    const plus = { outils: ["Wix"], reseaux: [], presentation: null };
+    await lancer(r, src({ parActivite: async () => [ent("222222222", { details })], site: async () => ({ etat: "trouve", url: "https://x.fr/", constats: [], plus }) }), REF);
+    const l = (await un<Parameters<typeof depuisBase>[0] & LigneSite>("select * from entreprises where siren='222222222'"))!;
+    expect(depuisBase(l).details).toEqual(details); expect(siteDeLigne(l)!.plus).toEqual(plus);
+    expect((await sql<{ rang: number }>("select rang from resultats where recherche=$1 order by rang", [r])).map((x) => x.rang)).toEqual([1, 2]);
   });
   it("limite les essais", async () => { expect([await autorise("k", 2, 60000), await autorise("k", 2, 60000), await autorise("k", 2, 60000)]).toEqual([true, true, false]); });
 });

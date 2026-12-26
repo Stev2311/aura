@@ -10,7 +10,9 @@ function fausse(dep: string, i: number): Entreprise {
   const [nom, naf] = NOMS[i % NOMS.length]!;
   const [ville, cp] = (VILLES[dep] ?? [["Ville-Exemple", `${dep}000`]])[i % (VILLES[dep]?.length ?? 1)]!;
   const age = i < 9 ? 6 + i * 4 : i < 14 ? 120 + i * 20 : 1400 + i * 90;
-  return { siren: siren(dep, i), nom: `${nom} (exemple)`, naf, naf25: null, adresse: `${3 + i * 2} rue de l'Exemple, ${cp} ${ville}`, codePostal: cp, ville, departement: dep, effectif: i % 4 === 0 ? "NN" : i % 3 === 0 ? "02" : "01", creation: ilYA(age), enseigne: null, ca: i >= 14 && i % 2 === 0 ? 240000 + i * 9000 : null, caAnnee: i >= 14 && i % 2 === 0 ? new Date().getFullYear() - 1 : null, lat: null, lon: null };
+  return { siren: siren(dep, i), nom: `${nom} (exemple)`, naf, naf25: null, adresse: `${3 + i * 2} rue de l'Exemple, ${cp} ${ville}`, codePostal: cp, ville, departement: dep, effectif: i % 4 === 0 ? "NN" : i % 3 === 0 ? "02" : "01", creation: ilYA(age), enseigne: null, ca: i >= 14 && i % 2 === 0 ? 240000 + i * 9000 : null, caAnnee: i >= 14 && i % 2 === 0 ? new Date().getFullYear() - 1 : null, lat: null, lon: null,
+    details: { siret: `${siren(dep, i)}00012`, forme: i % 3 ? "Société par actions simplifiée (SAS)" : "Société à responsabilité limitée (SARL)", categorie: "PME", etablissements: 1 + (i % 3), effectifAnnee: String(new Date().getFullYear() - 2), installation: ilYA(Math.min(age, 900)), conventions: i % 2 ? ["1979"] : [], labels: i % 7 === 3 ? ["RGE"] : i % 7 === 5 ? ["Bio"] : [],
+      comptes: i >= 14 && i % 2 === 0 ? [1, 2, 3, 4].map((k) => ({ annee: new Date().getFullYear() - k, ca: 240000 + i * 9000 - k * 21000, resultat: k === 3 ? -8200 : 14500 - k * 1500 })) : [] } };
 }
 const pause = () => new Promise((r) => setTimeout(r, 250));
 export const sourcesDemo: Sources = {
@@ -21,8 +23,9 @@ export const sourcesDemo: Sources = {
   },
   async parSiren(s) { const i = Number(s.slice(3)) - 900000; const dep = s.slice(0, 3).replace(/^0/, ""); return i >= 0 && i < NOMS.length ? fausse(dep, i) : null; },
   async evenements(l) { return l.filter((s) => Number(s.slice(3)) - 900000 === 17).map((s) => ({ siren: s, difficulte: false, signal: { siren: s, type: "demenagement" as const, date: ilYA(12), source: "https://www.bodacc.fr/" } })); },
+  async historique(s) { return [{ date: ilYA(12), texte: "Changement d'adresse", lien: "https://www.bodacc.fr/" }, { date: ilYA(200), texte: "Dépôt des comptes 2025", lien: "https://www.bodacc.fr/" }, { date: ilYA(1500 + Number(s.slice(-2))), texte: "Immatriculation", lien: "https://www.bodacc.fr/" }]; },
   async changements() { return []; }, async recruteurs() { return []; }, async preparerLieux() { return 0; },
   async marches(dep, m) { return m.length ? [{ id: `x-${dep}`, objet: "Marché inventé pour la démonstration", acheteur: "Commune (exemple)", limite: ilYA(-20), lien: "https://www.boamp.fr/" }] : []; },
-  async site(c) { const i = Number(c.siren.slice(3)) - 900000; return i % 3 === 0 ? { etat: "aucun", url: null, constats: [] } : i % 3 === 1 ? { etat: "trouve", url: "https://exemple.fr/", constats: ["ancien", "description"], email: "contact@exemple.fr", tel: "05 00 00 00 00" } : { etat: "trouve", url: "https://exemple.fr/", constats: [] }; },
+  async site(c) { const i = Number(c.siren.slice(3)) - 900000; return i % 3 === 0 ? { etat: "aucun", url: null, constats: [] } : i % 3 === 1 ? { etat: "trouve", url: "https://exemple.fr/", constats: ["ancien", "description"], plus: { outils: ["WordPress", "Google Analytics"], reseaux: [{ nom: "Facebook", url: "https://www.facebook.com/exemple" }, { nom: "Instagram", url: "https://www.instagram.com/exemple" }], presentation: "Une entreprise inventée pour la démonstration, qui accueille ses clients toute l'année." }, email: "contact@exemple.fr", tel: "05 00 00 00 00" } : { etat: "trouve", url: "https://exemple.fr/", constats: [] }; },
   async parActivite(codes, dep) { await pause(); return NOMS.map((_, i) => fausse(dep, i)).filter((e) => codes.includes("*") || codes.includes(e.naf!)); },
 };

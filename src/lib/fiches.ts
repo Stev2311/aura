@@ -4,18 +4,19 @@ export const STATUTS = { a_contacter: "À contacter", contacte: "Contacté", rep
 export type Statut = keyof typeof STATUTS;
 
 /** Débloque une fiche dans une transaction : pas de double décompte, pas de dépassement. */
-export async function debloquer(utilisateur: number, recherche: number, siren: string): Promise<"ok" | "quota" | "introuvable"> {
+export async function debloquer(utilisateur: number, recherche: number, rang: number): Promise<{ etat: "ok"; siren: string } | { etat: "quota" | "introuvable" }> {
   return tx(async (t) => {
-    const res = await t.un<{ score: number; raisons: string; signal: string; signal_date: string | null; source: string; offre: string }>(
-      `select x.score,x.raisons,x.signal,x.signal_date,x.source,r.offre from resultats x join recherches r on r.id=x.recherche
-       where x.recherche=$1 and x.siren=$2 and r.utilisateur=$3 and not exists(select 1 from oppositions o where o.siren=x.siren)`, [recherche, siren, utilisateur]);
-    if (!res) return "introuvable";
-    if (await t.un("select 1 from fiches where utilisateur=$1 and siren=$2", [utilisateur, siren])) return "ok";
+    const res = await t.un<{ siren: string; score: number; raisons: string; signal: string; signal_date: string | null; source: string; offre: string }>(
+      `select x.siren,x.score,x.raisons,x.signal,x.signal_date,x.source,r.offre from resultats x join recherches r on r.id=x.recherche
+       where x.recherche=$1 and x.rang=$2 and r.utilisateur=$3 and not exists(select 1 from oppositions o where o.siren=x.siren)`, [recherche, rang, utilisateur]);
+    if (!res) return { etat: "introuvable" };
+    const siren = res.siren;
+    if (await t.un("select 1 from fiches where utilisateur=$1 and siren=$2", [utilisateur, siren])) return { etat: "ok", siren };
     const maj = await t.un<{ id: number }>("update utilisateurs set utilises=utilises+1 where id=$1 and utilises < credits returning id", [utilisateur]);
-    if (!maj) return "quota";
+    if (!maj) return { etat: "quota" };
     await t.q("insert into fiches(utilisateur,siren,recherche,offre,raisons,score,signal,signal_date,source,debloquee) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
       [utilisateur, siren, recherche, res.offre, res.raisons, res.score, res.signal, res.signal_date, res.source, maintenant()]);
-    return "ok";
+    return { etat: "ok", siren };
   });
 }
 export async function retirer(siren: string, email: string) {

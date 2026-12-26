@@ -1,8 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { animate, AnimatePresence, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
-import { carreaux, Fenetre } from "@/composants/fenetre";
+import { useRef, useState } from "react";
+import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { OFFRES_DEMO, Tri } from "./tri";
 
 /** Un grand titre dont chaque mot monte à sa place quand on y arrive. */
@@ -16,7 +15,7 @@ const CRITERES = [
   { titre: "Le bon besoin.", texte: "Un repreneur a besoin d’une enseigne, d’une assurance, d’un comptable. Flair fait le lien avec ce que vous vendez." },
   { titre: "Le bon budget.", texte: "Donnez votre prix. Flair met devant celles qui peuvent le payer." },
   { titre: "Le bon moment.", texte: "Une reprise, un déménagement, une nouvelle direction. Flair le voit dans les annonces officielles." },
-  { titre: "C’est pour vous.", texte: "Tout est réuni. L’entreprise entre dans votre fiche." },
+  { titre: "C’est pour vous.", texte: "Tout est réuni. L’entreprise entre dans votre liste." },
 ];
 const COINS = [[0, 0], [52, 0], [0, 52], [52, 52]] as const;
 /** On descend, les quatre carreaux du logo s'allument un par un, puis se rejoignent. */
@@ -34,32 +33,24 @@ function Criteres() {
   </div></section>;
 }
 
-type Client = { nom: string; ville: string; metier: string; raison: string; quand: string; taille: string; site: string; besoin: number; budget: number; moment: number };
+type Client = { nom: string; ville: string; metier: string; raison: string; quand: string; faits: [string, string][] };
 const CLIENTS: Client[] = [
-  { nom: "La Table du Quai", ville: "Cognac", metier: "Restaurant", raison: "Change de propriétaire", quand: "il y a 4 jours", taille: "1 à 2 salariés", site: "Aucun site trouvé", besoin: 30, budget: 15, moment: 20 },
-  { nom: "Pivoine", ville: "Saintes", metier: "Fleuriste", raison: "Vient d’ouvrir", quand: "il y a 8 jours", taille: "1 à 2 salariés", site: "Aucun site trouvé", besoin: 30, budget: 12, moment: 19 },
-  { nom: "Salon Josette", ville: "Jarnac", metier: "Coiffeur", raison: "Change d’adresse", quand: "il y a 3 semaines", taille: "Aucun salarié", site: "Site pas adapté au téléphone", besoin: 22, budget: 15, moment: 17 },
-  { nom: "Fournil Aubin", ville: "Angoulême", metier: "Boulangerie", raison: "Change de propriétaire", quand: "il y a 6 semaines", taille: "3 à 5 salariés", site: "Site pas adapté au téléphone", besoin: 22, budget: 16, moment: 12 },
-  { nom: "Salle Octave", ville: "Royan", metier: "Salle de sport", raison: "Nouvelle direction", quand: "il y a 4 mois", taille: "1 à 2 salariés", site: "Aucun site trouvé", besoin: 30, budget: 6, moment: 8 },
+  { nom: "La Table du Quai", ville: "Cognac", metier: "Restaurant", raison: "Change de propriétaire", quand: "il y a 4 jours", faits: [["Ventes", "310 000 € en 2025"], ["Salariés", "3 à 5"], ["Site internet", "Aucun trouvé"], ["Téléphone", "Connu"], ["Parcours", "Ouverte en 2016, reprise en décembre"], ["Forme", "SARL"]] },
+  { nom: "Volt Ouest", ville: "Saintes", metier: "Électricien", raison: "Change d’adresse", quand: "il y a 8 jours", faits: [["Ventes", "1 200 000 € en 2025"], ["Salariés", "10 à 19"], ["Site internet", "WordPress, pas adapté au téléphone"], ["Téléphone et e-mail", "Connus"], ["Label", "RGE"], ["Adresses ouvertes", "2"]] },
+  { nom: "Salon Josette", ville: "Jarnac", metier: "Coiffeur", raison: "Nouvelle direction", quand: "il y a 3 semaines", faits: [["Ventes", "Environ 120 000 €"], ["Salariés", "1 à 2"], ["Site internet", "Aucun trouvé"], ["Réseaux sociaux", "Instagram"], ["Téléphone", "Connu"], ["Création", "2009"]] },
+  { nom: "Fournil Aubin", ville: "Angoulême", metier: "Boulangerie", raison: "Change de propriétaire", quand: "il y a 6 semaines", faits: [["Ventes", "480 000 € en 2024"], ["Résultat", "Gagne de l’argent"], ["Salariés", "6 à 9"], ["Site internet", "Fait avec Wix"], ["E-mail", "Connu"], ["Forme", "SAS"]] },
+  { nom: "Salle Octave", ville: "Royan", metier: "Salle de sport", raison: "Augmente son capital", quand: "il y a 2 mois", faits: [["Ventes", "260 000 € en 2025"], ["Résultat", "Gagne de l’argent"], ["Salariés", "1 à 2"], ["Site internet", "Fait avec WordPress"], ["Réseaux sociaux", "Facebook, Instagram"], ["Création", "2019"]] },
 ];
-const note = (c: Client) => 30 + c.besoin + c.budget + c.moment;
-function Compteur({ n }: { n: number }) {
-  const ref = useRef<HTMLSpanElement>(null), avant = useRef(0), vu = useInView(ref, { once: true, amount: .5 }), calme = useReducedMotion();
-  useEffect(() => { if (!vu) return; const a = animate(avant.current, n, { duration: calme ? 0 : .7, ease: [.2, .8, .2, 1], onUpdate: (v) => { avant.current = v; if (ref.current) ref.current.textContent = String(Math.round(v)); } }); return () => a.stop(); }, [n, vu, calme]);
-  return <span ref={ref}>0</span>;
-}
 function Fiche() {
   const [i, setI] = useState(0); const c = CLIENTS[i]!;
-  const barres = [["Métier", 30, 30], ["Besoin", c.besoin, 30], ["Budget", c.budget, 20], ["Moment", c.moment, 20]] as const;
   return <div className="v-fiche">
     <ul>{CLIENTS.map((x, k) => <li key={x.nom}><button type="button" aria-pressed={k === i} onClick={() => setI(k)}>
       {k === i && <motion.span layoutId="choix" className="v-choix" transition={{ type: "spring", stiffness: 380, damping: 34 }} />}
-      <Fenetre n={carreaux(note(x))} /><span><b>{x.metier}</b><small>{x.ville}</small></span><em>{x.raison}</em></button></li>)}
-      <li className="v-suite">et cinq autres dans la même fiche</li></ul>
-    <article><AnimatePresence mode="wait" initial={false}><motion.div key={c.nom} initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: .2 }}>
-      <p className="v-raison">{c.raison} {c.quand}</p><h3>{c.nom}</h3><p>{c.metier}, {c.ville}. {c.site}. {c.taille}.</p></motion.div></AnimatePresence>
-      <p className="v-note"><Compteur n={note(c)} /><small>sur 100</small></p>
-      <dl>{barres.map(([nom, v, max]) => <div key={nom}><dt>{nom}</dt><dd><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: v / max }} animate={{ scaleX: v / max }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 120, damping: 20 }} /></dd></div>)}</dl>
+      <span><b>{x.metier}</b><small>{x.ville}</small></span><em>{x.raison}</em></button></li>)}
+      <li className="v-suite">Exemples inventés</li></ul>
+    <article><AnimatePresence mode="wait" initial={false}><motion.div key={c.nom} initial="bas" animate="haut" exit="parti" variants={{ parti: { opacity: 0, y: -14, transition: { duration: .16 } } }} transition={{ staggerChildren: .045 }}>
+      <motion.p className="v-raison" variants={{ bas: { opacity: 0, y: 22 }, haut: { opacity: 1, y: 0 } }}>{c.raison} {c.quand}</motion.p><motion.h3 variants={{ bas: { opacity: 0, y: 22 }, haut: { opacity: 1, y: 0 } }}>{c.nom}</motion.h3>
+      <dl>{c.faits.map(([k, v]) => <motion.div key={k} variants={{ bas: { opacity: 0, y: 26 }, haut: { opacity: 1, y: 0 } }} transition={{ type: "spring", stiffness: 260, damping: 26 }}><dt>{k}</dt><dd>{v}</dd></motion.div>)}</dl></motion.div></AnimatePresence>
     </article></div>;
 }
 
@@ -98,7 +89,7 @@ export function Vitrine({ clients }: { clients: number }) {
     <Criteres />
 
     <section className="v-large" id="fiche">
-      <div className="v-titre"><Titre>Dix clients. Pas mille.</Titre><p>Une fiche contient les dix entreprises les mieux notées pour ce que vous vendez. Vous savez pourquoi chacune est là.</p></div>
+      <div className="v-titre"><Titre>Tout sur chacune.</Titre><p>Ce qu’elle vend, ce qu’elle gagne, combien ils sont, ce qui vient de changer, où la joindre. Vous filtrez, vous comparez, vous ouvrez celles qui vous plaisent.</p></div>
       <Fiche />
     </section>
 

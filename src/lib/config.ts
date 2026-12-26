@@ -19,7 +19,7 @@ export const REGLAGES = {
   recherchesParJour: 10,
   joursSession: 30,
   joursConservation: 90,
-  resultatsAffiches: 40,
+  resultatsAffiches: 200,
   sitesVerifies: 80,
 };
 
