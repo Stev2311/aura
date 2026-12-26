@@ -43,6 +43,7 @@ export default async function Page({ params }: { params: Promise<{ siren: string
   if (!f.details) { await completer(siren, false); f = await lire(u.id, siren) ?? f; }
   const e = depuisBase(f), d = e.details, site = siteDeLigne(f), budget = budgetDe(e), gagne = rentable(d ?? null), j = joursDepuis(f.signal_date), vif = VIFS.includes(f.signal);
   const metier = activite(codeConnu(e.naf, e.naf25))?.nom;
+  const resultat = d?.comptes.find((c) => c.resultat !== null && c.resultat !== 0);
   const nomLieu = e.enseigne ?? e.nom, lieu = [nomLieu, e.adresse ?? e.ville].filter(Boolean).join(", ");
   const carte = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lieu)}`, google = `https://www.google.com/search?q=${encodeURIComponent(`${nomLieu} ${e.ville ?? ""}`)}`;
   const nomSource = f.source.includes("bodacc") ? "BODACC" : f.source.includes("francetravail") ? "France Travail" : "Annuaire des entreprises";
@@ -66,10 +67,10 @@ export default async function Page({ params }: { params: Promise<{ siren: string
       {(f.tel || f.email) && <p className="note">Dites qui vous êtes, où vous avez trouvé l'entreprise, et arrêtez si elle le demande.</p>}
 
       <section className="bloc"><h2>Ses chiffres</h2>
-        {(d?.comptes.length ?? 0) > 0 && <Comptes comptes={d!.comptes} />}
+        {(d?.comptes.length ?? 0) > 1 && <Comptes comptes={d!.comptes} />}
         <dl className="faits">
           <div><dt>Ventes</dt><dd>{!budget ? "Pas encore connues" : budget.publie ? `${euros(budget.ca)} en ${budget.annee}` : `Environ ${euros(budget.ca)} par an`}{budget && !budget.publie && <small>Estimé d'après l'effectif</small>}</dd></div>
-          {gagne !== null && <div><dt>Résultat</dt><dd>{gagne ? "Gagne de l'argent" : "En perte au dernier exercice"}</dd></div>}
+          {gagne !== null && resultat && <div><dt>Résultat</dt><dd>{gagne ? "Bénéfice" : "Perte"} de {euros(Math.abs(resultat.resultat!))}<small>Exercice {resultat.annee}</small></dd></div>}
           <div><dt>Salariés</dt><dd>{nomEffectif(e.effectif)}{d?.effectifAnnee && e.effectif && e.effectif !== "NN" && <small>Relevé en {d.effectifAnnee}</small>}</dd></div>
           {d?.etablissements != null && <div><dt>Adresses ouvertes</dt><dd>{d.etablissements}</dd></div>}
         </dl></section>

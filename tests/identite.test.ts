@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formeCourte, nomForme, numeroTva, rentable, villeLisible, type Details } from "@/lib/identite";
 import { plusDePage } from "@/lib/sources/outils";
 import { direAnnonce } from "@/lib/sources/evenements";
+import { reconnaitre } from "@/lib/sources/site";
 import { convertir } from "@/lib/sources/recherche";
 
 describe("identité", () => {
@@ -26,6 +27,10 @@ describe("site et annonces", () => {
     const p = plusDePage(`<meta name="description" content="Plomberie &amp; chauffage à Cognac, appelez le 05 45 00 00 00 ou a@b.fr dès aujourd&#39;hui"><link href="/wp-content/x.css"><a href="https://www.facebook.com/sharer/sharer.php?u=x">x</a><a href="https://www.facebook.com/monentreprise/">f</a><a href="https://www.linkedin.com/in/une-personne">l</a><a href="https://www.instagram.com/p/abc">i</a>`);
     expect(p.outils).toEqual(["WordPress"]); expect(p.reseaux).toEqual([{ nom: "Facebook", url: "https://www.facebook.com/monentreprise" }]);
     expect(p.presentation).toContain("Plomberie & chauffage à Cognac"); expect(p.presentation).not.toMatch(/05 45|@/);
+  });
+  it("un nom d'un seul mot demande le code postal", () => {
+    const c = { siren: "753158195", nom: "SARL CLIMATS", enseigne: null, ville: "BORDEAUX", codePostal: "33000" }, long = "Explorez la carte des climats et comparez deux stations en France, à Lille, à Nantes ou à Bordeaux, sur toute l'année et pour chaque saison du calendrier.";
+    expect(reconnaitre(c, `<p>${long}</p>`)).toBe("peut-etre"); expect(reconnaitre(c, `<p>${long} 5 cours Climats, 33000 Bordeaux</p>`)).toBe("oui"); expect(reconnaitre({ ...c, nom: "Climats Confort" }, `<p>${long} Confort</p>`)).toBe("oui");
   });
   it("une annonce dite simplement, sans le texte", () => {
     const base = { id: "A1", dateparution: "2026-07-01", registre: ["111 111 111", "111111111"] };

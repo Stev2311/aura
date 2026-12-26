@@ -71,9 +71,11 @@ export function reconnaitre(c: Cible, html: string): "oui" | "peut-etre" | "non"
   if (texte.replace(/[\s.]/g, "").includes(c.siren)) return "oui";
   if (PARKING.test(texte) || texte.length < 120) return "non";
   const tout = simplifier(html);
-  const lieu = Boolean((c.codePostal && tout.includes(c.codePostal)) || (c.ville && tout.replace(/[-\s]+/g, " ").includes(simplifier(c.ville).replace(/[-\s]+/g, " ").replace(/ cedex.*| \d+$/, ""))));
+  const postal = Boolean(c.codePostal && new RegExp(`(^|\\D)${c.codePostal}(\\D|$)`).test(tout)), ville = Boolean(c.ville && tout.replace(/[-\s]+/g, " ").includes(simplifier(c.ville).replace(/[-\s]+/g, " ").replace(/ cedex.*| \d+$/, "")));
   const nomme = [c.enseigne, c.nom].some((n) => { const f = mots(n ?? "").filter((m) => !VIDES.has(m) && m.length > 2); return f.length > 0 && f.every((m) => new RegExp(`(^|[^a-z0-9])${m}([^a-z0-9]|$)`).test(tout)); });
-  return nomme ? (lieu ? "oui" : "peut-etre") : "non";
+  // Un nom d'un seul mot est souvent un mot courant (« Climats », « Horizon ») : la ville ne suffit pas, il faut le code postal
+  const precis = [c.enseigne, c.nom].some((n) => mots(n ?? "").filter((m) => !VIDES.has(m) && m.length > 2).length > 1);
+  return nomme ? (postal || (ville && precis) ? "oui" : "peut-etre") : "non";
 }
 export function constater(p: Page): Constat[] {
   const h = p.html, sortie: Constat[] = [];
