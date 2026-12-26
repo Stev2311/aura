@@ -1,7 +1,7 @@
 /** Tout ce qui se change facilement : nom, tarifs, durées. */
 export const PRODUIT = {
   nom: "Flair", // nom définitif
-  promesse: "Les entreprises à contacter cette semaine, et la raison de le faire.",
+  promesse: "Écrivez ce que vous vendez. Flair trouve les entreprises françaises qui ont une raison de l'acheter en ce moment, et comment les joindre.",
   editeur: "[nom de l'éditeur à compléter]", // affiché seulement dans les pages légales, la loi l'exige
 };
 

@@ -21,7 +21,7 @@ const lire: Record<Cle, (l: LigneListe) => string> = {
   ventes: (l) => VENTES[l.ca === null ? 3 : l.ca < 250_000 ? 0 : l.ca <= 1_000_000 ? 1 : 2]!,
   age: (l) => AGES[l.age === null ? 4 : l.age < 2 ? 0 : l.age < 5 ? 1 : l.age < 15 ? 2 : 3]!,
 };
-const FILTRES: [Cle, string][] = [["evenement", "Ce qui s'est passé"], ["activite", "Activité"], ["departement", "Département"], ["ville", "Ville"], ["ventes", "Ventes par an"], ["effectif", "Salariés"], ["age", "Ancienneté"], ["site", "Site internet"]];
+const FILTRES: [Cle, string][] = [["evenement", "Ce qui s'est passé"], ["activite", "Activité"], ["departement", "Département"], ["ville", "Ville"], ["ventes", "Ventes"], ["effectif", "Salariés"], ["age", "Ancienneté"], ["site", "Site"]];
 const TRIS = { adaptees: "Les plus adaptées", recentes: "Les plus récentes", ventes: "Les plus grosses ventes", anciennes: "Les plus anciennes", ville: "Par ville" };
 type Tri = keyof typeof TRIS;
 const COMPARER: Record<Tri, (a: LigneListe, b: LigneListe) => number> = {
@@ -32,7 +32,7 @@ const PAR_PAGE = 30;
 
 export function Liste({ lignes, recherche, reste }: { lignes: LigneListe[]; recherche: number; reste: number }) {
   const [choix, setChoix] = useState<Partial<Record<Cle, string>>>({}), [tri, setTri] = useState<Tri>("adaptees");
-  const [joignable, setJoignable] = useState(false), [gagne, setGagne] = useState(false), [montre, setMontre] = useState(false), [n, setN] = useState(PAR_PAGE);
+  const [joignable, setJoignable] = useState(false), [gagne, setGagne] = useState(false), [montre, setMontre] = useState(false), [n, setN] = useState(PAR_PAGE), [deplie, setDeplie] = useState<number | null>(null);
   const calme = useReducedMotion();
   const passe = (l: LigneListe, sauf?: Cle) => FILTRES.every(([c]) => c === sauf || !choix[c] || lire[c](l) === choix[c]) && (!joignable || l.tel || l.email) && (!gagne || l.rentable === true);
   const vues = useMemo(() => lignes.filter((l) => passe(l)).sort(COMPARER[tri]), [lignes, choix, joignable, gagne, tri]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -44,35 +44,35 @@ export function Liste({ lignes, recherche, reste }: { lignes: LigneListe[]; rech
   };
   const actifs = Object.values(choix).filter(Boolean).length + Number(joignable) + Number(gagne);
   const effacer = () => { setChoix({}); setJoignable(false); setGagne(false); setN(PAR_PAGE); };
+  const ouvrir = (l: LigneListe) => l.ouverte ? <Link className="bouton simple" href={`/fiches/${l.ouverte.siren}`}>Voir la fiche</Link>
+    : reste > 0 ? <Formulaire action={debloquerFiche}><input type="hidden" name="recherche" value={recherche} /><input type="hidden" name="rang" value={l.rang} /><Bouton attente="Ouverture">Ouvrir</Bouton></Formulaire>
+    : <span className="note">Quota atteint</span>;
   return <div className="tableau">
-    <div className="outils"><button type="button" className="bouton simple" aria-expanded={montre} onClick={() => setMontre(!montre)}>{montre ? "Fermer les filtres" : actifs ? `Filtrer, ${actifs} actif${actifs > 1 ? "s" : ""}` : "Filtrer"}</button></div>
-    <aside className={montre ? "filtres ouvert" : "filtres"} aria-label="Filtres">
-      {FILTRES.map(([c, nom]) => { const o = options(c); return (o.length > 1 || choix[c]) && <label key={c}>{nom}<select value={choix[c] ?? ""} className={choix[c] ? "actif" : undefined} onChange={(e) => { setChoix({ ...choix, [c]: e.target.value || undefined }); setN(PAR_PAGE); }}>
-        <option value="">Peu importe</option>{o.map(([v, k]) => <option key={v} value={v}>{v} ({k})</option>)}</select></label>; })}
-      <div className="puces"><label className="puce"><input type="checkbox" checked={joignable} onChange={(e) => setJoignable(e.target.checked)} />Téléphone ou e-mail connu</label>
-        <label className="puce"><input type="checkbox" checked={gagne} onChange={(e) => setGagne(e.target.checked)} />Gagne de l'argent</label></div>
-      {actifs > 0 && <button type="button" className="lien" onClick={effacer}>Tout effacer</button>}
-    </aside>
-    <div className="liste">
-      <div className="barre-tri"><p role="status">{actifs > 0 && <><b>{vues.length}</b> sur {lignes.length}</>}</p>
-        <label className="trier"><span>Trier</span><select value={tri} onChange={(e) => setTri(e.target.value as Tri)}>{Object.entries(TRIS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label></div>
-      {!vues.length && <p className="info">Aucune entreprise avec ces filtres. <button type="button" className="lien" onClick={effacer}><b>Tout effacer</b></button></p>}
-      <ul className="cartes">{vues.slice(0, n).map((l) => <motion.li key={l.rang} layout={calme ? false : "position"} transition={{ type: "spring", stiffness: 420, damping: 40 }}>
-        <div className="carte-tete"><div><h2>{l.ouverte ? <Link href={`/fiches/${l.ouverte.siren}`}>{l.ouverte.nom}</Link> : l.activite}</h2><p>{l.ouverte ? `${l.activite}, ` : ""}{l.ville}{l.codePostal ? `, ${l.codePostal}` : ""}</p></div>
-          {l.ouverte ? <Link className="bouton simple" href={`/fiches/${l.ouverte.siren}`}>Voir la fiche</Link>
-            : reste > 0 ? <Formulaire action={debloquerFiche}><input type="hidden" name="recherche" value={recherche} /><input type="hidden" name="rang" value={l.rang} /><Bouton attente="Ouverture">Ouvrir la fiche</Bouton></Formulaire>
-            : <span className="note">Tous vos clients sont ouverts</span>}</div>
-        <p className="signal groupe"><span>{l.vif ? <mark>{l.evenement}</mark> : l.evenement}{l.quand && `${l.vif ? "" : ","} ${l.quand}`}</span>{l.manque && <mark className="besoin">{l.manque}</mark>}</p>
-        <dl className="faits">
-          <div><dt>Ventes par an</dt><dd>{l.ventes}{l.rentable !== null && <small>{l.rentable ? "Gagne de l'argent" : "En perte"}</small>}</dd></div>
-          <div><dt>Salariés</dt><dd>{l.effectif}</dd></div>
-          <div><dt>Créée en</dt><dd>{l.creation ?? "Non connue"}{l.forme && <small>{l.forme}</small>}</dd></div>
-          <div><dt>Site internet</dt><dd>{l.site}</dd></div>
-          <div><dt>Joignable par</dt><dd>{l.tel && l.email ? "Téléphone et e-mail" : l.tel ? "Téléphone" : l.email ? "E-mail" : "Adresse postale"}</dd></div>
-          {(l.etablissements ?? 0) > 1 && <div><dt>Adresses ouvertes</dt><dd>{l.etablissements}</dd></div>}
-          {l.labels.length > 0 && <div><dt>Labels</dt><dd>{l.labels.join(", ")}</dd></div>}
-        </dl>
-      </motion.li>)}</ul>
-      {vues.length > n && <button type="button" className="bouton simple plus" onClick={() => setN(n + PAR_PAGE)}>Voir {Math.min(PAR_PAGE, vues.length - n)} entreprises de plus</button>}
-    </div></div>;
+    <div className="commandes">
+      <button type="button" className="bouton simple bascule" aria-expanded={montre} onClick={() => setMontre(!montre)}>{montre ? "Fermer" : actifs ? `Filtres, ${actifs}` : "Filtres"}</button>
+      <label className="trier"><span>Trier</span><select value={tri} onChange={(e) => setTri(e.target.value as Tri)}>{Object.entries(TRIS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+      <div className={montre ? "filtres ouvert" : "filtres"} role="group" aria-label="Filtres">
+        {FILTRES.map(([c, nom]) => { const o = options(c); return (o.length > 1 || choix[c]) && <select key={c} aria-label={nom} value={choix[c] ?? ""} className={choix[c] ? "actif" : undefined} onChange={(e) => { setChoix({ ...choix, [c]: e.target.value || undefined }); setN(PAR_PAGE); }}>
+          <option value="">{nom}</option>{o.map(([v, k]) => <option key={v} value={v}>{v} ({k})</option>)}</select>; })}
+        <label className="puce"><input type="checkbox" checked={joignable} onChange={(e) => setJoignable(e.target.checked)} />Joignable</label>
+        <label className="puce"><input type="checkbox" checked={gagne} onChange={(e) => setGagne(e.target.checked)} />Gagne de l'argent</label>
+        {actifs > 0 && <button type="button" className="lien" onClick={effacer}>Tout effacer</button>}
+      </div>
+      <p role="status" className="bilan">{actifs > 0 ? <><b>{vues.length}</b> sur {lignes.length} avec vos filtres</> : tri === "adaptees" ? "Les plus proches de votre offre sont en haut" : ""}</p></div>
+    {!vues.length && <p className="info">Aucune entreprise avec ces filtres. <button type="button" className="lien" onClick={effacer}><b>Tout effacer</b></button></p>}
+    <div className="colonnes" aria-hidden="true"><span>Entreprise</span><span>Pourquoi elle</span><span>Ventes par an</span><span>Salariés</span><span>Joignable par</span></div>
+    <ul className="rangs">{vues.slice(0, n).map((l) => { const plein = deplie === l.rang; return <motion.li key={l.rang} layout={calme ? false : "position"} transition={{ type: "spring", stiffness: 420, damping: 40 }} className={plein ? "plein" : undefined}>
+      <div className="r-qui"><h2>{l.ouverte?.nom ?? l.activite}</h2><p>{l.ouverte ? `${l.activite}, ` : ""}{l.ville}</p></div>
+      <div className="r-raison">{l.vif || !l.manque ? <><b className={l.vif ? "vif" : undefined}>{l.evenement}</b>{l.quand && <span>{l.quand}</span>}</> : null}{l.manque && <b className="vif">{l.manque}</b>}</div>
+      <div className="r-fait"><small>Ventes par an</small><span>{l.ventes}</span></div>
+      <div className="r-fait"><small>Salariés</small><span>{l.effectif.replace(" salariés", "").replace(" salarié", "")}</span></div>
+      <div className="r-fait"><small>Joignable par</small><span>{l.tel && l.email ? "Téléphone, e-mail" : l.tel ? "Téléphone" : l.email ? "E-mail" : "Adresse"}</span></div>
+      <div className="r-agir">{ouvrir(l)}<button type="button" className="deplier" aria-expanded={plein} aria-label={plein ? "Moins de détails" : "Plus de détails"} onClick={() => setDeplie(plein ? null : l.rang)}><span>{plein ? "Moins" : "Détails"}</span></button></div>
+      {plein && <motion.dl className="faits" initial={calme ? false : { opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
+        <div><dt>Créée en</dt><dd>{l.creation ?? "Non connue"}</dd></div>{l.forme && <div><dt>Forme</dt><dd>{l.forme}</dd></div>}
+        <div><dt>Site internet</dt><dd>{l.site}</dd></div>{l.rentable !== null && <div><dt>Dernier résultat publié</dt><dd>{l.rentable ? "Gagne de l'argent" : "En perte"}</dd></div>}
+        {l.codePostal && <div><dt>Code postal</dt><dd>{l.codePostal}</dd></div>}{(l.etablissements ?? 0) > 1 && <div><dt>Adresses ouvertes</dt><dd>{l.etablissements}</dd></div>}{l.labels.length > 0 && <div><dt>Labels</dt><dd>{l.labels.join(", ")}</dd></div>}</motion.dl>}
+    </motion.li>; })}</ul>
+    {vues.length > n && <button type="button" className="bouton simple plus" onClick={() => setN(n + PAR_PAGE)}>Voir {Math.min(PAR_PAGE, vues.length - n)} entreprises de plus</button>}
+  </div>;
 }

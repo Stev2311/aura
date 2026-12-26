@@ -105,6 +105,7 @@ export async function debloquerFiche(_: Etat, f: FormData): Promise<Etat> {
   if (r.etat === "quota") return { erreur: "Vous avez utilisé tous vos clients offerts." };
   if (r.etat !== "ok") return { erreur: "Cette fiche n'est plus disponible." };
   await completer(r.siren);
+  revalidatePath("/", "layout"); // le nombre de clients à ouvrir est affiché partout
   redirect(`/fiches/${r.siren}`);
 }
 

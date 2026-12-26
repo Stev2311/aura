@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { abonner, choisirPasse, confirmerAdresse, connecter, demanderNouveauPasse, demanderRetrait, devenirAdmin, gererAbonnement, inscrire, proposer, relierClaude, relierEmploi, relierEmail, relierGoogleReglage, relierStripe, renvoyerVerification, supprimerCompte } from "@/app/actions";
 import { Bouton, Formulaire } from "./formulaire";
@@ -36,29 +36,27 @@ export const Retrait = () => (
     <Bouton attente="Retrait en cours">Retirer mon entreprise</Bouton></>}
   </Formulaire>);
 
+const EXEMPLES = ["Je crée des sites internet", "Je nettoie des bureaux", "Je suis comptable", "Je vends des assurances", "Je pose des enseignes"];
 export function NouvelleRecherche({ offre, departements, tailles, max }: { offre: string; departements: { code: string; nom: string }[]; tailles: { code: string; nom: string }[]; max: number }) {
-  const [choisis, setChoisis] = useState<string[]>([]);
+  const [choisis, setChoisis] = useState<string[]>([]), champ = useRef<HTMLTextAreaElement>(null);
   const nom = (c: string) => departements.find((d) => d.code === c)?.nom ?? c;
   return (
-    <Formulaire action={proposer} className="pile" initial={{ offre, taille: "toutes" }}>{(v) => <>
-      <label>Qu'est-ce que vous vendez ?<small>Soyez précis, chaque offre a ses clients</small>
-        <textarea name="offre" rows={3} maxLength={300} required defaultValue={v.offre} placeholder="Je crée des sites internet pour les restaurants" /></label>
-      <label>À qui ?<small>Facultatif. Laissez vide et Flair propose</small>
-        <input name="clients" maxLength={200} defaultValue={v.clients} placeholder="Restaurants, traiteurs" /></label>
-      <div className="deux">
-        <div>
-          <label>Départements<small>{max} au maximum</small>
-            <select value="" disabled={choisis.length >= max} onChange={(e) => { const c = e.target.value; if (c) setChoisis((l) => (l.includes(c) ? l : [...l, c])); }}>
-              <option value="">{choisis.length ? "Ajouter un département" : "Choisir un département"}</option>
-              {departements.map((d) => <option key={d.code} value={d.code}>{d.code} {d.nom}</option>)}
-            </select></label>
-          <ul className="choisis">{choisis.map((c) => <li key={c}><input type="hidden" name="departement" value={c} />{nom(c)}
-            <button type="button" onClick={() => setChoisis((l) => l.filter((x) => x !== c))} aria-label={`Retirer ${nom(c)}`}>×</button></li>)}</ul>
-        </div>
-        <label>Votre prix<small>Facultatif, en euros, pour une vente sur un an</small><input name="prix" inputMode="numeric" maxLength={9} defaultValue={v.prix} placeholder="1500" /></label>
-        <label>Taille<small>Nombre de salariés</small><select name="taille" defaultValue={v.taille}>{tailles.map((t) => <option key={t.code} value={t.code}>{t.nom}</option>)}</select></label>
-      </div>
-      <Bouton attente="Préparation">Voir les activités proposées</Bouton></>}
+    <Formulaire action={proposer} className="pile demande" initial={{ offre, taille: "toutes" }}>{(v) => <>
+      <div className="question"><label>Votre offre, en une phrase
+        <textarea ref={champ} name="offre" rows={2} maxLength={300} required defaultValue={v.offre} placeholder="Je crée des sites internet pour les restaurants" /></label>
+        <div className="exemples"><span>Par exemple</span>{EXEMPLES.map((e) => <button key={e} type="button" onClick={() => { if (champ.current) { champ.current.value = e; champ.current.focus(); } }}>{e}</button>)}</div></div>
+      <div className="question"><label>Où cherchez-vous ?<small>Un à {max} départements</small>
+        <select value="" disabled={choisis.length >= max} onChange={(e) => { const c = e.target.value; if (c) setChoisis((l) => (l.includes(c) ? l : [...l, c])); }}>
+          <option value="">{choisis.length >= max ? "Vous en avez trois" : choisis.length ? "Ajouter un département" : "Choisir un département"}</option>
+          {departements.map((d) => <option key={d.code} value={d.code}>{d.code} {d.nom}</option>)}
+        </select></label>
+        {choisis.length > 0 && <ul className="choisis">{choisis.map((c) => <li key={c}><input type="hidden" name="departement" value={c} />{nom(c)}
+          <button type="button" onClick={() => setChoisis((l) => l.filter((x) => x !== c))} aria-label={`Retirer ${nom(c)}`}>×</button></li>)}</ul>}</div>
+      <details className="question precisions"><summary>Préciser, si vous voulez</summary>
+        <label>Votre prix<small>Pour une vente, sur un an. Flair montre d'abord celles qui peuvent le payer</small><input name="prix" inputMode="numeric" maxLength={9} defaultValue={v.prix} placeholder="1500" /></label>
+        <label>Des clients en tête ?<small>Sinon Flair propose</small><input name="clients" maxLength={200} defaultValue={v.clients} placeholder="Restaurants, traiteurs" /></label>
+        <label>Nombre de salariés<select name="taille" defaultValue={v.taille}>{tailles.map((t) => <option key={t.code} value={t.code}>{t.nom}</option>)}</select></label></details>
+      <Bouton attente="Préparation">Continuer</Bouton></>}
     </Formulaire>);
 }
 

@@ -51,12 +51,11 @@ export default async function Page({ params }: { params: Promise<{ siren: string
   const adresseSite = site?.url && site.etat !== "aucun" ? site.url : null;
   return <div className="large">
     <p className="retour"><Link href={f.recherche ? `/recherche/${f.recherche}` : "/fiches"}>Retour à la liste</Link></p>
-    <div className="fiche"><article>
-      <header className="identite"><h1>{e.nom}</h1>
+    <div className="fiche"><header className="identite"><h1>{e.nom}</h1>
         <p className="grand">{metier ?? "Activité non connue"}, {villeLisible(e.ville)}{e.enseigne && e.enseigne.toLowerCase() !== e.nom.toLowerCase() && <>. Enseigne {e.enseigne}</>}</p>
         <p className="signal grand">{vif ? <mark>{phraseSignal(f.signal)}</mark> : phraseSignal(f.signal)}{j !== null && `${vif ? "" : ","} ${anciennete(j).replace(/ /g, "\u00a0")}`}</p>
         {site?.plus?.presentation && <blockquote>{site.plus.presentation}<cite>Lu sur son site</cite></blockquote>}</header>
-
+    <section className="contact"><h2>La joindre</h2>
       <div className="joindre">
         {f.tel && <a href={`tel:${f.tel.replace(/ /g, "")}`}><small>Appeler</small><b>{f.tel}</b></a>}
         {f.email && <a href={`mailto:${f.email}`}><small>Écrire</small><b>{f.email}</b></a>}
@@ -65,6 +64,10 @@ export default async function Page({ params }: { params: Promise<{ siren: string
         {!f.tel && !f.email && <a href={google} target="_blank" rel="noreferrer"><small>Aucun contact publié</small><b>Chercher sur Google</b></a>}
       </div>
       {(f.tel || f.email) && <p className="note">Dites qui vous êtes, où vous avez trouvé l'entreprise, et arrêtez si elle le demande.</p>}
+    </section>
+    <article>
+
+      <section className="bloc"><h2>Pourquoi elle</h2><ul className="points">{raisons.map((r) => <li key={r}>{r}</li>)}</ul></section>
 
       <section className="bloc"><h2>Ses chiffres</h2>
         {(d?.comptes.length ?? 0) > 1 && <Comptes comptes={d!.comptes} />}
@@ -74,8 +77,6 @@ export default async function Page({ params }: { params: Promise<{ siren: string
           <div><dt>Salariés</dt><dd>{nomEffectif(e.effectif)}{d?.effectifAnnee && e.effectif && e.effectif !== "NN" && <small>Relevé en {d.effectifAnnee}</small>}</dd></div>
           {d?.etablissements != null && <div><dt>Adresses ouvertes</dt><dd>{d.etablissements}</dd></div>}
         </dl></section>
-
-      <section className="bloc"><h2>Pourquoi elle</h2><ul className="points">{raisons.map((r) => <li key={r}>{r}</li>)}</ul></section>
 
       <section className="bloc"><h2>Son site</h2>
         {site?.etat === "trouve" ? <>

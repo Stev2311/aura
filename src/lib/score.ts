@@ -19,7 +19,7 @@ export type Offre = { besoin: Besoin; prix: number | null; metier: Metier };
 export const VIFS: TypeSignal[] = ["creation", "reprise", "demenagement", "capital", "direction", "recrutement"];
 
 export function phraseSignal(type: TypeSignal): string {
-  return { creation: "Vient d'être immatriculée", reprise: "Vient de changer de mains", demenagement: "Vient de changer d'adresse", capital: "Vient de modifier son capital", direction: "Vient de changer de direction", recrutement: "Recrute en ce moment", jeune: "Entreprise jeune", aucun: "Entreprise installée" }[type];
+  return { creation: "Vient d'être créée", reprise: "Vient de changer de propriétaire", demenagement: "Vient de changer d'adresse", capital: "Vient de modifier son capital", direction: "Vient de changer de direction", recrutement: "Recrute en ce moment", jeune: "Entreprise jeune", aucun: "Entreprise installée" }[type];
 }
 
 function noterBesoin(b: Exclude<Besoin, null>, s: Site | null): Raison {

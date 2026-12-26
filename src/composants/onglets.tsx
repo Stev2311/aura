@@ -9,7 +9,7 @@ const ICONES = {
   "/compte": <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></>,
   "/reglages": <><path d="M4 7h9M18 7h2M4 17h2M11 17h9" /><circle cx="15.5" cy="7" r="2.5" /><circle cx="8.5" cy="17" r="2.5" /></>,
 };
-const NOMS: [keyof typeof ICONES, string][] = [["/recherche", "Rechercher"], ["/fiches", "Mes clients"], ["/compte", "Compte"], ["/reglages", "Réglages"]];
+const NOMS: [keyof typeof ICONES, string][] = [["/recherche", "Trouver"], ["/fiches", "Mes clients"], ["/compte", "Compte"], ["/reglages", "Réglages"]];
 
 /** En haut sur ordinateur, en bas sous le pouce sur téléphone. */
 export function Onglets({ admin }: { admin: boolean }) {

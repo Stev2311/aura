@@ -15,6 +15,7 @@ import { budgetDe, euros } from "@/lib/budget";
 import { formeCourte, rentable, villeLisible } from "@/lib/identite";
 import type { TypeSignal } from "@/lib/sources/types";
 import { Actualiser } from "@/composants/champs";
+import { Etapes } from "@/composants/etapes";
 import { Activites } from "@/composants/activites";
 import { Liste, type LigneListe } from "@/composants/liste";
 import { Bouton, Formulaire } from "@/composants/formulaire";
@@ -35,20 +36,21 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const codes = JSON.parse(r.codes) as string[];
   const lieux = (JSON.parse(r.departements) as string[]).map(nomDepartement).join(", ");
 
+  const rappel = <>{r.offre}<span>{lieux}{r.prix ? `, vente à ${euros(r.prix)}` : ""}. <Link href={`/recherche?offre=${encodeURIComponent(r.offre)}`}>Changer</Link></span></>;
   if (r.etat === "brouillon" || r.etat === "echec") {
-    return <div className="large moyen"><h1>Qui contacter ?</h1>
-      <p className="rappel">{r.offre}<span>{lieux}{r.prix ? `, vente à ${euros(r.prix)}` : ""}</span></p>
+    return <div className="large"><Etapes ici={2} /><h1>Qui voulez-vous viser ?</h1>
+      <p className="rappel">{rappel}</p>
       {r.erreur && <p className="erreur" role="alert">{r.erreur}</p>}
-      <Formulaire action={lancerRecherche} className="pile"><input type="hidden" name="id" value={r.id} />
-        <p>{codes.length ? "Voici les activités les plus proches de votre offre. Touchez celles que vous voulez retirer." : "Choisissez qui viser. Touchez « Toutes les activités » si votre offre convient à n'importe quelle entreprise."}</p>
+      <Formulaire action={lancerRecherche} className="pile carton"><input type="hidden" name="id" value={r.id} />
+        <p>{codes.length ? "Flair vous propose les activités en noir. Touchez pour en retirer ou en ajouter." : "Choisissez qui viser. Touchez « Toutes les activités » si votre offre convient à n'importe quelle entreprise."}</p>
         <Activites toutes={[{ code: TOUTES, nom: "Toutes les activités" }, ...ACTIVITES.map(({ code, nom }) => ({ code, nom }))]} proposees={codes} />
       </Formulaire></div>;
   }
 
-  if (r.etat === "en_cours") return <div className="large moyen"><Actualiser /><h1>Lecture des annonces en cours</h1>
-    <p className="rappel">{r.offre}<span>{lieux}{r.prix ? `, vente à ${euros(r.prix)}` : ""}</span></p>
-    <div className="lecture" aria-hidden="true"><i /><i /><i /><i /><i /></div>
-    <p role="status">Flair lit les annonces, puis vérifie les entreprises une par une. Cela peut prendre jusqu'à cinq minutes. Vous pouvez quitter cette page, la recherche continue et vous la retrouverez dans vos recherches.</p></div>;
+  if (r.etat === "en_cours") return <div className="large"><Actualiser /><Etapes ici={3} /><h1>Flair cherche</h1>
+    <p className="rappel">{rappel}</p>
+    <div className="carton"><div className="lecture" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+    <p role="status">Flair lit les annonces, puis vérifie les entreprises une par une. Cela peut prendre jusqu'à cinq minutes. Vous pouvez quitter cette page, la recherche continue et vous la retrouverez dans vos recherches.</p></div></div>;
 
   const brutes = await sql<Ligne>(`select x.rang,x.siren,x.signal,x.signal_date,e.*,exists(select 1 from fiches f where f.utilisateur=$1 and f.siren=x.siren) ouverte
     from resultats x join entreprises e using(siren) where x.recherche=$2 order by x.rang limit $3`, [u.id, r.id, REGLAGES.resultatsAffiches]);
@@ -66,10 +68,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   });
   const publics = await sql<{ id: string; objet: string; acheteur: string; limite: string; lien: string }>("select id,objet,acheteur,limite,lien from marches where recherche=$1 and limite >= $2 order by limite limit 8", [r.id, new Date().toISOString().slice(0, 10)]);
   const reste = u.credits - u.utilises;
-  return <div className="large">
-    <div className="entete"><div><h1>{lignes.length ? `${lignes.length} entreprise${lignes.length > 1 ? "s" : ""} à regarder` : "Aucune entreprise trouvée"}</h1>
-      <p className="rappel">{r.offre}<span>{lieux}{r.prix ? `, vente à ${euros(r.prix)}` : ""}</span></p></div>
-      <p className="solde"><b>{reste}</b> client{reste > 1 ? "s" : ""} à ouvrir</p></div>
+  return <div className="large"><Etapes ici={3} />
+    <h1>{lignes.length ? `${lignes.length} client${lignes.length > 1 ? "s" : ""} possible${lignes.length > 1 ? "s" : ""}` : "Aucune entreprise trouvée"}</h1>
+    <p className="rappel">{rappel}</p>
     {r.erreur && <p className="erreur" role="alert">{r.erreur}</p>}
     {!lignes.length && <p>Aucune entreprise ne correspond à ces activités dans ces départements. <Link href="/recherche">Élargissez avec d'autres activités ou un département voisin.</Link></p>}
     {reste === 0 && lignes.length > 0 && <p className="info">Vous avez ouvert vos {u.credits} clients. Vous les retrouvez dans <Link href="/fiches">vos clients</Link>. {u.offre === "gratuit" && paiementActif() && <Link href="/compte">En avoir plus</Link>}</p>}
