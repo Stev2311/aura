@@ -60,6 +60,7 @@ alter table utilisateurs add column if not exists societe text;
 alter table utilisateurs add column if not exists offre_defaut text;
 alter table utilisateurs add column if not exists zone_defaut text;
 alter table utilisateurs add column if not exists accueil text;
+alter table utilisateurs add column if not exists lancement boolean not null default false;
 create table if not exists ecartees(siren text primary key, maj text not null);
 create table if not exists lieux(departement text not null, nom text not null, cle text not null, lat double precision not null, lon double precision not null, site text, tel text, email text);
 create index if not exists i_lieux on lieux(departement, cle);
@@ -68,6 +69,12 @@ create table if not exists marches(
   recherche integer not null references recherches(id) on delete cascade, id text not null, objet text not null, acheteur text not null, limite text not null, lien text not null,
   primary key(recherche, id));
 create table if not exists avis(id serial primary key, utilisateur integer not null references utilisateurs(id) on delete cascade, page text not null, texte text not null, cree text not null);
+alter table avis add column if not exists contact text;
+alter table avis add column if not exists suite text;
+create table if not exists joignables(siren text primary key, tel text, email text, site text, genre text not null, departement text, source text not null, maj text not null);
+alter table joignables add column if not exists nom text;
+alter table joignables add column if not exists reseaux text;
+create index if not exists i_joignables on joignables(genre, departement);
 create table if not exists travaux(cle text primary key, valeur text not null, maj text not null);
 create table if not exists compteurs(cle text primary key, total integer not null, expire bigint not null);
 `;
@@ -111,6 +118,8 @@ async function libererAdresse() {
       for (const { id } of u.rows) await c.query("delete from sessions where utilisateur=$1", [id]);
       console.log(`Adresse du propriétaire libérée, ${u.rowCount} compte mis de côté`);
     }
+    // Son nouveau compte, créé avant l'offre de lancement, reçoit les mêmes crédits que les premiers inscrits
+    if ((await c.query("insert into travaux(cle,valeur,maj) values('credits-proprietaire','fait',$1) on conflict(cle) do nothing returning cle", [new Date().toISOString()])).rowCount) await c.query("update utilisateurs set credits=15 where email=$1 and offre='gratuit' and credits=10", [email]);
     await c.query("commit");
   } catch (e) { await c.query("rollback").catch(() => {}); throw e; } finally { c.release(); }
 }

@@ -24,10 +24,11 @@ export default async function Page() {
   const u = await exiger();
   if (!u.accueil && !u.utilises) redirect("/bienvenue");
   await reparer();
-  const [recherches, fiches, [compte]] = await Promise.all([
+  const [recherches, fiches, [compte], [bilan]] = await Promise.all([
     sql<{ id: number; offre: string; departements: string; etat: string; n: number }>("select r.id,r.offre,r.departements,r.etat,(select count(*)::int from resultats x where x.recherche=r.id) n from recherches r where r.utilisateur=$1 order by r.id desc limit 4", [u.id]),
     sql<Fiche>("select f.siren,e.nom,e.naf,e.naf25,e.ville,e.tel,f.statut,f.signal from fiches f join entreprises e using(siren) where f.utilisateur=$1 order by f.debloquee desc", [u.id]),
     sql<{ n: number }>("select count(distinct x.siren)::int n from resultats x join recherches r on r.id=x.recherche where r.utilisateur=$1", [u.id]),
+    sql("select 1 from avis where utilisateur=$1 and page='/bilan' limit 1", [u.id]),
   ]);
   const derniere = recherches.find((r) => r.n > 0), trouvees = compte?.n ?? 0, reste = u.credits - u.utilises;
   // Le nom des entreprises non débloquées n'est même pas lu ici
@@ -48,6 +49,7 @@ export default async function Page() {
   const raisons = VIFS.map((s) => ({ s, n: liste.filter((l) => l.signal === s).length })).filter((x) => x.n).sort((a, b) => b.n - a.n), max = raisons[0]?.n ?? 1;
   const suivante = aContacter[0];
   const [quoi, pourquoi, ou, bouton] = enCours ? ["Flair cherche en ce moment", "La liste arrive en une minute environ.", `/recherche/${enCours.id}`, "Voir la recherche"]
+    : reste === 0 && !bilan ? ["Vos crédits sont utilisés, et maintenant ?", "Dites-nous en une minute ce qu'on doit améliorer, et si vous continuez.", "/bilan", "Répondre"]
     : suivante ? [`Contactez ${suivante.nom}`, `${phraseSignal(suivante.signal)}. ${suivante.tel ? "Son téléphone est affiché." : "Vous verrez comment la joindre."}`, `/fiches/${suivante.siren}`, "Voir comment la joindre"]
     : reste > 0 && cachees.length ? [fiches.length ? "Débloquez la prochaine entreprise" : "Débloquez votre première entreprise", `${cachees.length > 1 ? `${cachees.length} vous attendent` : "Une vous attend"} dans votre dernière recherche. Choisissez celle qui vous plaît.`, lien, "Voir la liste"]
     : ["Lancez une nouvelle recherche", "Autre offre, autre ville ou toute la France.", "/recherche", "Nouvelle recherche"];

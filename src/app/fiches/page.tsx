@@ -20,8 +20,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const l = choisi ? tous.filter((f) => f.statut === choisi) : tous, combien = (s: Statut) => tous.filter((f) => f.statut === s).length, etapes = Object.entries(STATUTS) as [Statut, string][], reste = u.credits - u.utilises;
   // Ce que veut dire le chiffre des crédits, là où on se pose la question
   const plus = <section className="panneau encore"><div><h2>{reste ? `Vous pouvez en débloquer ${reste} de plus` : "Vous avez utilisé tous vos crédits"}</h2>
-    <p>{reste ? derniere ? `Elles ne sont pas encore choisies. ${derniere.n > 1 ? `${derniere.n} entreprises attendent` : "Une entreprise attend"} dans votre dernière recherche, prenez celles qui vous plaisent.` : "Lancez une recherche, puis choisissez celles qui vous plaisent." : "Vos entreprises restent ici, avec leur suivi."}</p></div>
-    {reste > 0 && <Link className="bouton" href={derniere ? `/recherche/${derniere.id}` : "/recherche"}>{derniere ? "Choisir dans la liste" : "Lancer une recherche"}</Link>}</section>;
+    <p>{reste ? derniere ? `Elles ne sont pas encore choisies. ${derniere.n > 1 ? `${derniere.n} entreprises attendent` : "Une entreprise attend"} dans votre dernière recherche, prenez celles qui vous plaisent.` : "Lancez une recherche, puis choisissez celles qui vous plaisent." : "Vos entreprises restent ici, avec leur suivi. Dites-nous si vous continuez, et ce qu'on doit améliorer."}</p></div>
+    {reste > 0 && <Link className="bouton" href={derniere ? `/recherche/${derniere.id}` : "/recherche"}>{derniere ? "Choisir dans la liste" : "Lancer une recherche"}</Link>}{reste === 0 && <Link className="bouton" href="/bilan">Et maintenant ?</Link>}</section>;
   return <div className="large">
     <div className="entete"><div><h1>Mes entreprises</h1><p className="sous">Celles que vous avez débloquées, et où vous en êtes avec chacune</p></div>{tous.length > 0 && <a className="bouton simple" href="/fiches/export">Télécharger pour Excel</a>}</div>
     {!tous.length ? plus : <>

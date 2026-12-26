@@ -21,14 +21,14 @@ function Lueur() {
 }
 const JeVends = ({ id }: { id: string }) => <form action="/inscription" className="je-vends"><label htmlFor={id}>Je vends</label><input id={id} name="offre" maxLength={300} autoComplete="off" placeholder="des sites internet" /><button className="brille">Trouver mes clients</button></form>;
 
-function Ouverture({ clients }: { clients: number }) {
+function Ouverture({ clients, places }: { clients: number; places: number }) {
   const ref = useRef<HTMLElement>(null), calme = useReducedMotion(), { scrollYProgress: p } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const incline = useTransform(p, [.12, .45], [calme ? 0 : 16, 0]), monte = useTransform(p, [.1, .6], [0, calme ? 0 : -50]);
   const entre = (d: number) => ({ initial: calme ? false as const : { opacity: 0, y: 26, filter: "blur(8px)" }, animate: { opacity: 1, y: 0, filter: "blur(0px)" }, transition: { duration: .9, delay: d, ease: [.2, .7, .2, 1] as const } });
   return <section className="l-ouverture" ref={ref}>
     <div className="l-faisceaux" aria-hidden="true"><i /><i /><i /></div>
     <div className="l-dire">
-      <motion.p className="l-pastille" {...entre(.05)}><b>Offert</b>{clients} entreprises, sans carte bancaire</motion.p>
+      <motion.p className="l-pastille" {...entre(.05)}><b>Offert</b>{clients} entreprises, {places ? `encore ${places} place${places > 1 ? "s" : ""}` : "sans carte bancaire"}</motion.p>
       <motion.h1 {...entre(.12)}>Trouvez qui achète.</motion.h1>
       <motion.p className="l-sous" {...entre(.2)}>Écrivez ce que vous vendez. Flair trouve les entreprises françaises qui ont une raison de l’acheter en ce moment, et comment les joindre.</motion.p>
       <motion.div className="l-champ" {...entre(.28)}><JeVends id="offre" /></motion.div>
@@ -60,9 +60,9 @@ const QUESTIONS: [string, string][] = [
   ["Et les entreprises qui ne veulent pas être démarchées ?", "Elles sont écartées. Toute entreprise peut aussi se retirer de Flair en une minute."],
 ];
 
-export function Vitrine({ clients, activites }: { clients: number; activites: string[] }) {
+export function Vitrine({ clients, places, activites }: { clients: number; places: number; activites: string[] }) {
   const ruban = activites.filter((a) => a.length < 24).slice(0, 26);
-  return <div className="l"><Lueur /><Ouverture clients={clients} />
+  return <div className="l"><Lueur /><Ouverture clients={clients} places={places} />
 
     <section className="l-ruban"><p>{activites.length} activités à viser, du restaurant au cabinet d’architecte</p><div aria-hidden="true"><ul>{[...ruban, ...ruban].map((a, i) => <li key={i}>{a}</li>)}</ul></div></section>
 
@@ -89,7 +89,7 @@ export function Vitrine({ clients, activites }: { clients: number; activites: st
     <section className="l-cadre l-bloc" id="prix"><Allume className="l-titre"><h2>Commencez sans payer.</h2><p>Essayez sur de vraies entreprises de votre zone. Vous déciderez après.</p></Allume>
       <div className="l-prix">
         <Allume className="l-carte" delai={.08}><h3>Solo</h3><p className="gros">Bientôt</p><p>Pour trouver des clients chaque mois quand on travaille seul.</p><span className="bouton simple" aria-disabled="true">Pas encore ouvert</span><ul className="coche"><li>De nouvelles entreprises chaque mois</li><li>Recherche et filtres</li><li>Suivi et export pour Excel</li></ul></Allume>
-        <Allume className="l-carte l-phare"><h3>Découverte</h3><p className="gros">0 €</p><p>{clients} entreprises à débloquer, une seule fois, sans carte bancaire.</p><Link className="brille" href="/inscription">Créer mon compte</Link><ul className="coche"><li>{clients} entreprises complètes</li><li>Recherche et filtres</li><li>Suivi et export pour Excel</li><li>Toutes les activités</li></ul></Allume>
+        <Allume className="l-carte l-phare"><h3>Découverte</h3><p className="gros">0 €</p><p>{clients} entreprises à débloquer, une seule fois, sans carte bancaire.{places > 0 && ` Réservé aux 30 premiers comptes, encore ${places} place${places > 1 ? "s" : ""}.`}</p><Link className="brille" href="/inscription">Créer mon compte</Link><ul className="coche"><li>{clients} entreprises complètes</li><li>Recherche et filtres</li><li>Suivi et export pour Excel</li><li>Toutes les activités</li></ul></Allume>
         <Allume className="l-carte" delai={.16}><h3>Pro</h3><p className="gros">Bientôt</p><p>Pour ceux qui prospectent toutes les semaines.</p><span className="bouton simple" aria-disabled="true">Pas encore ouvert</span><ul className="coche"><li>Davantage d’entreprises chaque mois</li><li>Recherche et filtres</li><li>Suivi et export pour Excel</li></ul></Allume></div></section>
 
     <section className="l-cadre l-bloc l-questions" id="questions"><Allume><h2>Vos questions</h2></Allume><Allume delai={.08}>{QUESTIONS.map(([q, r], i) => <details key={q} open={i === 0}><summary>{q}</summary><p>{r}{i === 4 && <> <Link href="/retrait">Retirer mon entreprise</Link></>}</p></details>)}</Allume></section>

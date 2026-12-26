@@ -18,8 +18,11 @@ export const REGLAGES = {
   joursSession: 30,
   joursConservation: 90,
   resultatsAffiches: 200,
-  sitesVerifies: 80,
+  sitesVerifies: 110,
 };
+
+/** Offre de lancement : les premiers comptes reçoivent plus de crédits, en échange de leur avis. */
+export const LANCEMENT = { places: 30, credits: 15 };
 
 /** Ce qui protège les sources gratuites et garde la facture à zéro. */
 export const LIMITES = {

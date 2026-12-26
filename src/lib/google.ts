@@ -1,6 +1,6 @@
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 import { tx, maintenant, type Tx } from "./db";
-import { OFFRES } from "./config";
+import { creditsDeBienvenue } from "./lancement";
 
 export type Profil = { sub: string; email: string };
 const cles = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
@@ -15,7 +15,7 @@ async function relier(t: Tx, p: Profil): Promise<number> {
   const connu = await t.un<{ id: number }>("select id from utilisateurs where google=$1", [p.sub]);
   if (connu) return connu.id;
   const u = await t.un<{ id: number; verifie: boolean; google: string | null }>("select id,verifie,google from utilisateurs where email=$1", [p.email]);
-  if (!u) return (await t.un<{ id: number }>("insert into utilisateurs(email,google,verifie,cree,credits) values($1,$2,true,$3,$4) returning id", [p.email, p.sub, maintenant(), OFFRES.gratuit.fiches]))!.id;
+  if (!u) { const b = await creditsDeBienvenue(t, p.email); return (await t.un<{ id: number }>("insert into utilisateurs(email,google,verifie,cree,credits,lancement) values($1,$2,true,$3,$4,$5) returning id", [p.email, p.sub, maintenant(), b.credits, b.lancement]))!.id; }
   if (u.google) throw new Error("Cette adresse est déjà reliée à un autre compte Google");
   // Compte créé avec cette adresse mais jamais confirmé : on lui retire l'accès avant de relier.
   if (!u.verifie) {

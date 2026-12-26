@@ -15,13 +15,13 @@ export default async function Page() {
   await exigerAdmin();
   await charger(true);
   const n = (await un<{ c: number; p: number; fi: number }>("select count(*)::int c, count(*) filter (where offre<>'gratuit')::int p, coalesce(sum(utilises),0)::int fi from utilisateurs where email not like '%@flair.invalid' and email not like 'ancien-%'"))!;
-  const [avis, jour] = await Promise.all([sql<{ id: number; email: string; page: string; texte: string; cree: string }>("select a.id,u.email,a.page,a.texte,a.cree from avis a join utilisateurs u on u.id=a.utilisateur order by a.id desc limit 50"), recherchesDuJour()]);
+  const [avis, jour] = await Promise.all([sql<{ id: number; email: string; page: string; texte: string; cree: string; contact: string | null; suite: string | null }>("select a.id,u.email,a.page,a.texte,a.cree,a.contact,a.suite from avis a join utilisateurs u on u.id=a.utilisateur order by a.id desc limit 50"), recherchesDuJour()]);
   const test = lire("stripe_cle").includes("_test_");
   return <div className="etroit texte"><h1>Pilotage de Flair</h1>
     <p className="sous">Cette page n'est visible que par vous.</p>
     <dl className="infos"><div><dt>Comptes</dt><dd>{n.c}, dont {n.p} abonné{n.p > 1 ? "s" : ""}</dd></div><div><dt>Entreprises débloquées</dt><dd>{n.fi}</dd></div><div><dt>Recherches du jour</dt><dd>{jour} sur {LIMITES.recherchesTous} au maximum</dd></div></dl>
     <h2>Avis reçus</h2>
-    {avis.length ? <ul className="avis-recus">{avis.map((a) => <li key={a.id}><p>{a.texte}</p><small>{a.email}, {dateFr(a.cree)}, page {a.page}</small></li>)}</ul> : <p className="info">Aucun avis pour l'instant. Ils arrivent ici dès qu'un utilisateur touche « Donner mon avis ».</p>}
+    {avis.length ? <ul className="avis-recus">{avis.map((a) => <li key={a.id}><p>{a.texte}</p><small>{a.email}, {dateFr(a.cree)}, {a.suite ? `bilan, ${{ resultat: "a eu un résultat", sans_reponse: "contacté sans réponse", pas_encore: "n'a pas encore contacté" }[a.contact ?? ""] ?? ""}, ${{ solo: "veut Solo", pro: "veut Pro", non: "s'arrête" }[a.suite] ?? ""}` : `page ${a.page}`}</small></li>)}</ul> : <p className="info">Aucun avis pour l'instant. Ils arrivent ici dès qu'un utilisateur touche « Donner mon avis ».</p>}
     <h2>Services à relier</h2>
     <Partie titre="Connexion avec Google" actif={googleActif()} oui="Relié">
       <p>Dans Google Cloud, créez un client OAuth de type application Web, avec cette adresse de retour.</p>

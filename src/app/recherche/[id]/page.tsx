@@ -9,7 +9,7 @@ import { anciennete, dateFr, joursDepuis } from "@/lib/dates";
 import { phraseSignal, VIFS } from "@/lib/score";
 import { TOUTES } from "@/lib/metiers";
 import { REGLAGES } from "@/lib/config";
-import { charger, paiementActif } from "@/lib/reglages";
+import { charger } from "@/lib/reglages";
 import { depuisBase, siteDeLigne, type LigneSite, type Recherche } from "@/lib/moteur";
 import { besoinDe, phraseSite } from "@/lib/besoin";
 import { budgetDe, euros } from "@/lib/budget";
@@ -74,7 +74,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <p className="rappel">{rappel}</p>
     {r.erreur && <p className="erreur" role="alert">{r.erreur}</p>}
     {!lignes.length && <p>Aucune entreprise ne correspond à ces activités ici. <Link href="/recherche">Élargissez avec d'autres activités ou une zone plus grande.</Link></p>}
-    {lignes.length > 0 && <p className="info credits">{reste ? <><b>Le nom est caché.</b> Débloquez-le pour 1 crédit, avec l'adresse et le contact publié. Il vous en reste {reste}.</> : <><b>Vous avez utilisé vos {u.credits} crédits.</b> Vos entreprises sont dans <Link href="/fiches">Mes entreprises</Link>.</>} {reste === 0 && u.offre === "gratuit" && paiementActif() && <Link href="/reglages#formule">En avoir plus</Link>}</p>}
+    {lignes.length > 0 && <p className="info credits">{reste ? <><b>Le nom est caché.</b> Débloquez-le pour 1 crédit, avec l'adresse et le contact publié. Il vous en reste {reste}.</> : <><b>Vous avez utilisé vos {u.credits} crédits.</b> Vos entreprises sont dans <Link href="/fiches">Mes entreprises</Link>.</>} {reste === 0 && <Link href="/bilan">Continuer, ou nous dire ce qui manque</Link>}</p>}
     {lignes.length > 0 && <div className="mesures">
       <div className="panneau mesure"><span>Viennent de changer</span><b>{lignes.filter((l) => l.vif).length}</b><small>propriétaire, adresse, direction, création</small></div>
       <div className="panneau mesure"><span>Joignables</span><b>{lignes.filter((l) => l.tel || l.email).length}</b><small>par téléphone ou e-mail</small></div>

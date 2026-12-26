@@ -16,6 +16,7 @@ import * as evts from "./sources/evenements";
 import { marches as lireMarches } from "./sources/boamp";
 import { recruteurs } from "./sources/emploi";
 import { preparerLieux, trouverLieu } from "./sources/osm";
+import { completerContacts, contactsDe, graines, type Contact } from "./sources/joignables";
 
 export type Sources = { annonces: typeof bodacc.annonces; parSiren: typeof annuaire.parSiren; parActivite: typeof annuaire.parActivite; site: (c: Cible) => Promise<Site>;
   evenements: typeof evts.evenements; changements: typeof evts.changements; historique: typeof evts.historique; marches: typeof lireMarches; recruteurs: typeof recruteurs; preparerLieux: (dep: string) => Promise<number> };
@@ -41,19 +42,19 @@ async function parGroupe<T>(liste: T[], n: number, f: (x: T) => Promise<void>) {
 /** Au-delà de deux millions d'euros ou de vingt salariés, un site introuvable porte sûrement un autre nom : on ne prétend pas qu'il manque. */
 export const grande = (e: Entreprise) => (e.ca ?? 0) > 2_000_000 || ["12", "21", "22", "31"].includes(e.effectif ?? "");
 /** Regarde le site et les coordonnées des meilleures entreprises. Le résultat est gardé 30 jours. */
-async function verifierSites(liste: Entreprise[], sources: Sources, ref: Date, fin: number) {
+async function verifierSites(liste: Entreprise[], sources: Sources, ref: Date, fin: number, contacts = new Map<string, Contact>()) {
   const sites = new Map<string, Site>();
   await parGroupe(liste, 8, async (e) => {
     if (Date.now() > fin) return;
     const garde = await un<LigneSite>("select site_etat,site_url,site_constats,site_plus,email,tel from entreprises where siren=$1 and site_maj > $2 and (site_etat <> 'trouve' or site_plus is not null)", [e.siren, ilYA(30, ref)]);
     const connu = garde && siteDeLigne(garde);
     if (connu && !(connu.etat === "aucun" && grande(e))) { sites.set(e.siren, connu); return; }
-    const lieu = await trouverLieu(e);
+    const publie = contacts.get(e.siren), lieu = publie ?? await trouverLieu(e);
     const lu = await sources.site({ ...e, indice: lieu?.site }).catch((): Site => ({ etat: "inconnu", url: null, constats: [] }));
     const s: Site = lu.etat === "aucun" && grande(e) ? { ...lu, etat: "inconnu" } : lu;
     sites.set(e.siren, s);
     const email = s.email ?? lieu?.email ?? null, tel = s.tel ?? lieu?.tel ?? null;
-    const origine = (s.email ?? s.tel) ? "site" : (email ?? tel) ? "osm" : null;
+    const origine = (s.email ?? s.tel) ? "site" : (email ?? tel) ? publie?.source ?? "osm" : null;
     if (s.etat !== "inconnu" || origine || connu) await sql("update entreprises set site_etat=$1,site_url=$2,site_constats=$3,site_maj=$4,email=$5,tel=$6,contact_source=$7,site_plus=$8 where siren=$9", [s.etat, s.url, JSON.stringify(s.constats), maintenant(), email, tel, origine, s.plus ? JSON.stringify(s.plus) : null, e.siren]);
   });
   return sites;
@@ -91,7 +92,7 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
     const lieux = Promise.all((vaste(deps) ? [] : deps).map((d) => sources.preparerLieux(d).catch(() => 0)));
     for (const zone of zones) {
       for (const type of ["creation", "reprise"] as const)
-        await essayer(async () => suivre(await sources.annonces(type, zone, ilYA(REGLAGES.joursBodacc, ref), type === "creation" ? Math.round(REGLAGES.annoncesMax / zones.length) : vaste(deps) ? 90 : 40, mots)));
+        await essayer(async () => suivre(await sources.annonces(type, zone, ilYA(REGLAGES.joursBodacc, ref), vaste(deps) ? (type === "creation" ? 100 : 180) : type === "creation" ? Math.round(REGLAGES.annoncesMax / zones.length) : 40, mots)));
       if (large) await essayer(async () => suivre((await sources.changements(zone, ilYA(60, ref))).filter((s) => utiles.has(s.type)).slice(0, 100)));
       if (utiles.has("recrutement")) for (const { e, s } of await sources.recruteurs(codes, zone).catch(() => [])) await garder(e, s);
       await essayer(async () => {
@@ -106,6 +107,14 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
         }
       });
     }
+    // Des entreprises dont le téléphone ou l'e-mail est public : une bonne raison d'appeler ne sert à rien sans numéro
+    await essayer(async () => parGroupe(await graines(codes, deps, vaste(deps) ? 170 : 110, offre.besoin === "site"), 8, async (siren) => {
+      if (candidats.has(siren) || refuses.has(siren) || ecartees.has(siren) || Date.now() > debut + 110_000) return;
+      const connue = await enCache(siren), e = connue ? depuisBase(connue) : await sources.parSiren(siren);
+      if (!e) { ecartees.add(siren); await sql("insert into ecartees(siren,maj) values($1,$2) on conflict(siren) do update set maj=excluded.maj", [siren, maintenant()]); return; }
+      const j = joursDepuis(e.creation, ref), jeune = j !== null && j <= 545;
+      await garder(e, { siren, type: jeune ? "jeune" : "aucun", date: jeune ? e.creation : null, source: lienAnnuaire(siren) });
+    }));
     // Ce qui est arrivé à ces entreprises : on écarte celles en difficulté ou radiées, on remarque celles qui bougent
     await essayer(async () => {
       for (const ev of await sources.evenements([...candidats.keys()], ilYA(120, ref), ilYA(730, ref))) {
@@ -119,10 +128,16 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
         await sql("insert into marches(recherche,id,objet,acheteur,limite,lien) values($1,$2,$3,$4,$5,$6) on conflict do nothing", [id, m.id, m.objet, m.acheteur, m.limite, m.lien]);
     });
     await lieux;
+    const contacts = await contactsDe([...candidats.keys()]), joints = new Set(contacts.keys());
+    // À besoin égal, une entreprise joignable passe devant
+    const poids = (x: { e: Entreprise; n: { score: number } }) => x.n.score + (joints.has(x.e.siren) ? 18 : 0);
     const classer = (sites?: Map<string, Site>) => [...candidats.values()].flatMap(({ e, s }) => { const n = noter(e, s, codes, r.taille, ref, offre, sites?.get(e.siren) ?? null); return n ? [{ e, s, n }] : []; })
-      .sort((a, b) => b.n.score - a.n.score || a.e.siren.localeCompare(b.e.siren)).slice(0, 200);
+      .sort((a, b) => poids(b) - poids(a) || a.e.siren.localeCompare(b.e.siren)).slice(0, 200);
     let notes = classer();
-    notes = classer(await verifierSites(notes.slice(0, REGLAGES.sitesVerifies).map((x) => x.e), sources, ref, Math.min(Date.now() + 90_000, debut + DUREE_MAX - 20_000)));
+    const sites = await verifierSites(notes.slice(0, REGLAGES.sitesVerifies).map((x) => x.e), sources, ref, Math.min(Date.now() + 90_000, debut + DUREE_MAX - 20_000), contacts);
+    await completerContacts([...candidats.keys()]);
+    for (const { siren } of await sql<{ siren: string }>("select siren from entreprises where siren = any($1) and (tel is not null or email is not null)", [[...candidats.keys()]])) joints.add(siren);
+    notes = classer(sites);
     const panne = [...pannes].map((p, i) => (i ? p.charAt(0).toLowerCase() + p.slice(1) : p)).join(" et ");
     const verbe = pannes.size > 1 ? "ne répondent" : "ne répond";
     await tx(async (t) => {
@@ -157,7 +172,8 @@ export async function completer(siren: string, avecSite = true) {
   const sources = await sourcesActives();
   let e = depuisBase(l);
   if (!e.details) { const neuf = await auPlus(sources.parSiren(siren), 8_000); if (neuf) { await enregistrer(neuf); e = neuf; } }
-  if (avecSite && (!l.site_maj || (l.site_etat === "trouve" && !l.site_plus))) await auPlus(verifierSites([e], sources, new Date(), Date.now() + 15_000), 18_000);
+  if (avecSite && (!l.site_maj || (l.site_etat === "trouve" && !l.site_plus))) await auPlus(verifierSites([e], sources, new Date(), Date.now() + 15_000, await contactsDe([siren])), 18_000);
+  await completerContacts([siren]);
 }
 export type Etape = { date: string; texte: string; lien: string };
 /** Ce que les annonces officielles racontent d'une entreprise. Gardé sept jours. null si le BODACC ne répond pas. */

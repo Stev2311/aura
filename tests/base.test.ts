@@ -109,9 +109,9 @@ describe("Google", () => {
     await expect(verifierJetonGoogle(await jeton({ nonce: "z" }), "client", "n", lire)).rejects.toThrow();
     await expect(verifierJetonGoogle(await jeton({ email_verified: false }), "client", "n", lire)).rejects.toThrow();
   });
-  it("crée (10 fiches), retrouve, et retire l'accès de l'imposteur", async () => {
+  it("crée (15 crédits de lancement), retrouve, et retire l'accès de l'imposteur", async () => {
     const id = await relierGoogle({ sub: "g2", email: "b@b.fr" });
-    expect(await user(id)).toMatchObject({ credits: 10, verifie: true, passe: null });
+    expect(await user(id)).toMatchObject({ credits: 15, lancement: true, verifie: true, passe: null });
     expect(await relierGoogle({ sub: "g2", email: "z@z.fr" })).toBe(id);
     await sql("insert into utilisateurs(id,email,passe,cree,credits,verifie) values(5,'c@c.fr','x',$1,10,false)", [maintenant()]);
     await sql("insert into sessions values('s',5,$1)", [Date.now() + 1e10]);

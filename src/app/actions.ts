@@ -7,6 +7,7 @@ import { chiffrer, verifier } from "@/lib/passe";
 import { adresse, exiger, exigerAdmin, fermerSession, garderSeulementIci, ouvrirSession, type Utilisateur } from "@/lib/session";
 import { LIMITES, OFFRES } from "@/lib/config";
 import { refusDeChercher } from "@/lib/limites";
+import { creditsDeBienvenue } from "@/lib/lancement";
 import { activite, TAILLES } from "@/lib/naf";
 import { DEPARTEMENTS } from "@/lib/departements";
 import { cibler } from "@/lib/ciblage";
@@ -33,7 +34,7 @@ export async function inscrire(_: Etat, f: FormData): Promise<Etat> {
   await charger();
   if (!(await autorise(`inscription:${await adresse()}`, 10, 24 * HEURE))) return { valeurs, erreur: "Trop de comptes créés depuis cette connexion aujourd'hui. Réessayez demain." };
   const passe = await chiffrer(lu.data.passe);
-  const r = await un<{ id: number }>("insert into utilisateurs(email,passe,cree,credits) values($1,$2,$3,$4) on conflict(email) do nothing returning id", [lu.data.email, passe, maintenant(), OFFRES.gratuit.fiches]);
+  const r = await tx(async (t) => { const b = await creditsDeBienvenue(t, lu.data.email); return t.un<{ id: number }>("insert into utilisateurs(email,passe,cree,credits,lancement) values($1,$2,$3,$4,$5) on conflict(email) do nothing returning id", [lu.data.email, passe, maintenant(), b.credits, b.lancement]); });
   if (!r) return { valeurs, erreur: "Un compte existe déjà avec cette adresse. Connectez-vous." };
   await envoyerVerification(r.id, lu.data.email);
   await ouvrirSession(r.id);
@@ -206,6 +207,18 @@ export async function donnerAvis(_: Etat, f: FormData): Promise<Etat> {
   await sql("insert into avis(utilisateur,page,texte,cree) values($1,$2,$3,$4)", [u.id, page, texte, maintenant()]);
   revalidatePath("/pilotage");
   return { ok: "Merci, c'est bien reçu. Chaque avis est lu." };
+}
+
+/** Fin des crédits : on demande la même chose à ceux qui continuent et à ceux qui s'arrêtent. */
+export async function envoyerBilan(_: Etat, f: FormData): Promise<Etat> {
+  const u = await exiger();
+  const valeurs = { contact: champ(f, "contact"), suite: champ(f, "suite"), texte: champ(f, "texte").trim().slice(0, 2000) };
+  if (!["resultat", "sans_reponse", "pas_encore"].includes(valeurs.contact) || !["solo", "pro", "non"].includes(valeurs.suite)) return { valeurs, erreur: "Il manque une réponse." };
+  if (valeurs.texte.length < 3) return { valeurs, erreur: "Dites-nous en quelques mots ce qu'on devrait améliorer." };
+  if (!(await autorise(`avis:${u.id}`, LIMITES.avis, 24 * HEURE))) return { valeurs, erreur: "Vous en avez déjà envoyé plusieurs aujourd'hui, merci. Revenez demain." };
+  await sql("insert into avis(utilisateur,page,texte,cree,contact,suite) values($1,'/bilan',$2,$3,$4,$5)", [u.id, valeurs.texte, maintenant(), valeurs.contact, valeurs.suite]);
+  revalidatePath("/", "layout");
+  return {};
 }
 
 export async function demanderRetrait(_: Etat, f: FormData): Promise<Etat> {

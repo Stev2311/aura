@@ -42,6 +42,10 @@ export default async function Page({ params }: { params: Promise<{ siren: string
   if (!f) notFound();
   if (!f.details) { await completer(siren, false); f = await lire(u.id, siren) ?? f; }
   const e = depuisBase(f), d = e.details, site = siteDeLigne(f), budget = budgetDe(e), gagne = rentable(d ?? null), j = joursDepuis(f.signal_date), vif = VIFS.includes(f.signal);
+  const publie = await un<{ nom: string | null; reseaux: string | null; tel: string | null }>("select nom,reseaux,tel from joignables where siren=$1", [siren]);
+  // Seulement ce que l'entreprise affiche elle-même. LinkedIn et le registre s'ouvrent chez eux : on n'y recopie rien, et aucun nom de personne n'est gardé ici
+  const reseaux = [...(site?.plus?.reseaux ?? []), ...(publie?.reseaux ? JSON.parse(publie.reseaux) as { nom: string; url: string }[] : [])].filter((r, i, l) => l.findIndex((x) => x.nom === r.nom) === i);
+  const auNom = publie?.tel === f.tel && publie?.nom ? publie.nom : e.enseigne ?? e.nom;
   const metier = activite(codeConnu(e.naf, e.naf25))?.nom;
   const resultat = d?.comptes.find((c) => c.resultat !== null && c.resultat !== 0);
   const nomLieu = e.enseigne ?? e.nom, lieu = [nomLieu, e.adresse ?? e.ville].filter(Boolean).join(", ");
@@ -57,13 +61,15 @@ export default async function Page({ params }: { params: Promise<{ siren: string
         {site?.plus?.presentation && <blockquote>{site.plus.presentation}<cite>Lu sur son site</cite></blockquote>}</header>
     <section className="contact"><h2>La joindre</h2>
       <div className="joindre">
-        {f.tel && <a href={`tel:${f.tel.replace(/ /g, "")}`}><small>Appeler</small><b>{f.tel}</b></a>}
-        {f.email && <a href={`mailto:${f.email}`}><small>Écrire</small><b>{f.email}</b></a>}
+        {f.tel && <a href={`tel:${f.tel.replace(/ /g, "")}`}><small>Ligne fixe, {auNom}</small><b>{f.tel}</b></a>}
+        {f.email && <a href={`mailto:${f.email}`}><small>Boîte générale de l'entreprise</small><b>{f.email}</b></a>}
         {adresseSite && <a href={adresseSite} target="_blank" rel="noreferrer nofollow"><small>{site!.etat === "possible" ? "Site à vérifier" : "Son site"}</small><b>{hote(adresseSite)}</b></a>}
         <a href={carte} target="_blank" rel="noreferrer"><small>Google Maps</small><b>{e.adresse ?? villeLisible(e.ville)}</b></a>
         {!f.tel && !f.email && <a href={google} target="_blank" rel="noreferrer"><small>Aucun contact publié</small><b>Chercher sur Google</b></a>}
       </div>
-      {(f.tel || f.email) && <p className="note">Dites qui vous êtes, où vous avez trouvé l'entreprise, et arrêtez si elle le demande.</p>}
+      {f.tel && <p className="note">C'est l'accueil ou le standard. Demandez la personne qui s'occupe de votre sujet.</p>}
+      <p className="liens-joindre"><a href={`https://annuaire-entreprises.data.gouv.fr/dirigeants/${e.siren}`} target="_blank" rel="noreferrer">Qui la dirige</a><a href={`https://www.linkedin.com/search/results/companies/?keywords=${encodeURIComponent(nomLieu)}`} target="_blank" rel="noreferrer">La chercher sur LinkedIn</a>{reseaux.map((r) => <a key={r.nom} href={r.url} target="_blank" rel="noreferrer nofollow">{r.nom}</a>)}</p>
+      {(f.tel || f.email) && <p className="note">Dites qui vous êtes et où vous avez trouvé l'entreprise. Si elle ne veut plus être contactée, arrêtez et notez-le dans le suivi.</p>}
     </section>
     <article>
 
@@ -101,7 +107,7 @@ export default async function Page({ params }: { params: Promise<{ siren: string
         {(d?.labels.length ?? 0) > 0 && <div><dt>Labels</dt><dd>{d!.labels.join(", ")}</dd></div>}
       </dl></section>
 
-      <p className="note">Trouvée dans <a href={f.source} rel="noreferrer" target="_blank">{nomSource}</a>. <a href={`https://annuaire-entreprises.data.gouv.fr/entreprise/${e.siren}`} target="_blank" rel="noreferrer">Voir sa page officielle</a>. Informations relevées le {dateFr(f.maj)}.{f.contact_source === "site" ? " Coordonnées lues sur son site." : f.contact_source === "osm" ? <> Coordonnées © les contributeurs d'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>.</> : null}</p>
+      <p className="note">Trouvée dans <a href={f.source} rel="noreferrer" target="_blank">{nomSource}</a>. <a href={`https://annuaire-entreprises.data.gouv.fr/entreprise/${e.siren}`} target="_blank" rel="noreferrer">Voir sa page officielle</a>. Informations relevées le {dateFr(f.maj)}.{f.contact_source === "site" ? " Coordonnées lues sur son site." : f.contact_source === "osm" ? <> Coordonnées © les contributeurs d'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>.</> : f.contact_source === "rge" ? " Coordonnées publiées par l'ADEME, dans la liste des professionnels certifiés RGE." : null}</p>
     </article>
     <div className="agir">
       <section><h2>Suivi</h2>
