@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
   const restantes = await recherchesRestantes(u);
   return <div className="large"><Etapes ici={1} />
     <div className="travail"><section><div><h1>Que vendez-vous ?</h1><p className="sous">{restantes ? `Encore ${restantes} recherche${restantes > 1 ? "s" : ""} aujourd'hui. Chercher ne coûte aucun crédit.` : "Vous avez fait vos recherches du jour. Vous pouvez préparer la suivante et la lancer demain."}</p></div>
-      <NouvelleRecherche offre={typeof offre === "string" ? offre.slice(0, 300) : passees[0]?.offre ?? ""} departements={DEPARTEMENTS} tailles={Object.entries(TAILLES).map(([code, t]) => ({ code, nom: t.nom }))} /></section>
+      <NouvelleRecherche offre={typeof offre === "string" ? offre.slice(0, 300) : u.offre_defaut ?? passees[0]?.offre ?? ""} zone={u.zone_defaut ? JSON.parse(u.zone_defaut) as string[] : []} departements={DEPARTEMENTS} tailles={Object.entries(TAILLES).map(([code, t]) => ({ code, nom: t.nom }))} /></section>
     <aside><h2>{passees.length ? "Vos recherches" : "Comment ça marche"}</h2>
       {passees.length ? <ul className="passees">{passees.map((r) => <li key={r.id}><Link href={`/recherche/${r.id}`}>{r.offre}</Link>
         <span>{nomZone(JSON.parse(r.departements) as string[])}, {dateFr(r.cree)}</span><b>{ETATS[r.etat] ?? `${r.n} entreprise${r.n > 1 ? "s" : ""}`}</b></li>)}</ul>

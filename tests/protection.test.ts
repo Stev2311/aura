@@ -67,3 +67,14 @@ describe("toute la France", () => {
     const r = await recherche(1, "en_cours"); await lancer(r, s); expect(await sql("select 1 from resultats where recherche=$1", [r])).toHaveLength(2); expect(n).toBe(1);
   });
 });
+
+describe("adresse du propriétaire", () => {
+  it("libérée une seule fois, l'ancien compte garde ses données, le nouveau n'est jamais touché", async () => {
+    process.env.ADMIN_EMAIL = "chef@essai.fr"; const g = globalThis as unknown as { prete?: Promise<void> };
+    await sql("delete from travaux"); await sql("insert into utilisateurs(id,email,passe,cree,credits,utilises,admin) values(7,'chef@essai.fr','x','2026-12-25T00:00:00Z',10,1,true)"); await sql("insert into sessions values('s7',7,$1)", [Date.now() + 1e9]);
+    g.prete = undefined; await sql("select 1");
+    expect(await un("select email,admin,utilises from utilisateurs where id=7")).toEqual({ email: "ancien-7-chef@essai.fr", admin: false, utilises: 1 }); expect(await sql("select 1 from sessions")).toHaveLength(0);
+    await sql("insert into utilisateurs(id,email,passe,cree,credits) values(8,'chef@essai.fr','x','2026-12-26T21:45:00Z',10)"); g.prete = undefined; await sql("select 1");
+    expect((await un<{ email: string }>("select email from utilisateurs where id=8"))!.email).toBe("chef@essai.fr"); delete process.env.ADMIN_EMAIL;
+  });
+});

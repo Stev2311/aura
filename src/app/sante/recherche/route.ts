@@ -1,0 +1,25 @@
+import { after } from "next/server";
+import { autorise, maintenant, sql, un } from "@/lib/db";
+import { lancer, sourcesActives } from "@/lib/moteur";
+export const dynamic = "force-dynamic";
+export const maxDuration = 300;
+
+/** Contrôle du service : une vraie recherche sur toute la France, trois fois par jour au plus. On ne montre que des nombres, jamais une entreprise. */
+async function controler() {
+  const debut = Date.now(), adresse = "controle@flair.invalid"; // compte technique, sans mot de passe ni crédit : personne ne peut s'y connecter
+  await sql("insert into utilisateurs(email,cree,credits) values($1,$2,0) on conflict(email) do nothing", [adresse, maintenant()]);
+  const r = (await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,cree,etat,lancee) select id,'Je crée des sites internet','[]',$2,'toutes',$3,'en_cours',$3 from utilisateurs where email=$1 returning id", [adresse, JSON.stringify(["56.10A", "96.02A", "43.22A", "43.21A", "81.30Z"]), maintenant()]))!.id;
+  await lancer(r, await sourcesActives());
+  const b = await un(`select r.etat,r.erreur,count(x.siren)::int trouvees,count(*) filter (where e.tel is not null)::int telephone,count(*) filter (where e.email is not null)::int email,count(*) filter (where e.tel is not null or e.email is not null)::int joignables,
+    count(distinct e.departement)::int departements,count(*) filter (where e.site_etat='aucun')::int sans_site,count(*) filter (where x.signal in ('creation','reprise','demenagement','capital','direction','recrutement'))::int changements,count(*) filter (where x.signal='reprise')::int reprises
+    from recherches r left join resultats x on x.recherche=r.id left join entreprises e on e.siren=x.siren where r.id=$1 group by r.id`, [r]);
+  await sql("delete from recherches where id=$1", [r]);
+  await sql("insert into travaux(cle,valeur,maj) values('controle',$1,$2) on conflict(cle) do update set valeur=excluded.valeur, maj=excluded.maj", [JSON.stringify({ ...b, secondes: Math.round((Date.now() - debut) / 1000) }), maintenant()]);
+}
+export async function GET() {
+  const dernier = await un<{ valeur: string; maj: string }>("select valeur,maj from travaux where cle='controle'");
+  const vieux = !dernier || Date.now() - Date.parse(dernier.maj) > 3_600_000;
+  const lance = vieux && await autorise("controle", 3, 86_400_000);
+  if (lance) after(() => controler().catch((e) => console.error("Contrôle", e)));
+  return Response.json({ dernier: dernier ? { ...JSON.parse(dernier.valeur), le: dernier.maj } : null, en_cours: lance });
+}

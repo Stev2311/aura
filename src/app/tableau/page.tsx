@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { reparer, sql } from "@/lib/db";
 import { exiger } from "@/lib/session";
 import type { Statut } from "@/lib/fiches";
@@ -21,6 +22,7 @@ const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 export default async function Page() {
   const u = await exiger();
+  if (!u.accueil && !u.utilises) redirect("/bienvenue");
   await reparer();
   const [recherches, fiches, [compte]] = await Promise.all([
     sql<{ id: number; offre: string; departements: string; etat: string; n: number }>("select r.id,r.offre,r.departements,r.etat,(select count(*)::int from resultats x where x.recherche=r.id) n from recherches r where r.utilisateur=$1 order by r.id desc limit 4", [u.id]),
@@ -31,11 +33,11 @@ export default async function Page() {
   // Le nom des entreprises non débloquées n'est même pas lu ici
   const liste = derniere ? await sql<Trouvee>(`select x.rang,x.signal,x.signal_date,e.naf,e.naf25,e.ville,(e.tel is not null) tel,(e.email is not null) email,exists(select 1 from fiches f where f.utilisateur=$1 and f.siren=x.siren) ouverte
     from resultats x join entreprises e using(siren) where x.recherche=$2 order by x.rang`, [u.id, derniere.id]) : [];
-  const heure = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Paris" }).format(new Date())), salut = heure >= 18 || heure < 5 ? "Bonsoir" : "Bonjour";
+  const heure = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Paris" }).format(new Date())), salut = heure >= 18 || heure < 5 ? "Bonsoir" : "Bonjour", nomme = u.prenom ? `${salut} ${u.prenom}` : salut;
 
-  if (!trouvees && !fiches.length) return <div className="large"><div className="haut-page"><h1>{salut}</h1></div>
+  if (!trouvees && !fiches.length) return <div className="large"><div className="haut-page"><h1>{nomme}</h1></div>
     <section className="panneau bienvenue"><h2>Que vendez-vous ?</h2><p>Dites-le en quelques mots. Flair cherche les entreprises qui ont une raison de l'acheter en ce moment.</p>
-      <form action="/recherche" className="je-vends"><label htmlFor="offre">Je vends</label><input id="offre" name="offre" maxLength={300} autoComplete="off" placeholder="des sites internet" /><button className="brille">Commencer</button></form>
+      <form action="/recherche" className="je-vends"><label htmlFor="offre">Je vends</label><input id="offre" name="offre" maxLength={300} autoComplete="off" defaultValue={u.offre_defaut ?? ""} placeholder="des sites internet" /><button className="brille">Commencer</button></form>
       {recherches.length > 0 && <p className="note"><Link href={`/recherche/${recherches[0]!.id}`}>Reprendre ma dernière recherche</Link></p>}</section>
     <ol className="suite"><li><b>Flair vous montre une liste</b><p>L'activité, la ville et la raison de contacter chaque entreprise. Son nom est caché.</p></li>
       <li><b>Vous débloquez celles qui vous plaisent</b><p>1 crédit donne le nom, l'adresse et le contact publié. Vous en avez {reste} offerts.</p></li>
@@ -56,7 +58,7 @@ export default async function Page() {
     ["Clients", clients, clients ? "elles ont dit oui" : "bientôt la première", "/fiches?statut=client"]];
 
   return <div className="large">
-    <div className="haut-page"><h1>{salut}</h1><Link className="bouton simple" href="/recherche">Nouvelle recherche</Link></div>
+    <div className="haut-page"><h1>{nomme}</h1><Link className="bouton simple" href="/recherche">Nouvelle recherche</Link></div>
     <section className="maintenant"><div><small>À faire maintenant</small><h2>{quoi}</h2><p>{pourquoi}</p></div><Link className="bouton" href={ou!}>{bouton}</Link></section>
     <ol className="parcours-app">{parcours.map(([t, n, d, h]) => <li key={t}><Link href={h} className="panneau"><span>{t}</span><b>{n}</b><small>{d}</small></Link></li>)}</ol>
     <div className="bord">

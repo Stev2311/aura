@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { abonner, choisirPasse, confirmerAdresse, connecter, demanderNouveauPasse, demanderRetrait, devenirAdmin, gererAbonnement, inscrire, proposer, relierClaude, relierEmploi, relierEmail, relierGoogleReglage, relierStripe, renvoyerVerification, supprimerCompte } from "@/app/actions";
 import { Bouton, Formulaire } from "./formulaire";
+import { ChoixZone } from "./zone";
 
 function Compte({ v, nouveau }: { v: Record<string, string>; nouveau: boolean }) {
   return <>
@@ -37,21 +38,14 @@ export const Retrait = () => (
   </Formulaire>);
 
 const EXEMPLES = ["Je crée des sites internet", "Je nettoie des bureaux", "Je suis comptable", "Je vends des assurances", "Je pose des enseignes"];
-export function NouvelleRecherche({ offre, departements, tailles }: { offre: string; departements: { code: string; nom: string }[]; tailles: { code: string; nom: string }[] }) {
-  const [choisis, setChoisis] = useState<string[]>([]), champ = useRef<HTMLTextAreaElement>(null);
-  const nom = (c: string) => departements.find((d) => d.code === c)?.nom ?? c;
+export function NouvelleRecherche({ offre, zone, departements, tailles }: { offre: string; zone: string[]; departements: { code: string; nom: string }[]; tailles: { code: string; nom: string }[] }) {
+  const champ = useRef<HTMLTextAreaElement>(null);
   return (
     <Formulaire action={proposer} className="pile demande" initial={{ offre, taille: "toutes" }}>{(v) => <>
       <div className="question"><label>Votre offre, en une phrase
         <textarea ref={champ} name="offre" rows={2} maxLength={300} required defaultValue={v.offre} placeholder="Je crée des sites internet pour les restaurants" /></label>
         <div className="exemples"><span>Par exemple</span>{EXEMPLES.map((e) => <button key={e} type="button" onClick={() => { if (champ.current) { champ.current.value = e; champ.current.focus(); } }}>{e}</button>)}</div></div>
-      <div className="question"><label>Où cherchez-vous ?<small>{choisis.length ? `Seulement dans ${choisis.length > 1 ? `ces ${choisis.length} départements` : "ce département"}` : "Partout en France. Choisissez un département pour resserrer"}</small>
-        <select value="" onChange={(e) => { const c = e.target.value; if (c) setChoisis((l) => (l.includes(c) ? l : [...l, c])); }}>
-          <option value="">{choisis.length ? "Ajouter un département" : "Toute la France"}</option>
-          {departements.filter((d) => !choisis.includes(d.code)).map((d) => <option key={d.code} value={d.code}>{d.code} {d.nom}</option>)}
-        </select></label>
-        {choisis.length > 0 && <ul className="choisis">{choisis.map((c) => <li key={c}><input type="hidden" name="departement" value={c} />{nom(c)}
-          <button type="button" onClick={() => setChoisis((l) => l.filter((x) => x !== c))} aria-label={`Retirer ${nom(c)}`}>×</button></li>)}</ul>}</div>
+      <div className="question"><ChoixZone departements={departements} initial={zone} /></div>
       <details className="question precisions"><summary>Préciser, si vous voulez</summary>
         <label>Votre prix<small>Pour une vente, sur un an. Flair montre d'abord celles qui peuvent le payer</small><input name="prix" inputMode="numeric" maxLength={9} defaultValue={v.prix} placeholder="1500" /></label>
         <label>Des clients en tête ?<small>Sinon Flair propose</small><input name="clients" maxLength={200} defaultValue={v.clients} placeholder="Restaurants, traiteurs" /></label>

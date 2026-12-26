@@ -55,6 +55,11 @@ alter table entreprises add column if not exists historique text;
 alter table entreprises add column if not exists historique_maj text;
 alter table resultats add column if not exists rang integer;
 update resultats r set rang=n.rang from (select recherche,siren,row_number() over (partition by recherche order by score desc, signal_date desc, siren) rang from resultats where recherche in (select recherche from resultats where rang is null)) n where r.rang is null and n.recherche=r.recherche and n.siren=r.siren;
+alter table utilisateurs add column if not exists prenom text;
+alter table utilisateurs add column if not exists societe text;
+alter table utilisateurs add column if not exists offre_defaut text;
+alter table utilisateurs add column if not exists zone_defaut text;
+alter table utilisateurs add column if not exists accueil text;
 create table if not exists ecartees(siren text primary key, maj text not null);
 create table if not exists lieux(departement text not null, nom text not null, cle text not null, lat double precision not null, lon double precision not null, site text, tel text, email text);
 create index if not exists i_lieux on lieux(departement, cle);
@@ -63,6 +68,7 @@ create table if not exists marches(
   recherche integer not null references recherches(id) on delete cascade, id text not null, objet text not null, acheteur text not null, limite text not null, lien text not null,
   primary key(recherche, id));
 create table if not exists avis(id serial primary key, utilisateur integer not null references utilisateurs(id) on delete cascade, page text not null, texte text not null, cree text not null);
+create table if not exists travaux(cle text primary key, valeur text not null, maj text not null);
 create table if not exists compteurs(cle text primary key, total integer not null, expire bigint not null);
 `;
 
@@ -90,9 +96,27 @@ async function verifierEspace() {
   const { rows } = await bassin().query("select current_schema() as espace");
   if (rows[0]?.espace !== ESPACE) throw new Error("Espace de base incorrect");
 }
+/**
+ * Demandé par le propriétaire le 26 décembre 2026 : repartir d'un compte neuf avec la même adresse.
+ * L'ancien compte est mis de côté, pas effacé. Ne se fait qu'une fois, et jamais sur un compte créé après.
+ */
+async function libererAdresse() {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase(); if (!email) return;
+  const c = await bassin().connect();
+  try {
+    await c.query("begin");
+    const fait = await c.query("insert into travaux(cle,valeur,maj) values('liberer-adresse','fait',$1) on conflict(cle) do nothing returning cle", [new Date().toISOString()]);
+    if (fait.rowCount) {
+      const u = await c.query("update utilisateurs set email='ancien-'||id||'-'||email, admin=false, google=null where email=$1 and cree < '2026-12-26T21:30:00Z' returning id", [email]);
+      for (const { id } of u.rows) await c.query("delete from sessions where utilisateur=$1", [id]);
+      console.log(`Adresse du propriétaire libérée, ${u.rowCount} compte mis de côté`);
+    }
+    await c.query("commit");
+  } catch (e) { await c.query("rollback").catch(() => {}); throw e; } finally { c.release(); }
+}
 /** Crée les tables une seule fois par instance. Le verrou évite que deux instances les créent en même temps. */
 export function pret(): Promise<void> {
-  if (!g.prete) g.prete = (async () => { await bassin().query(`select pg_advisory_lock(7300124); create schema if not exists ${ESPACE}; select pg_advisory_unlock(7300124);`); await verifierEspace(); await bassin().query(`begin; select pg_advisory_xact_lock(7300124); ${SCHEMA} commit;`); })().catch((e) => { g.prete = undefined; throw e; });
+  if (!g.prete) g.prete = (async () => { await bassin().query(`select pg_advisory_lock(7300124); create schema if not exists ${ESPACE}; select pg_advisory_unlock(7300124);`); await verifierEspace(); await bassin().query(`begin; select pg_advisory_xact_lock(7300124); ${SCHEMA} commit;`); await libererAdresse(); })().catch((e) => { g.prete = undefined; throw e; });
   return g.prete;
 }
 

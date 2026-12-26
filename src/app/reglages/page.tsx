@@ -1,40 +1,39 @@
-import { sql, un } from "@/lib/db";
-import { LIMITES } from "@/lib/config";
-import { recherchesDuJour } from "@/lib/limites";
+import Link from "next/link";
+import { un } from "@/lib/db";
+import { exiger } from "@/lib/session";
+import { OFFRES } from "@/lib/config";
 import { dateFr } from "@/lib/dates";
-import { exigerAdmin } from "@/lib/session";
-import { PRODUIT } from "@/lib/config";
-import { adresseSite, charger, emailActif, googleActif, lire, paiementActif } from "@/lib/reglages";
-import { iaActive } from "@/lib/claude";
-import { ReglageClaude, ReglageEmploi, ReglageEmail, ReglageGoogle, ReglageStripe } from "@/composants/champs";
+import { DEPARTEMENTS } from "@/lib/departements";
+import { parJour, recherchesRestantes } from "@/lib/limites";
+import { charger, emailActif, paiementActif } from "@/lib/reglages";
+import { deconnecter } from "../actions";
+import { Abonner, Gerer, Renvoyer, Suppression } from "@/composants/champs";
+import { MonActivite, MonAdresse, MonPasse, MonProfil, AutresAppareils } from "@/composants/reglages";
 export const metadata = { title: "Réglages" };
 
-const Partie = ({ titre, actif, oui, children }: { titre: string; actif: boolean; oui: string; children: React.ReactNode }) =>
-  <details className="reglage" open={!actif}><summary><h2>{titre}</h2><span className={actif ? "oui" : undefined}>{actif ? oui : "À relier"}</span></summary>{children}</details>;
-export default async function Page() {
-  await exigerAdmin();
-  await charger(true);
-  const n = (await un<{ c: number; p: number; fi: number }>("select count(*)::int c, count(*) filter (where offre<>'gratuit')::int p, coalesce(sum(utilises),0)::int fi from utilisateurs"))!;
-  const [avis, jour] = await Promise.all([sql<{ id: number; email: string; page: string; texte: string; cree: string }>("select a.id,u.email,a.page,a.texte,a.cree from avis a join utilisateurs u on u.id=a.utilisateur order by a.id desc limit 50"), recherchesDuJour()]);
-  const test = lire("stripe_cle").includes("_test_");
-  return <div className="etroit texte"><h1>Réglages</h1>
-    <p className="sous">Cette page n'est visible que par vous.</p>
-    <dl className="infos"><div><dt>Comptes</dt><dd>{n.c}, dont {n.p} abonné{n.p > 1 ? "s" : ""}</dd></div><div><dt>Entreprises débloquées</dt><dd>{n.fi}</dd></div><div><dt>Recherches du jour</dt><dd>{jour} sur {LIMITES.recherchesTous} au maximum</dd></div></dl>
-    <h2>Avis reçus</h2>
-    {avis.length ? <ul className="avis-recus">{avis.map((a) => <li key={a.id}><p>{a.texte}</p><small>{a.email}, {dateFr(a.cree)}, page {a.page}</small></li>)}</ul> : <p className="info">Aucun avis pour l'instant. Ils arrivent ici dès qu'un utilisateur touche « Donner mon avis ».</p>}
-    <h2>Services à relier</h2>
-    <Partie titre="Connexion avec Google" actif={googleActif()} oui="Relié">
-      <p>Dans Google Cloud, créez un client OAuth de type application Web, avec cette adresse de retour.</p>
-      <p className="code">{adresseSite()}/api/google/retour</p>
-      <ReglageGoogle id={lire("google_id")} pose={Boolean(lire("google_secret"))} /></Partie>
-    <Partie titre="E-mails" actif={emailActif()} oui={lire("smtp_utilisateur")}>
-      <p>L'adresse professionnelle qui envoie les confirmations et les mots de passe oubliés.</p>
-      <ReglageEmail pose={Boolean(lire("smtp_passe"))} initial={{ utilisateur: lire("smtp_utilisateur"), nom: lire("smtp_nom") || PRODUIT.nom, hote: lire("smtp_hote"), port: lire("smtp_port") || "465" }} /></Partie>
-    <Partie titre="Paiement avec Stripe" actif={paiementActif()} oui={test ? "Relié en mode essai" : "Relié"}>
-      <p>Collez votre clé secrète. Les formules, les prix et la gestion des abonnements se créent tout seuls dans Stripe.</p>
-      <ReglageStripe /></Partie>
-    <Partie titre="Entreprises qui recrutent" actif={Boolean(lire("emploi_id") && lire("emploi_secret"))} oui="Relié">
-      <p>Gratuit. Sur francetravail.io, créez une application, ajoutez l'API Offres d'emploi, puis collez ici ses deux identifiants.</p>
-      <ReglageEmploi id={lire("emploi_id")} pose={Boolean(lire("emploi_secret"))} /></Partie>
-    <Partie titre="Ciblage assisté" actif={iaActive()} oui="Activée"><p>Facultatif. Avec une clé, le choix des activités est plus fin.</p><ReglageClaude /></Partie></div>;
+const Partie = ({ id, titre, texte, children }: { id: string; titre: string; texte: string; children: React.ReactNode }) =>
+  <section className="partie" id={id} aria-labelledby={`t-${id}`}><div><h2 id={`t-${id}`}>{titre}</h2><p>{texte}</p></div><div className="panneau">{children}</div></section>;
+export default async function Page({ searchParams }: { searchParams: Promise<{ paiement?: string }> }) {
+  const u = await exiger();
+  await charger();
+  const { paiement } = await searchParams, o = OFFRES[u.offre as keyof typeof OFFRES] ?? OFFRES.gratuit;
+  const [restantes, appareils] = await Promise.all([recherchesRestantes(u), un<{ n: number }>("select count(*)::int n from sessions where utilisateur=$1 and expire>$2", [u.id, Date.now()])]);
+  const autres = (appareils?.n ?? 1) - 1;
+  return <div className="large reglages"><h1>Réglages</h1>
+    {paiement === "ok" && <p className="reussite" role="status">{u.abonnement ? `Merci, la formule ${o.nom} est active.` : "Merci, votre paiement est bien parti. Vos crédits arrivent d'ici une minute, rechargez cette page."}</p>}
+    <Partie id="profil" titre="Profil" texte="Comment Flair s'adresse à vous."><MonProfil prenom={u.prenom ?? ""} societe={u.societe ?? ""} /></Partie>
+    <Partie id="activite" titre="Votre activité" texte="Ce qui est déjà rempli quand vous lancez une recherche. Vous pouvez toujours le changer sur le moment."><MonActivite offre={u.offre_defaut ?? ""} zone={u.zone_defaut ? JSON.parse(u.zone_defaut) as string[] : []} departements={DEPARTEMENTS} /></Partie>
+    <Partie id="formule" titre="Formule et crédits" texte="1 crédit débloque le nom et le contact d'une entreprise. Chercher ne coûte aucun crédit.">
+      <dl className="faits"><div><dt>Formule</dt><dd>{o.nom}{u.abonnement_fin && <small>Jusqu'au {dateFr(u.abonnement_fin)}</small>}</dd></div><div><dt>Crédits restants</dt><dd>{u.credits - u.utilises} sur {u.credits}</dd></div><div><dt>Recherches du jour</dt><dd>Encore {restantes} sur {parJour(u)}</dd></div></dl>
+      {u.abonnement ? <Gerer /> : paiementActif() ? <div className="formules">{(["solo", "pro"] as const).map((k) => <div key={k}><p><b>{OFFRES[k].nom}</b><span>{OFFRES[k].fiches} crédits par mois, {OFFRES[k].prix} € par mois, sans engagement</span></p><Abonner offre={k} nom={OFFRES[k].nom} genre={k === "solo" ? "plein" : "simple"} /></div>)}</div>
+        : <p className="note">Les formules payantes ne sont pas encore ouvertes. Rien ne vous sera facturé.</p>}</Partie>
+    <Partie id="connexion" titre="Connexion et sécurité" texte="Votre adresse, votre mot de passe et vos appareils.">
+      {!u.verifie && emailActif() && <div className="info"><p>Votre adresse n'est pas encore confirmée. Regardez aussi dans vos indésirables.</p><Renvoyer /></div>}
+      {u.aPasse ? <><MonAdresse email={u.email} /><MonPasse /></> : <p>Vous vous connectez avec Google, avec l'adresse {u.email}. Elle se change chez Google.</p>}
+      <div className="ligne"><p><b>{autres > 0 ? `Connecté sur ${autres} autre${autres > 1 ? "s" : ""} appareil${autres > 1 ? "s" : ""}` : "Connecté sur cet appareil seulement"}</b></p>{autres > 0 && <AutresAppareils />}</div>
+      <div className="ligne"><p><b>Se déconnecter</b><small>De cet appareil</small></p><form action={deconnecter}><button className="bouton simple">Se déconnecter</button></form></div></Partie>
+    <Partie id="donnees" titre="Vos données" texte="Elles vous appartiennent. Vous pouvez les emporter ou tout effacer.">
+      <div className="ligne"><p><b>Télécharger mes entreprises</b><small>Un fichier pour Excel, avec votre suivi et vos remarques</small></p><a className="bouton simple" href="/fiches/export">Télécharger</a></div>
+      <details><summary>Supprimer mon compte</summary><p>Vos recherches, les entreprises débloquées et vos notes seront effacées tout de suite et pour toujours. {u.abonnement && "Votre abonnement sera arrêté. "}Téléchargez votre liste avant si vous voulez la garder.</p><Suppression aPasse={u.aPasse} /></details></Partie>
+    <nav className="legal" aria-label="Informations"><Link href="/conditions">Conditions d'utilisation</Link><Link href="/confidentialite">Données personnelles</Link><Link href="/mentions-legales">Mentions légales</Link></nav></div>;
 }

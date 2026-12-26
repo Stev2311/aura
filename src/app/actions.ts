@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { autorise, sql, un, tx, maintenant } from "@/lib/db";
 import { chiffrer, verifier } from "@/lib/passe";
-import { adresse, exiger, exigerAdmin, fermerSession, ouvrirSession } from "@/lib/session";
+import { adresse, exiger, exigerAdmin, fermerSession, garderSeulementIci, ouvrirSession, type Utilisateur } from "@/lib/session";
 import { LIMITES, OFFRES } from "@/lib/config";
 import { refusDeChercher } from "@/lib/limites";
 import { activite, TAILLES } from "@/lib/naf";
@@ -37,7 +37,7 @@ export async function inscrire(_: Etat, f: FormData): Promise<Etat> {
   if (!r) return { valeurs, erreur: "Un compte existe déjà avec cette adresse. Connectez-vous." };
   await envoyerVerification(r.id, lu.data.email);
   await ouvrirSession(r.id);
-  redirect(valeurs.offre ? `/recherche?offre=${encodeURIComponent(valeurs.offre)}` : "/tableau");
+  redirect(valeurs.offre ? `/bienvenue?offre=${encodeURIComponent(valeurs.offre)}` : "/bienvenue");
 }
 
 const LEURRE = "00000000000000000000000000000000:" + "00".repeat(64);
@@ -49,8 +49,8 @@ export async function connecter(_: Etat, f: FormData): Promise<Etat> {
   const u = await un<{ id: number; passe: string | null; verifie: boolean }>("select id,passe,verifie from utilisateurs where email=$1", [email]);
   const bon = await verifier(champ(f, "passe").slice(0, 200), u?.passe ?? LEURRE);
   if (!u || !u.passe || !bon) return { valeurs: { email }, erreur: "L'adresse ou le mot de passe ne correspond pas." };
-  // Le propriétaire devient administrateur en se connectant, jamais à l'inscription : personne ne peut prendre sa place.
-  if (process.env.ADMIN_EMAIL && email === process.env.ADMIN_EMAIL.trim().toLowerCase()) await sql("update utilisateurs set admin=true, verifie=true where id=$1", [u.id]);
+  // Le pilotage se fait avec une adresse à part, choisie chez l'hébergeur. Les comptes de l'app sont tous des comptes ordinaires
+  if (process.env.PILOTE_EMAIL && email === process.env.PILOTE_EMAIL.trim().toLowerCase()) await sql("update utilisateurs set admin=true, verifie=true where id=$1", [u.id]);
   await ouvrirSession(u.id);
   redirect("/tableau");
 }
@@ -70,23 +70,92 @@ export async function supprimerCompte(_: Etat, f: FormData): Promise<Etat> {
 }
 
 const DEPS = new Set(DEPARTEMENTS.map((d) => d.code));
+const zoneDe = (f: FormData) => { const d = [...new Set(f.getAll("departement").map(String))].filter((x) => DEPS.has(x)); return d.length === DEPS.size ? [] : d; }; // vide : toute la France
+type Demande = { offre: string; clients: string; taille: string; prix: string };
+/** Prépare une recherche : on propose qui viser, la personne corrige ensuite. */
+async function preparer(u: Utilisateur, v: Demande, deps: string[]): Promise<{ id: number } | { erreur: string }> {
+  await charger(); await menage();
+  if (!(await autorise(`ciblage:${u.id}`, 30, 24 * HEURE))) return { erreur: "Vous avez préparé beaucoup de recherches aujourd'hui. Revenez demain." };
+  const codes = await cibler(v.offre, v.clients, iaActive() ? demander : undefined);
+  return (await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,prix,cree,etat) values($1,$2,$3,$4,$5,$6,$7,'brouillon') returning id",
+    [u.id, v.offre, JSON.stringify(deps), JSON.stringify(codes), v.taille in TAILLES ? v.taille : "toutes", Number(v.prix) || null, maintenant()]))!;
+}
 export async function proposer(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger();
   const valeurs = { offre: champ(f, "offre").trim().slice(0, 300), clients: champ(f, "clients").trim().slice(0, 200), taille: champ(f, "taille"), prix: champ(f, "prix").replace(/[^\d]/g, "").slice(0, 7) };
   if (valeurs.offre.length < 5) return { valeurs, erreur: "Décrivez ce que vous vendez en quelques mots." };
-  const deps = [...new Set(f.getAll("departement").map(String))].filter((d) => DEPS.has(d));
-  // Aucun département choisi : toute la France
-  await charger(); await menage();
-  if (!(await autorise(`ciblage:${u.id}`, 30, 24 * HEURE))) return { valeurs, erreur: "Vous avez préparé beaucoup de recherches aujourd'hui. Revenez demain." };
-  const codes = await cibler(valeurs.offre, valeurs.clients, iaActive() ? demander : undefined);
-  const r = await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,prix,cree,etat) values($1,$2,$3,$4,$5,$6,$7,'brouillon') returning id",
-    [u.id, valeurs.offre, JSON.stringify(deps.length === DEPS.size ? [] : deps), JSON.stringify(codes), valeurs.taille in TAILLES ? valeurs.taille : "toutes", Number(valeurs.prix) || null, maintenant()]);
-  redirect(`/recherche/${r!.id}`);
+  const r = await preparer(u, valeurs, zoneDe(f));
+  if ("erreur" in r) return { valeurs, erreur: r.erreur };
+  redirect(`/recherche/${r.id}`);
+}
+
+/* --- L'accueil, puis les réglages de chacun --- */
+const texteCourt = (f: FormData, n: string, max: number) => champ(f, n).replace(/\s+/g, " ").trim().slice(0, max);
+export async function terminerAccueil(_: Etat, f: FormData): Promise<Etat> {
+  const u = await exiger();
+  const offre = texteCourt(f, "offre", 300), zone = zoneDe(f);
+  if (offre.length < 5) return { erreur: "Décrivez ce que vous vendez en quelques mots." };
+  const r = await preparer(u, { offre, clients: "", taille: "toutes", prix: "" }, zone);
+  if ("erreur" in r) return { erreur: r.erreur };
+  await sql("update utilisateurs set prenom=$1, societe=$2, offre_defaut=$3, zone_defaut=$4, accueil=$5 where id=$6", [texteCourt(f, "prenom", 60) || null, texteCourt(f, "societe", 100) || null, offre, JSON.stringify(zone), maintenant(), u.id]);
+  revalidatePath("/", "layout");
+  redirect(`/recherche/${r.id}`);
+}
+export async function passerAccueil() {
+  const u = await exiger();
+  await sql("update utilisateurs set accueil=$1 where id=$2", [maintenant(), u.id]);
+  redirect("/tableau");
+}
+export async function enregistrerProfil(_: Etat, f: FormData): Promise<Etat> {
+  const u = await exiger(), valeurs = { prenom: texteCourt(f, "prenom", 60), societe: texteCourt(f, "societe", 100) };
+  await sql("update utilisateurs set prenom=$1, societe=$2 where id=$3", [valeurs.prenom || null, valeurs.societe || null, u.id]);
+  revalidatePath("/", "layout");
+  return { valeurs, ok: "C'est enregistré." };
+}
+export async function enregistrerActivite(_: Etat, f: FormData): Promise<Etat> {
+  const u = await exiger(), offre = texteCourt(f, "offre", 300);
+  await sql("update utilisateurs set offre_defaut=$1, zone_defaut=$2 where id=$3", [offre || null, JSON.stringify(zoneDe(f)), u.id]);
+  return { valeurs: { offre }, ok: "C'est enregistré. Votre prochaine recherche partira de là." };
+}
+async function bonPasse(id: number, passe: string): Promise<boolean> {
+  const l = await un<{ passe: string | null }>("select passe from utilisateurs where id=$1", [id]);
+  return Boolean(l?.passe) && verifier(passe.slice(0, 200), l!.passe!);
+}
+export async function changerAdresse(_: Etat, f: FormData): Promise<Etat> {
+  const u = await exiger();
+  await charger();
+  const email = champ(f, "email").trim().toLowerCase().slice(0, 200), valeurs = { email };
+  if (!z.email().safeParse(email).success) return { valeurs, erreur: "Cette adresse e-mail n'est pas complète." };
+  if (email === u.email) return { valeurs, erreur: "C'est déjà votre adresse." };
+  if (!(await autorise(`adresse:${u.id}`, 10, HEURE))) return { valeurs, erreur: "Trop d'essais. Attendez une heure." };
+  if (!(await bonPasse(u.id, champ(f, "passe")))) return { valeurs, erreur: "Le mot de passe ne correspond pas. Rien n'a été changé." };
+  if (await un("select 1 from utilisateurs where email=$1", [email])) return { valeurs, erreur: "Un compte existe déjà avec cette adresse." };
+  await sql("update utilisateurs set email=$1, verifie=false, admin=false, google=null where id=$2", [email, u.id]);
+  await sql("delete from jetons where utilisateur=$1", [u.id]);
+  const envoye = await envoyerVerification(u.id, email);
+  revalidatePath("/", "layout");
+  return { ok: envoye ? `C'est changé. Un lien de confirmation vient de partir vers ${email}.` : "C'est changé. Connectez-vous avec cette adresse la prochaine fois." };
+}
+export async function changerPasse(_: Etat, f: FormData): Promise<Etat> {
+  const u = await exiger(), passe = champ(f, "passe");
+  if (passe.length < 10 || passe.length > 200) return { erreur: "Choisissez un mot de passe d'au moins 10 caractères." };
+  if (!(await autorise(`passe:${u.id}`, 10, HEURE))) return { erreur: "Trop d'essais. Attendez une heure." };
+  if (!(await bonPasse(u.id, champ(f, "actuel")))) return { erreur: "Le mot de passe actuel ne correspond pas. Rien n'a été changé." };
+  await sql("update utilisateurs set passe=$1 where id=$2", [await chiffrer(passe), u.id]);
+  await garderSeulementIci(u.id);
+  revalidatePath("/reglages");
+  return { ok: "C'est changé. Vos autres appareils sont déconnectés." };
+}
+export async function fermerAutresSessions(): Promise<Etat> {
+  const u = await exiger();
+  await garderSeulementIci(u.id);
+  revalidatePath("/reglages");
+  return { ok: "C'est fait." };
 }
 
 export async function lancerRecherche(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger();
-  if (!u.verifie && emailActif()) return { erreur: "Confirmez d'abord votre adresse, avec le lien reçu par e-mail. Vous pouvez en demander un autre dans votre page Compte." };
+  if (!u.verifie && emailActif()) return { erreur: "Confirmez d'abord votre adresse, avec le lien reçu par e-mail. Vous pouvez en demander un autre dans vos Réglages." };
   const id = Number(champ(f, "id"));
   const codes = [...new Set(f.getAll("code").map(String))].filter((c) => c === TOUTES || activite(c)).slice(0, 40);
   if (!codes.length) return { erreur: "Cochez au moins une activité." };
@@ -135,7 +204,7 @@ export async function donnerAvis(_: Etat, f: FormData): Promise<Etat> {
   if (texte.length < 3) return { valeurs: { texte }, erreur: "Écrivez quelques mots." };
   if (!(await autorise(`avis:${u.id}`, LIMITES.avis, 24 * HEURE))) return { valeurs: { texte }, erreur: "Vous en avez déjà envoyé plusieurs aujourd'hui, merci. Revenez demain." };
   await sql("insert into avis(utilisateur,page,texte,cree) values($1,$2,$3,$4)", [u.id, page, texte, maintenant()]);
-  revalidatePath("/reglages");
+  revalidatePath("/pilotage");
   return { ok: "Merci, c'est bien reçu. Chaque avis est lu." };
 }
 
@@ -159,7 +228,7 @@ export async function renvoyerVerification(): Promise<Etat> {
 }
 export async function confirmerAdresse(_: Etat, f: FormData): Promise<Etat> {
   const j = await tx((t) => utiliserJeton(t, "verif", champ(f, "jeton")));
-  if (!j?.utilisateur) return { erreur: "Ce lien a expiré ou a déjà servi. Demandez-en un autre dans votre page Compte." };
+  if (!j?.utilisateur) return { erreur: "Ce lien a expiré ou a déjà servi. Demandez-en un autre dans vos Réglages." };
   await sql("update utilisateurs set verifie=true where id=$1", [j.utilisateur]);
   revalidatePath("/", "layout");
   redirect("/tableau");
@@ -200,7 +269,7 @@ export async function abonner(_: Etat, f: FormData): Promise<Etat> {
       mode: "subscription", line_items: [{ price: lire(`stripe_prix_${offre}`), quantity: 1 }], locale: "fr",
       ...(u.client_stripe ? { customer: u.client_stripe } : { customer_email: u.email }),
       client_reference_id: String(u.id), metadata: infos, subscription_data: { metadata: infos },
-      success_url: `${adresseSite()}/compte?paiement=ok`, cancel_url: `${adresseSite()}/compte`,
+      success_url: `${adresseSite()}/reglages?paiement=ok`, cancel_url: `${adresseSite()}/reglages`,
     });
     url = s.url;
   } catch (e) { console.error("Paiement", e instanceof Error ? e.message : ""); }
@@ -212,7 +281,7 @@ export async function gererAbonnement(): Promise<Etat> {
   await charger();
   if (!u.client_stripe) return { erreur: "Vous n'avez pas encore d'abonnement." };
   let url: string | null = null;
-  try { url = (await stripe().billingPortal.sessions.create({ customer: u.client_stripe, return_url: `${adresseSite()}/compte`, locale: "fr", ...(lire("stripe_portail") ? { configuration: lire("stripe_portail") } : {}) })).url; }
+  try { url = (await stripe().billingPortal.sessions.create({ customer: u.client_stripe, return_url: `${adresseSite()}/reglages`, locale: "fr", ...(lire("stripe_portail") ? { configuration: lire("stripe_portail") } : {}) })).url; }
   catch (e) { console.error("Portail", e instanceof Error ? e.message : ""); }
   if (!url) return { erreur: "La page d'abonnement ne s'ouvre pas. Réessayez dans quelques minutes." };
   redirect(url);
@@ -235,7 +304,7 @@ export async function devenirAdmin(_: Etat, f: FormData): Promise<Etat> {
   });
   if (!id) return { erreur: "Ce lien a déjà servi." };
   await ouvrirSession(id);
-  redirect("/reglages");
+  redirect("/pilotage");
 }
 export async function relierGoogleReglage(_: Etat, f: FormData): Promise<Etat> {
   await exigerAdmin(); await charger();
@@ -270,10 +339,10 @@ export async function relierStripe(_: Etat, f: FormData): Promise<Etat> {
 export async function relierEmploi(_: Etat, f: FormData): Promise<Etat> {
   await exigerAdmin(); await charger();
   const id = champ(f, "identifiant").trim(), cle = champ(f, "cle").trim() || (await lireFrais("emploi_secret"));
-  if (!id) { await regler("emploi_id", ""); await regler("emploi_secret", ""); revalidatePath("/reglages"); return { ok: "Les offres d'emploi sont désactivées." }; }
+  if (!id) { await regler("emploi_id", ""); await regler("emploi_secret", ""); revalidatePath("/pilotage"); return { ok: "Les offres d'emploi sont désactivées." }; }
   if (!cle || !(await jeton(id, cle))) return { valeurs: { identifiant: id }, erreur: "France Travail refuse ces identifiants. Vérifiez que l'application a bien accès à l'API Offres d'emploi." };
   await regler("emploi_id", id); await regler("emploi_secret", cle);
-  revalidatePath("/reglages");
+  revalidatePath("/pilotage");
   return { ok: "Flair voit maintenant les entreprises qui recrutent." };
 }
 export async function relierClaude(_: Etat, f: FormData): Promise<Etat> {
@@ -281,6 +350,6 @@ export async function relierClaude(_: Etat, f: FormData): Promise<Etat> {
   const cle = champ(f, "cle").trim();
   if (cle && !cle.startsWith("sk-ant-")) return { erreur: "Cette clé commence par sk-ant-." };
   await regler("claude_cle", cle);
-  revalidatePath("/reglages");
+  revalidatePath("/pilotage");
   return { ok: cle ? "Le ciblage assisté est activé." : "Le ciblage assisté est désactivé." };
 }

@@ -6,7 +6,7 @@ export const CLES = ["google_id", "google_secret", "smtp_hote", "smtp_port", "sm
 export type Cle = (typeof CLES)[number];
 const SECRETS = new Set<string>(["google_secret", "smtp_passe", "stripe_cle", "stripe_webhook", "claude_cle", "emploi_secret"]);
 
-/** Réglages de la page d'administration, gardés en base. Les secrets ne repartent jamais vers le navigateur. */
+/** Services branchés par le propriétaire : dans les variables de l'hébergeur (STRIPE_CLE, SMTP_HOTE…) ou dans la page Pilotage, gardés en base. Les secrets ne repartent jamais vers le navigateur. */
 let cache: Record<string, string> = {};
 let relire = 0;
 export async function charger(force = false): Promise<Record<string, string>> {
@@ -26,7 +26,7 @@ export async function regler(cle: Cle, valeur: string) {
   else await sql("delete from reglages where cle=$1", [cle]);
   await charger(true);
 }
-export const lire = (cle: Cle): string => cache[cle] ?? "";
+export const lire = (cle: Cle): string => cache[cle] || process.env[cle.toUpperCase()] || "";
 export const lireFrais = async (cle: Cle): Promise<string> => ouvrir((await un<{ valeur: string }>("select valeur from reglages where cle=$1", [cle]))?.valeur ?? "");
 export const googleActif = () => Boolean(lire("google_id") && lire("google_secret"));
 export const emailActif = () => Boolean(lire("smtp_hote") && lire("smtp_utilisateur") && lire("smtp_passe"));

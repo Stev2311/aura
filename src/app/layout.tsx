@@ -8,9 +8,10 @@ import { utilisateur } from "@/lib/session";
 import { Marque } from "@/composants/marque";
 import { Onglets } from "@/composants/onglets";
 import { Avis } from "@/composants/avis";
-import { charger, emailActif } from "@/lib/reglages";
+import { adresseSite, charger, emailActif } from "@/lib/reglages";
 
-export const metadata: Metadata = { title: { default: `${PRODUIT.nom}, trouvez les entreprises qui ont besoin de vous`, template: `%s, ${PRODUIT.nom}` }, description: PRODUIT.promesse };
+export const metadata: Metadata = { title: { default: `${PRODUIT.nom}, trouvez les entreprises qui ont besoin de vous`, template: `%s, ${PRODUIT.nom}` }, description: PRODUIT.promesse,
+  metadataBase: new URL(adresseSite()), openGraph: { type: "website", locale: "fr_FR", siteName: PRODUIT.nom, title: `${PRODUIT.nom}, trouvez qui achète`, description: PRODUIT.promesse, images: [{ url: "/partage.png", width: 1200, height: 630, alt: "Flair, trouvez qui achète" }] }, twitter: { card: "summary_large_image" } };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#08080A" };
 export const dynamic = "force-dynamic";
 
@@ -24,15 +25,15 @@ export default async function Cadre({ children }: { children: React.ReactNode })
       <header className="tete"><div className="large">
         <Marque vers={u ? "/tableau" : "/"} />
         {u ? <>
-          <Link href="/compte" className="cote-haut"><span className="avatar" aria-hidden="true">{u.email[0]!.toUpperCase()}</span><span>{formule.nom}<small>{u.email}</small></span></Link>
+          <Link href="/reglages" className="cote-haut"><span className="avatar" aria-hidden="true">{(u.prenom || u.email)[0]!.toUpperCase()}</span><span>{u.prenom || formule.nom}<small>{u.societe || u.email}</small></span></Link>
           <p className="groupe" aria-hidden="true">Votre espace</p>
-          <Onglets admin={Boolean(u.admin)} />
+          <Onglets />
           <Avis />
           <div className="cote-bas"><div className="quota"><p><b>{reste} crédit{reste > 1 ? "s" : ""}</b>1 crédit débloque le nom et le contact d'une entreprise</p><div className="graduation" aria-hidden="true">{Array.from({ length: 30 }, (_, i) => <i key={i} className={i / 30 < reste / Math.max(1, u.credits) ? "plein" : undefined} />)}</div></div>
             <nav aria-label="Informations"><Link href="/conditions">Conditions</Link><Link href="/confidentialite">Données personnelles</Link><Link href="/mentions-legales">Mentions légales</Link></nav></div></>
           : <nav className="visite" aria-label="Navigation principale"><Link className="ancre" href="/#etapes">Ce qu'il fait</Link><Link className="ancre" href="/#metiers">Pour qui</Link><Link className="ancre" href="/#prix">Prix</Link><Link className="ancre" href="/#questions">Questions</Link><Link href="/connexion">Se connecter</Link><Link href="/inscription" className="brille">Essayer</Link></nav>}</div>
       </header>
-      {u && !u.verifie && emailActif() && <p className="bandeau">Confirmez votre adresse avec le lien reçu par e-mail. <Link href="/compte">Recevoir un nouveau lien</Link></p>}
+      {u && !u.verifie && emailActif() && <p className="bandeau">Confirmez votre adresse avec le lien reçu par e-mail. <Link href="/reglages">Recevoir un nouveau lien</Link></p>}
       <main id="contenu">{children}</main>
       <footer className="pied"><div className="large">
         <div><Marque vers="/" /><p>Flair lit le bulletin officiel des annonces commerciales et l'annuaire des entreprises, et vous dit qui a une raison d'acheter.</p></div>
