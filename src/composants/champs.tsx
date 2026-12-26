@@ -37,7 +37,7 @@ export const Retrait = () => (
   </Formulaire>);
 
 const EXEMPLES = ["Je crée des sites internet", "Je nettoie des bureaux", "Je suis comptable", "Je vends des assurances", "Je pose des enseignes"];
-export function NouvelleRecherche({ offre, departements, tailles, max }: { offre: string; departements: { code: string; nom: string }[]; tailles: { code: string; nom: string }[]; max: number }) {
+export function NouvelleRecherche({ offre, departements, tailles }: { offre: string; departements: { code: string; nom: string }[]; tailles: { code: string; nom: string }[] }) {
   const [choisis, setChoisis] = useState<string[]>([]), champ = useRef<HTMLTextAreaElement>(null);
   const nom = (c: string) => departements.find((d) => d.code === c)?.nom ?? c;
   return (
@@ -45,10 +45,10 @@ export function NouvelleRecherche({ offre, departements, tailles, max }: { offre
       <div className="question"><label>Votre offre, en une phrase
         <textarea ref={champ} name="offre" rows={2} maxLength={300} required defaultValue={v.offre} placeholder="Je crée des sites internet pour les restaurants" /></label>
         <div className="exemples"><span>Par exemple</span>{EXEMPLES.map((e) => <button key={e} type="button" onClick={() => { if (champ.current) { champ.current.value = e; champ.current.focus(); } }}>{e}</button>)}</div></div>
-      <div className="question"><label>Où cherchez-vous ?<small>Un à {max} départements</small>
-        <select value="" disabled={choisis.length >= max} onChange={(e) => { const c = e.target.value; if (c) setChoisis((l) => (l.includes(c) ? l : [...l, c])); }}>
-          <option value="">{choisis.length >= max ? "Vous en avez trois" : choisis.length ? "Ajouter un département" : "Choisir un département"}</option>
-          {departements.map((d) => <option key={d.code} value={d.code}>{d.code} {d.nom}</option>)}
+      <div className="question"><label>Où cherchez-vous ?<small>{choisis.length ? `Seulement dans ${choisis.length > 1 ? `ces ${choisis.length} départements` : "ce département"}` : "Partout en France. Choisissez un département pour resserrer"}</small>
+        <select value="" onChange={(e) => { const c = e.target.value; if (c) setChoisis((l) => (l.includes(c) ? l : [...l, c])); }}>
+          <option value="">{choisis.length ? "Ajouter un département" : "Toute la France"}</option>
+          {departements.filter((d) => !choisis.includes(d.code)).map((d) => <option key={d.code} value={d.code}>{d.code} {d.nom}</option>)}
         </select></label>
         {choisis.length > 0 && <ul className="choisis">{choisis.map((c) => <li key={c}><input type="hidden" name="departement" value={c} />{nom(c)}
           <button type="button" onClick={() => setChoisis((l) => l.filter((x) => x !== c))} aria-label={`Retirer ${nom(c)}`}>×</button></li>)}</ul>}</div>

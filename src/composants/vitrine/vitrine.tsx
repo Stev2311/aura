@@ -54,7 +54,7 @@ function Metiers() {
 }
 const QUESTIONS: [string, string][] = [
   ["Est-ce que Flair écrit aux entreprises à ma place ?", "Non. Flair vous dit qui contacter et pourquoi. C’est vous qui appelez, écrivez ou passez les voir."],
-  ["Est-ce que je trouverai toujours un téléphone ou un e-mail ?", "Non, seulement quand l’entreprise les publie. Vous voyez avant d’ouvrir une entreprise si elle est joignable. L’adresse, elle, est presque toujours connue."],
+  ["Est-ce que je trouverai toujours un téléphone ou un e-mail ?", "Non, seulement quand l’entreprise les publie. Vous voyez si elle est joignable avant de la débloquer. L’adresse, elle, est presque toujours connue."],
   ["Mon métier est-il pris en charge ?", "Oui, si vous vendez à des entreprises. Vous décrivez votre offre avec vos mots et vous choisissez les activités à viser."],
   ["D’où viennent les informations ?", "Du bulletin officiel des annonces commerciales, de l’annuaire officiel des entreprises, et de ce que chaque entreprise publie sur son site ou sur OpenStreetMap."],
   ["Et les entreprises qui ne veulent pas être démarchées ?", "Elles sont écartées. Toute entreprise peut aussi se retirer de Flair en une minute."],
@@ -77,11 +77,11 @@ export function Vitrine({ clients, activites }: { clients: number; activites: st
       </div></section>
 
     <section className="l-cadre l-bloc l-duo">
-      <Allume className="l-texte"><h2>Il lit tout, vous gardez l’essentiel.</h2><p>Vous écrivez une phrase. Il passe les entreprises de votre zone une par une et vous dit pourquoi chacune est là.</p><ul className="coche"><li>Une phrase suffit pour commencer</li><li>Un à trois départements par recherche</li><li>Celles qui ferment ou refusent le démarchage sont écartées</li></ul></Allume>
+      <Allume className="l-texte"><h2>Il lit tout, vous gardez l’essentiel.</h2><p>Vous écrivez une phrase. Il passe les entreprises une par une et vous dit pourquoi chacune est là.</p><ul className="coche"><li>Une phrase suffit pour commencer</li><li>Toute la France, ou seulement vos départements</li><li>Celles qui ferment ou refusent le démarchage sont écartées</li></ul></Allume>
       <Allume delai={.1}><Demo /></Allume></section>
 
     <section className="l-cadre l-bloc l-duo inverse">
-      <Allume className="l-texte"><h2>Vous savez quoi dire avant d’appeler.</h2><p>Ouvrez une entreprise, tout est là. Qui elle est, ce qui vient de changer, ce qu’elle vend et comment la joindre.</p><ul className="coche"><li>Téléphone, e-mail et itinéraire quand ils sont publics</li><li>Ventes, bénéfice, salariés, année de création</li><li>État de son site et réseaux sociaux</li><li>Un suivi simple, à contacter, contacté, client</li></ul></Allume>
+      <Allume className="l-texte"><h2>Vous savez quoi dire avant d’appeler.</h2><p>Débloquez une entreprise, tout est là. Qui elle est, ce qui vient de changer, ce qu’elle vend et comment la joindre.</p><ul className="coche"><li>Téléphone, e-mail et itinéraire quand ils sont publics</li><li>Ventes, bénéfice, salariés, année de création</li><li>État de son site et réseaux sociaux</li><li>Un suivi simple, à contacter, contacté, client</li></ul></Allume>
       <Allume delai={.1} className="l-relief"><div aria-hidden="true"><article className="fond f1"><b>Volt Ouest</b><small>Électricien, Saintes</small></article><article className="fond f2"><b>Fournil Aubin</b><small>Boulangerie, Pau</small></article><article className="devant"><header><span className="sigle">L</span><span><b>La Table du Quai</b><small>Restaurant, Cognac</small></span></header><p>Nouveau propriétaire, aucun site</p><dl><div><dt>Ventes</dt><dd>310 000 €</dd></div><div><dt>Salariés</dt><dd>3 à 5</dd></div><div><dt>Téléphone</dt><dd>05 00 00 00 00</dd></div></dl></article><article className="fond f3"><b>Salon Josette</b><small>Coiffeur, Jarnac</small></article></div></Allume></section>
 
     <section className="l-cadre l-bloc" id="metiers"><Allume className="l-titre"><h2>Et pour votre métier ?</h2><p>Choisissez ce que vous vendez, voici qui Flair cherche.</p></Allume><Metiers /></section>
@@ -89,7 +89,7 @@ export function Vitrine({ clients, activites }: { clients: number; activites: st
     <section className="l-cadre l-bloc" id="prix"><Allume className="l-titre"><h2>Commencez sans payer.</h2><p>Essayez sur de vraies entreprises de votre zone. Vous déciderez après.</p></Allume>
       <div className="l-prix">
         <Allume className="l-carte" delai={.08}><h3>Solo</h3><p className="gros">Bientôt</p><p>Pour trouver des clients chaque mois quand on travaille seul.</p><span className="bouton simple" aria-disabled="true">Pas encore ouvert</span><ul className="coche"><li>De nouvelles entreprises chaque mois</li><li>Recherche et filtres</li><li>Suivi et export pour Excel</li></ul></Allume>
-        <Allume className="l-carte l-phare"><h3>Découverte</h3><p className="gros">0 €</p><p>{clients} entreprises à ouvrir, une seule fois, sans carte bancaire.</p><Link className="brille" href="/inscription">Créer mon compte</Link><ul className="coche"><li>{clients} entreprises complètes</li><li>Recherche et filtres</li><li>Suivi et export pour Excel</li><li>Toutes les activités</li></ul></Allume>
+        <Allume className="l-carte l-phare"><h3>Découverte</h3><p className="gros">0 €</p><p>{clients} entreprises à débloquer, une seule fois, sans carte bancaire.</p><Link className="brille" href="/inscription">Créer mon compte</Link><ul className="coche"><li>{clients} entreprises complètes</li><li>Recherche et filtres</li><li>Suivi et export pour Excel</li><li>Toutes les activités</li></ul></Allume>
         <Allume className="l-carte" delai={.16}><h3>Pro</h3><p className="gros">Bientôt</p><p>Pour ceux qui prospectent toutes les semaines.</p><span className="bouton simple" aria-disabled="true">Pas encore ouvert</span><ul className="coche"><li>Davantage d’entreprises chaque mois</li><li>Recherche et filtres</li><li>Suivi et export pour Excel</li></ul></Allume></div></section>
 
     <section className="l-cadre l-bloc l-questions" id="questions"><Allume><h2>Vos questions</h2></Allume><Allume delai={.08}>{QUESTIONS.map(([q, r], i) => <details key={q} open={i === 0}><summary>{q}</summary><p>{r}{i === 4 && <> <Link href="/retrait">Retirer mon entreprise</Link></>}</p></details>)}</Allume></section>

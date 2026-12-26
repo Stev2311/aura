@@ -5,7 +5,8 @@ import { z } from "zod";
 import { autorise, sql, un, tx, maintenant } from "@/lib/db";
 import { chiffrer, verifier } from "@/lib/passe";
 import { adresse, exiger, exigerAdmin, fermerSession, ouvrirSession } from "@/lib/session";
-import { OFFRES, REGLAGES } from "@/lib/config";
+import { LIMITES, OFFRES } from "@/lib/config";
+import { refusDeChercher } from "@/lib/limites";
 import { activite, TAILLES } from "@/lib/naf";
 import { DEPARTEMENTS } from "@/lib/departements";
 import { cibler } from "@/lib/ciblage";
@@ -74,12 +75,12 @@ export async function proposer(_: Etat, f: FormData): Promise<Etat> {
   const valeurs = { offre: champ(f, "offre").trim().slice(0, 300), clients: champ(f, "clients").trim().slice(0, 200), taille: champ(f, "taille"), prix: champ(f, "prix").replace(/[^\d]/g, "").slice(0, 7) };
   if (valeurs.offre.length < 5) return { valeurs, erreur: "Décrivez ce que vous vendez en quelques mots." };
   const deps = [...new Set(f.getAll("departement").map(String))].filter((d) => DEPS.has(d));
-  if (!deps.length) return { valeurs, erreur: "Choisissez au moins un département." };
+  // Aucun département choisi : toute la France
   await charger(); await menage();
   if (!(await autorise(`ciblage:${u.id}`, 30, 24 * HEURE))) return { valeurs, erreur: "Vous avez préparé beaucoup de recherches aujourd'hui. Revenez demain." };
   const codes = await cibler(valeurs.offre, valeurs.clients, iaActive() ? demander : undefined);
   const r = await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,prix,cree,etat) values($1,$2,$3,$4,$5,$6,$7,'brouillon') returning id",
-    [u.id, valeurs.offre, JSON.stringify(deps.slice(0, REGLAGES.departementsMax)), JSON.stringify(codes), valeurs.taille in TAILLES ? valeurs.taille : "toutes", Number(valeurs.prix) || null, maintenant()]);
+    [u.id, valeurs.offre, JSON.stringify(deps.length === DEPS.size ? [] : deps), JSON.stringify(codes), valeurs.taille in TAILLES ? valeurs.taille : "toutes", Number(valeurs.prix) || null, maintenant()]);
   redirect(`/recherche/${r!.id}`);
 }
 
@@ -89,23 +90,24 @@ export async function lancerRecherche(_: Etat, f: FormData): Promise<Etat> {
   const id = Number(champ(f, "id"));
   const codes = [...new Set(f.getAll("code").map(String))].filter((c) => c === TOUTES || activite(c)).slice(0, 40);
   if (!codes.length) return { erreur: "Cochez au moins une activité." };
-  const r = await un("select id from recherches where id=$1 and utilisateur=$2 and etat in ('brouillon','echec')", [id, u.id]);
+  const r = await un<{ etat: string }>("select etat from recherches where id=$1 and utilisateur=$2 and etat in ('brouillon','echec')", [id, u.id]);
   if (!r) return { erreur: "Cette recherche est déjà lancée." };
-  if (!DEMO() && !(await autorise(`recherche:${u.id}`, REGLAGES.recherchesParJour, 24 * HEURE))) return { erreur: `La limite est de ${REGLAGES.recherchesParJour} recherches par jour. Revenez demain.` };
-  await sql("update recherches set codes=$1, etat='en_cours', erreur=null, lancee=$2 where id=$3", [JSON.stringify(codes.includes(TOUTES) ? [TOUTES] : codes), maintenant(), id]);
+  const refus = await refusDeChercher(u, id, r.etat === "echec");
+  if (refus) return { erreur: refus };
+  const lance = await un("update recherches set codes=$1, etat='en_cours', erreur=null, lancee=$2 where id=$3 and etat in ('brouillon','echec') returning id", [JSON.stringify(codes.includes(TOUTES) ? [TOUTES] : codes), maintenant(), id]);
+  if (!lance) return {}; // un double clic ne lance pas deux fois
   mettreEnFile(id);
   revalidatePath(`/recherche/${id}`);
   return {};
 }
-function DEMO() { return process.env.DEMO === "1"; }
 
 export async function debloquerFiche(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger();
   const r = await debloquer(u.id, Number(champ(f, "recherche")) || 0, Number(champ(f, "rang")) || 0);
-  if (r.etat === "quota") return { erreur: "Vous avez ouvert toutes vos entreprises." };
+  if (r.etat === "quota") return { erreur: "Vous n'avez plus de crédits." };
   if (r.etat !== "ok") return { erreur: "Cette entreprise n'est plus disponible." };
   await completer(r.siren);
-  revalidatePath("/", "layout"); // le nombre de clients à ouvrir est affiché partout
+  revalidatePath("/", "layout"); // les crédits restants sont affichés partout
   redirect(`/fiches/${r.siren}`);
 }
 
@@ -116,6 +118,25 @@ export async function suivre(_: Etat, f: FormData): Promise<Etat> {
   await sql("update fiches set statut=$1, note=$2 where utilisateur=$3 and siren=$4", [statut, champ(f, "note").slice(0, 2000), u.id, champ(f, "siren")]);
   revalidatePath("/fiches", "layout");
   return { ok: "Suivi enregistré." };
+}
+
+/** Changer l'étape depuis la liste, sans toucher aux remarques. */
+export async function changerEtape(_: Etat, f: FormData): Promise<Etat> {
+  const u = await exiger();
+  const statut = champ(f, "statut");
+  if (!(statut in STATUTS)) return { erreur: "Cette étape n'existe pas." };
+  await sql("update fiches set statut=$1 where utilisateur=$2 and siren=$3", [statut, u.id, champ(f, "siren")]);
+  revalidatePath("/", "layout");
+  return {};
+}
+export async function donnerAvis(_: Etat, f: FormData): Promise<Etat> {
+  const u = await exiger();
+  const texte = champ(f, "texte").trim().slice(0, 2000), page = champ(f, "page").replace(/[^\w/-]/g, "").slice(0, 80) || "/";
+  if (texte.length < 3) return { valeurs: { texte }, erreur: "Écrivez quelques mots." };
+  if (!(await autorise(`avis:${u.id}`, LIMITES.avis, 24 * HEURE))) return { valeurs: { texte }, erreur: "Vous en avez déjà envoyé plusieurs aujourd'hui, merci. Revenez demain." };
+  await sql("insert into avis(utilisateur,page,texte,cree) values($1,$2,$3,$4)", [u.id, page, texte, maintenant()]);
+  revalidatePath("/reglages");
+  return { ok: "Merci, c'est bien reçu. Chaque avis est lu." };
 }
 
 export async function demanderRetrait(_: Etat, f: FormData): Promise<Etat> {

@@ -62,6 +62,7 @@ create table if not exists lieux_maj(departement text primary key, n integer not
 create table if not exists marches(
   recherche integer not null references recherches(id) on delete cascade, id text not null, objet text not null, acheteur text not null, limite text not null, lien text not null,
   primary key(recherche, id));
+create table if not exists avis(id serial primary key, utilisateur integer not null references utilisateurs(id) on delete cascade, page text not null, texte text not null, cree text not null);
 create table if not exists compteurs(cle text primary key, total integer not null, expire bigint not null);
 `;
 

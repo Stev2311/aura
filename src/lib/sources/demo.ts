@@ -16,16 +16,16 @@ function fausse(dep: string, i: number): Entreprise {
 }
 const pause = () => new Promise((r) => setTimeout(r, 250));
 export const sourcesDemo: Sources = {
-  async annonces(type, dep) {
+  async annonces(type, zone) {
     await pause();
-    const [a, b] = type === "creation" ? [0, 7] : [7, 9];
+    const dep = zone[0] ?? "33", [a, b] = type === "creation" ? [0, 7] : [7, 9];
     return Array.from({ length: b - a }, (_, k): Signal => ({ siren: siren(dep, a + k), type, date: ilYA(3 + (a + k) * 4), source: "https://www.bodacc.fr/" }));
   },
   async parSiren(s) { const i = Number(s.slice(3)) - 900000; const dep = s.slice(0, 3).replace(/^0/, ""); return i >= 0 && i < NOMS.length ? fausse(dep, i) : null; },
   async evenements(l) { return l.filter((s) => Number(s.slice(3)) - 900000 === 17).map((s) => ({ siren: s, difficulte: false, signal: { siren: s, type: "demenagement" as const, date: ilYA(12), source: "https://www.bodacc.fr/" } })); },
   async historique(s) { return [{ date: ilYA(12), texte: "Changement d'adresse", lien: "https://www.bodacc.fr/" }, { date: ilYA(200), texte: "Dépôt des comptes 2025", lien: "https://www.bodacc.fr/" }, { date: ilYA(1500 + Number(s.slice(-2))), texte: "Immatriculation", lien: "https://www.bodacc.fr/" }]; },
   async changements() { return []; }, async recruteurs() { return []; }, async preparerLieux() { return 0; },
-  async marches(dep, m) { return m.length ? [{ id: `x-${dep}`, objet: "Marché inventé pour la démonstration", acheteur: "Commune (exemple)", limite: ilYA(-20), lien: "https://www.boamp.fr/" }] : []; },
+  async marches([dep = "33"], m) { return m.length ? [{ id: `x-${dep}`, objet: "Marché inventé pour la démonstration", acheteur: "Commune (exemple)", limite: ilYA(-20), lien: "https://www.boamp.fr/" }] : []; },
   async site(c) { const i = Number(c.siren.slice(3)) - 900000; return i % 3 === 0 ? { etat: "aucun", url: null, constats: [] } : i % 3 === 1 ? { etat: "trouve", url: "https://exemple.fr/", constats: ["ancien", "description"], plus: { outils: ["WordPress", "Google Analytics"], reseaux: [{ nom: "Facebook", url: "https://www.facebook.com/exemple" }, { nom: "Instagram", url: "https://www.instagram.com/exemple" }], presentation: "Une entreprise inventée pour la démonstration, qui accueille ses clients toute l'année." }, email: "contact@exemple.fr", tel: "05 00 00 00 00" } : { etat: "trouve", url: "https://exemple.fr/", constats: [] }; },
-  async parActivite(codes, dep) { await pause(); return NOMS.map((_, i) => fausse(dep, i)).filter((e) => codes.includes("*") || codes.includes(e.naf!)); },
+  async parActivite(codes, [dep = "33"]) { await pause(); return NOMS.map((_, i) => fausse(dep, i)).filter((e) => codes.includes("*") || codes.includes(e.naf!)); },
 };

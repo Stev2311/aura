@@ -2,6 +2,7 @@ import { z } from "zod";
 import { lireJson } from "./http";
 import type { Signal } from "./types";
 import { debuts } from "../mots";
+import { filtreZone, vaste, zoneValide, type Zone } from "../zone";
 
 export const URL_API = "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records";
 export const SOURCE = "Le BODACC";
@@ -53,15 +54,17 @@ export function horsSujet(brut: unknown): boolean {
   return /"typePersonne"\s*:\s*"pp"/i.test(t) || /soci[ée]t[ée] civile/i.test(t);
 }
 
-export async function annonces(type: "creation" | "reprise", departement: string, depuis: string, max: number, mots: string): Promise<Signal[]> {
-  if (!/^\d[\dAB]\d?$/.test(departement) || !/^\d{4}-\d\d-\d\d$/.test(depuis)) throw new Error("Filtre invalide");
+export async function annonces(type: "creation" | "reprise", zone: Zone, depuis: string, max: number, mots: string): Promise<Signal[]> {
+  if (!zoneValide(zone) || !/^\d{4}-\d\d-\d\d$/.test(depuis)) throw new Error("Filtre invalide");
   const famille = type === "creation" ? "creation" : "vente";
   const vises = debuts(mots);
+  // Sur une grande zone il y a des milliers d'annonces : on demande directement celles qui parlent des activités visées
+  const parle = vaste(zone) && vises.size ? `(${[...vises].slice(0, 14).map((m) => `search(listeetablissements,"${m}")`).join(" or ")})` : "";
+  const where = [`familleavis="${famille}"`, `dateparution>=date'${depuis}'`, filtreZone("numerodepartement", zone), parle].filter(Boolean).join(" and ");
   const vus = new Map<string, { s: Signal; bon: boolean }>();
   for (let debut = 0; debut < 1000; debut += 100) {
     const params = new URLSearchParams({
-      where: `familleavis="${famille}" and numerodepartement="${departement}" and dateparution>=date'${depuis}'`,
-      order_by: "dateparution desc", limit: "100", offset: String(debut),
+      where, order_by: "dateparution desc", limit: "100", offset: String(debut),
     });
     const { results } = Reponse.parse(await lireJson(SOURCE, `${URL_API}?${params}`));
     for (const b of results) {

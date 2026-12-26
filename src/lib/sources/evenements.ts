@@ -3,6 +3,7 @@ import { lireJson } from "./http";
 import { SOURCE, sirenDuRegistre, URL_API, lienAnnonce } from "./bodacc";
 import type { Signal, TypeSignal } from "./types";
 import { simplifier } from "../mots";
+import { filtreZone, zoneValide, type Zone } from "../zone";
 
 const Ligne = z.object({ id: z.string(), dateparution: z.string(), familleavis: z.string(), registre: z.union([z.array(z.string()), z.string()]).nullish(), url_complete: z.string().nullish(), modificationsgenerales: z.unknown().optional(), depot: z.unknown().optional() });
 const Reponse = z.object({ results: z.array(z.unknown()) });
@@ -38,10 +39,10 @@ export async function evenements(sirens: string[], depuis: string, depuisDifficu
   }));
   return sortie;
 }
-/** Les derniers changements d'un département, toutes activités confondues. */
-export async function changements(departement: string, depuis: string): Promise<Signal[]> {
-  if (!/^\d[\dAB]\d?$/.test(departement) || !/^\d{4}-\d\d-\d\d$/.test(depuis)) throw new Error("Filtre invalide");
-  return (await appeler(`familleavis="modification" and numerodepartement="${departement}" and dateparution>=date'${depuis}'`)).flatMap((e) => e.signal ?? []);
+/** Les derniers changements d'une zone, toutes activités confondues. */
+export async function changements(zone: Zone, depuis: string): Promise<Signal[]> {
+  if (!zoneValide(zone) || !/^\d{4}-\d\d-\d\d$/.test(depuis)) throw new Error("Filtre invalide");
+  return (await appeler([`familleavis="modification"`, `dateparution>=date'${depuis}'`, filtreZone("numerodepartement", zone)].filter(Boolean).join(" and "))).flatMap((e) => e.signal ?? []);
 }
 
 const NATURES = { demenagement: "Changement d'adresse", capital: "Modification du capital", direction: "Changement de direction" };

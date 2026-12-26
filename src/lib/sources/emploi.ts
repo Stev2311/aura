@@ -4,6 +4,7 @@ import { lire } from "../reglages";
 import { cleNom } from "./osm";
 import * as annuaire from "./recherche";
 import type { Entreprise, Signal } from "./types";
+import type { Zone } from "../zone";
 
 /** Offres d'emploi de France Travail : une entreprise qui recrute avance. Gratuit, mais il faut une clé (francetravail.io). */
 export const emploiActif = () => Boolean(lire("emploi_id") && lire("emploi_secret"));
@@ -17,14 +18,14 @@ export async function jeton(id: string, secret: string): Promise<string | null> 
 }
 const Offre = z.object({ dateCreation: z.string(), entreprise: z.object({ nom: z.string().nullish() }).nullish(), id: z.string().regex(/^\w+$/) });
 
-/** L'offre donne un nom, pas de numéro : on ne garde que les entreprises retrouvées à l'identique dans l'annuaire, dans le même département. */
-export async function recruteurs(codes: string[], departement: string, max = 25): Promise<{ e: Entreprise; s: Signal }[]> {
+/** L'offre donne un nom, pas de numéro : on ne garde que les entreprises retrouvées à l'identique dans l'annuaire, dans la même zone. */
+export async function recruteurs(codes: string[], zone: Zone, max = 25): Promise<{ e: Entreprise; s: Signal }[]> {
   if (!emploiActif()) return [];
   const t = await jeton(lire("emploi_id"), lire("emploi_secret")); if (!t) return [];
   const noms = new Map<string, { nom: string; date: string; id: string }>();
   const groupes = codes.includes("*") ? [null] : Array.from({ length: Math.min(5, Math.ceil(codes.length / 2)) }, (_, i) => codes.slice(i * 2, i * 2 + 2));
   for (const g of groupes) {
-    const p = new URLSearchParams({ departement, range: "0-149", sort: "1", ...(g ? { codeNAF: g.join(",") } : {}) });
+    const p = new URLSearchParams({ ...(zone.length ? { departement: zone.slice(0, 5).join(",") } : {}), range: "0-149", sort: "1", ...(g ? { codeNAF: g.join(",") } : {}) });
     try {
       const r = await fetch(`${URL_API}?${p}`, { headers: { Authorization: `Bearer ${t}`, Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
       if (r.status !== 200 && r.status !== 206) continue;
@@ -36,7 +37,7 @@ export async function recruteurs(codes: string[], departement: string, max = 25)
   }
   const sortie: { e: Entreprise; s: Signal }[] = [];
   await Promise.all([...noms].slice(0, max).map(async ([cle, o]) => {
-    const e = await annuaire.parNom(o.nom, departement).catch(() => null);
+    const e = await annuaire.parNom(o.nom, zone).catch(() => null);
     if (e && [e.nom, e.enseigne].some((n) => n && cleNom(n) === cle)) sortie.push({ e, s: { siren: e.siren, type: "recrutement", date: o.date, source: `https://candidat.francetravail.fr/offres/recherche/detail/${o.id}` } });
   }));
   return sortie;

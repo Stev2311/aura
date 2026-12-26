@@ -30,8 +30,8 @@ const COMPARER: Record<Tri, (a: LigneListe, b: LigneListe) => number> = {
 };
 const PAR_PAGE = 30;
 
-export function Liste({ lignes, recherche, reste }: { lignes: LigneListe[]; recherche: number; reste: number }) {
-  const [choix, setChoix] = useState<Partial<Record<Cle, string>>>({}), [tri, setTri] = useState<Tri>("adaptees");
+export function Liste({ lignes, recherche, reste, depart }: { lignes: LigneListe[]; recherche: number; reste: number; depart?: string }) {
+  const [choix, setChoix] = useState<Partial<Record<Cle, string>>>(depart ? { evenement: depart } : {}), [tri, setTri] = useState<Tri>("adaptees");
   const [joignable, setJoignable] = useState(false), [gagne, setGagne] = useState(false), [montre, setMontre] = useState(false), [n, setN] = useState(PAR_PAGE), [deplie, setDeplie] = useState<number | null>(null);
   const calme = useReducedMotion();
   const passe = (l: LigneListe, sauf?: Cle) => FILTRES.every(([c]) => c === sauf || !choix[c] || lire[c](l) === choix[c]) && (!joignable || l.tel || l.email) && (!gagne || l.rentable === true);
@@ -45,8 +45,8 @@ export function Liste({ lignes, recherche, reste }: { lignes: LigneListe[]; rech
   const actifs = Object.values(choix).filter(Boolean).length + Number(joignable) + Number(gagne);
   const effacer = () => { setChoix({}); setJoignable(false); setGagne(false); setN(PAR_PAGE); };
   const ouvrir = (l: LigneListe) => l.ouverte ? <Link className="bouton simple" href={`/fiches/${l.ouverte.siren}`}>Voir l'entreprise</Link>
-    : reste > 0 ? <Formulaire action={debloquerFiche}><input type="hidden" name="recherche" value={recherche} /><input type="hidden" name="rang" value={l.rang} /><Bouton attente="Ouverture">Ouvrir</Bouton></Formulaire>
-    : <span className="note">Quota atteint</span>;
+    : reste > 0 ? <Formulaire action={debloquerFiche}><input type="hidden" name="recherche" value={recherche} /><input type="hidden" name="rang" value={l.rang} /><Bouton attente="Un instant">Débloquer</Bouton></Formulaire>
+    : <span className="note">Plus de crédit</span>;
   return <div className="tableau">
     <div className="commandes">
       <button type="button" className="bouton simple bascule" aria-expanded={montre} onClick={() => setMontre(!montre)}>{montre ? "Fermer" : actifs ? `Filtres, ${actifs}` : "Filtres"}</button>
@@ -60,9 +60,9 @@ export function Liste({ lignes, recherche, reste }: { lignes: LigneListe[]; rech
       </div>
       <p role="status" className="bilan">{actifs > 0 ? <><b>{vues.length}</b> sur {lignes.length} avec vos filtres</> : tri === "adaptees" ? "Les plus proches de votre offre sont en haut" : ""}</p></div>
     {!vues.length && <p className="info">Aucune entreprise avec ces filtres. <button type="button" className="lien" onClick={effacer}><b>Tout effacer</b></button></p>}
-    <div className="colonnes" aria-hidden="true"><span>Entreprise</span><span>Pourquoi elle</span><span>Ventes par an</span><span>Salariés</span><span>Joignable par</span></div>
+    <div className="colonnes" aria-hidden="true"><span>Entreprise</span><span>Pourquoi la contacter</span><span>Ventes par an</span><span>Salariés</span><span>Joignable par</span></div>
     <ul className="rangs">{vues.slice(0, n).map((l) => { const plein = deplie === l.rang; return <motion.li key={l.rang} layout={calme ? false : "position"} transition={{ type: "spring", stiffness: 420, damping: 40 }} className={plein ? "plein" : undefined}>
-      <div className="r-qui"><span className="sigle" aria-hidden="true">{(l.ouverte?.nom ?? l.activite)[0]}</span><h2>{l.ouverte?.nom ?? l.activite}</h2><p>{l.ouverte ? `${l.activite}, ` : ""}{l.ville}</p></div>
+      <div className="r-qui"><span className={l.ouverte ? "sigle" : "sigle cadenas"} aria-hidden="true">{l.ouverte?.nom[0]}</span><h2>{l.ouverte?.nom ?? l.activite}</h2><p>{l.ouverte ? `${l.activite}, ` : ""}{l.ville}</p></div>
       <div className="r-raison">{l.vif || !l.manque ? <><b className={l.vif ? "vif" : undefined}>{l.evenement}</b>{l.quand && <span>{l.quand}</span>}</> : null}{l.manque && <b className="vif">{l.manque}</b>}</div>
       <div className="r-fait"><small>Ventes par an</small><span>{l.ventes}</span></div>
       <div className="r-fait"><small>Salariés</small><span>{l.effectif.replace(" salariés", "").replace(" salarié", "")}</span></div>

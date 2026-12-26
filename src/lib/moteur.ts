@@ -8,6 +8,7 @@ import { metierDe, TOUTES } from "./metiers";
 import { besoinDe, type Constat, type EtatSite, type PlusSite, type Site } from "./besoin";
 import { lireDetails } from "./identite";
 import { chercherSite, type Cible } from "./sources/site";
+import { vaste } from "./zone";
 import { SourceIndisponible, type Entreprise, type Signal, type TypeSignal } from "./sources/types";
 import * as annuaire from "./sources/recherche";
 import * as bodacc from "./sources/bodacc";
@@ -64,6 +65,8 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
   const r = await un<Recherche>("select * from recherches where id=$1", [id]);
   if (!r) return;
   const codes = JSON.parse(r.codes) as string[], deps = JSON.parse(r.departements) as string[];
+  // Jusqu'à trois départements, on lit chacun en détail. Au-delà, ou pour toute la France, une seule lecture de la zone entière
+  const zones = vaste(deps) ? [deps] : deps.map((d) => [d]);
   const mots = codes.map((c) => activite(c)?.mots ?? "").join(" ");
   const offre: Offre = { besoin: besoinDe(r.offre), prix: r.prix, metier: metierDe(r.offre) };
   const large = codes.includes(TOUTES) || codes.length >= 10; // assez large pour lire les changements de tout un département
@@ -72,7 +75,7 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
   const enCache = (siren: string) => un<L>("select * from entreprises where siren=$1 and maj > $2 and details is not null", [siren, ilYA(30, ref)]);
   const candidats = new Map<string, { e: Entreprise; s: Signal }>();
   const pannes = new Set<string>();
-  const garder = async (e: Entreprise, s: Signal) => { if (!candidats.has(e.siren) && !refuses.has(e.siren) && (!e.departement || deps.includes(e.departement))) { candidats.set(e.siren, { e, s }); await enregistrer(e); } };
+  const garder = async (e: Entreprise, s: Signal) => { if (!candidats.has(e.siren) && !refuses.has(e.siren) && (!deps.length || !e.departement || deps.includes(e.departement))) { candidats.set(e.siren, { e, s }); await enregistrer(e); } };
   const essayer = async (f: () => Promise<void>) => { try { await f(); } catch (x) { if (x instanceof SourceIndisponible) pannes.add(x.source); else throw x; } };
   // Beaucoup de jeunes sociétés refusent d'être démarchées : on retient ce refus 30 jours pour ne pas redemander à l'annuaire
   const ecartees = new Set((await sql<{ siren: string }>("select siren from ecartees where maj > $1", [ilYA(30, ref)])).map((x) => x.siren));
@@ -85,15 +88,15 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
   });
 
   try {
-    const lieux = Promise.all(deps.map((d) => sources.preparerLieux(d).catch(() => 0)));
-    for (const dep of deps) {
+    const lieux = Promise.all((vaste(deps) ? [] : deps).map((d) => sources.preparerLieux(d).catch(() => 0)));
+    for (const zone of zones) {
       for (const type of ["creation", "reprise"] as const)
-        await essayer(async () => suivre(await sources.annonces(type, dep, ilYA(REGLAGES.joursBodacc, ref), type === "creation" ? Math.round(REGLAGES.annoncesMax / deps.length) : 40, mots)));
-      if (large) await essayer(async () => suivre((await sources.changements(dep, ilYA(60, ref))).filter((s) => utiles.has(s.type)).slice(0, 100)));
-      if (utiles.has("recrutement")) for (const { e, s } of await sources.recruteurs(codes, dep).catch(() => [])) await garder(e, s);
+        await essayer(async () => suivre(await sources.annonces(type, zone, ilYA(REGLAGES.joursBodacc, ref), type === "creation" ? Math.round(REGLAGES.annoncesMax / zones.length) : vaste(deps) ? 90 : 40, mots)));
+      if (large) await essayer(async () => suivre((await sources.changements(zone, ilYA(60, ref))).filter((s) => utiles.has(s.type)).slice(0, 100)));
+      if (utiles.has("recrutement")) for (const { e, s } of await sources.recruteurs(codes, zone).catch(() => [])) await garder(e, s);
       await essayer(async () => {
         const tranches = TAILLES[r.taille].codes, nouveaux = versNaf25(codes);
-        const lire = (c: string[]) => sources.parActivite(c, dep, tranches, Math.round(REGLAGES.installeesMax / deps.length));
+        const lire = (c: string[]) => sources.parActivite(c, zone, tranches, Math.round(REGLAGES.installeesMax / zones.length));
         // Le 1er janvier 2027 l'annuaire passe aux nouveaux codes : si les anciens ne donnent rien, ou sont refusés, on prend les nouveaux
         let trouvees = await lire(codes).catch((x) => { if (!nouveaux.length) throw x; return []; });
         if (!trouvees.length && nouveaux.length) trouvees = await lire(nouveaux);
@@ -111,8 +114,8 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
         if (c && ev.signal && (!VIFS.includes(c.s.type) || (c.s.date ?? "") < (ev.signal.date ?? ""))) c.s = ev.signal;
       }
     });
-    for (const dep of deps) await essayer(async () => {
-      for (const m of await sources.marches(dep, offre.metier.marches, ilYA(0, ref)))
+    for (const zone of zones) await essayer(async () => {
+      for (const m of await sources.marches(zone, offre.metier.marches, ilYA(0, ref)))
         await sql("insert into marches(recherche,id,objet,acheteur,limite,lien) values($1,$2,$3,$4,$5,$6) on conflict do nothing", [id, m.id, m.objet, m.acheteur, m.limite, m.lien]);
     });
     await lieux;

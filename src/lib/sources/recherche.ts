@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { lireJson } from "./http";
 import type { Entreprise } from "./types";
+import { vaste, type Zone } from "../zone";
 import { LABELS, nomForme, type Exercice } from "../identite";
 
 const URL_API = "https://recherche-entreprises.api.gouv.fr/search";
@@ -92,28 +93,32 @@ export async function parSiren(siren: string): Promise<Entreprise | null> {
   return e?.siren === siren ? e : null;
 }
 
-/** Première entreprise de ce nom dans le département. À l'appelant de vérifier que le nom est bien le même. */
-export async function parNom(nom: string, departement: string): Promise<Entreprise | null> {
-  const r = await page({ q: nom, departement, etat_administratif: "A", per_page: "1" });
+/** Première entreprise de ce nom dans la zone. À l'appelant de vérifier que le nom est bien le même. */
+export async function parNom(nom: string, zone: Zone): Promise<Entreprise | null> {
+  const r = await page({ q: nom, ...(zone.length ? { departement: zone.join(",") } : {}), etat_administratif: "A", per_page: "1" });
   return convertir(r.results[0]);
 }
 
 /** « * » : toutes les activités privées de l'annuaire, le tri se fait ensuite sur notre liste. */
 const SECTIONS = "C,F,G,H,I,J,M,N,P,Q,R,S";
-/** L'annuaire met les grandes enseignes en tête, même quand leur siège est ailleurs. On lit donc taille par taille, et on ne compte que les sièges du département. */
+/** L'annuaire met les grandes enseignes en tête, même quand leur siège est ailleurs. On lit donc taille par taille, et on ne compte que les sièges de la zone. */
 const PALIERS = [["02"], ["03"], ["01"], ["11"], ["12"], ["00"], ["21", "22", "31"], ["NN"]];
-export async function parActivite(codes: string[], departement: string, tranches: string[], max: number): Promise<Entreprise[]> {
+export async function parActivite(codes: string[], zone: Zone, tranches: string[], max: number): Promise<Entreprise[]> {
   const sortie = new Map<string, Entreprise>();
   const paliers = PALIERS.map((p) => p.filter((t) => tranches.includes(t))).filter((p) => p.length);
   const lire = async (palier: string[], but: number) => {
-    for (let p = 1, n = 0; n < but && p <= 8; p++) {
-      const r = await page({
-        ...(codes.includes("*") ? { section_activite_principale: SECTIONS } : { activite_principale: codes.join(",") }), departement, etat_administratif: "A",
-        est_entrepreneur_individuel: "false", est_association: "false", per_page: "25", page: String(p), tranche_effectif_salarie: palier.join(","),
-      });
-      for (const b of r.results) { const e = convertir(b); if (e && e.departement === departement && !sortie.has(e.siren)) { sortie.set(e.siren, e); n++; } }
-      if (p >= r.total_pages) break;
-    }
+    let n = 0;
+    const lirePage = (p: number) => page({
+      ...(codes.includes("*") ? { section_activite_principale: SECTIONS } : { activite_principale: codes.join(",") }), ...(zone.length ? { departement: zone.join(",") } : {}), etat_administratif: "A",
+      est_entrepreneur_individuel: "false", est_association: "false", per_page: "25", page: String(p), tranche_effectif_salarie: palier.join(","),
+    });
+    const ajouter = (l: unknown[]) => { for (const b of l) { const e = convertir(b); if (e && (!zone.length || zone.includes(e.departement ?? "")) && !sortie.has(e.siren)) { sortie.set(e.siren, e); n++; } } };
+    const premiere = await lirePage(1), total = Math.min(premiere.total_pages, 400);
+    // Sur une grande zone, on pioche au hasard : sinon tout le monde verrait toujours les mêmes entreprises
+    const hasard = vaste(zone) && total > 8;
+    if (!hasard) ajouter(premiere.results);
+    const suite = hasard ? [...new Set(Array.from({ length: 12 }, () => 1 + Math.floor(Math.random() * total)))].slice(0, 7) : Array.from({ length: Math.min(total, 8) - 1 }, (_, i) => i + 2);
+    for (const p of suite) { if (n >= but) break; ajouter((await lirePage(p)).results); }
   };
   await Promise.all(paliers.map((p) => lire(p, Math.ceil(max / Math.min(paliers.length, 5)))));
   return [...sortie.values()].slice(0, Math.round(max * 1.5));

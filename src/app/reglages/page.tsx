@@ -1,4 +1,7 @@
-import { un } from "@/lib/db";
+import { sql, un } from "@/lib/db";
+import { LIMITES } from "@/lib/config";
+import { recherchesDuJour } from "@/lib/limites";
+import { dateFr } from "@/lib/dates";
 import { exigerAdmin } from "@/lib/session";
 import { PRODUIT } from "@/lib/config";
 import { adresseSite, charger, emailActif, googleActif, lire, paiementActif } from "@/lib/reglages";
@@ -12,9 +15,14 @@ export default async function Page() {
   await exigerAdmin();
   await charger(true);
   const n = (await un<{ c: number; p: number; fi: number }>("select count(*)::int c, count(*) filter (where offre<>'gratuit')::int p, coalesce(sum(utilises),0)::int fi from utilisateurs"))!;
+  const [avis, jour] = await Promise.all([sql<{ id: number; email: string; page: string; texte: string; cree: string }>("select a.id,u.email,a.page,a.texte,a.cree from avis a join utilisateurs u on u.id=a.utilisateur order by a.id desc limit 50"), recherchesDuJour()]);
   const test = lire("stripe_cle").includes("_test_");
   return <div className="etroit texte"><h1>Réglages</h1>
-    <p>{n.c} compte{n.c > 1 ? "s" : ""}, {n.p} abonné{n.p > 1 ? "s" : ""}, {n.fi} entreprise{n.fi > 1 ? "s" : ""} ouverte{n.fi > 1 ? "s" : ""}.</p>
+    <p className="sous">Cette page n'est visible que par vous.</p>
+    <dl className="infos"><div><dt>Comptes</dt><dd>{n.c}, dont {n.p} abonné{n.p > 1 ? "s" : ""}</dd></div><div><dt>Entreprises débloquées</dt><dd>{n.fi}</dd></div><div><dt>Recherches du jour</dt><dd>{jour} sur {LIMITES.recherchesTous} au maximum</dd></div></dl>
+    <h2>Avis reçus</h2>
+    {avis.length ? <ul className="avis-recus">{avis.map((a) => <li key={a.id}><p>{a.texte}</p><small>{a.email}, {dateFr(a.cree)}, page {a.page}</small></li>)}</ul> : <p className="info">Aucun avis pour l'instant. Ils arrivent ici dès qu'un utilisateur touche « Donner mon avis ».</p>}
+    <h2>Services à relier</h2>
     <Partie titre="Connexion avec Google" actif={googleActif()} oui="Relié">
       <p>Dans Google Cloud, créez un client OAuth de type application Web, avec cette adresse de retour.</p>
       <p className="code">{adresseSite()}/api/google/retour</p>

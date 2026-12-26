@@ -15,12 +15,19 @@ export const REGLAGES = {
   joursBodacc: 45,
   annoncesMax: 270,
   installeesMax: 300,
-  departementsMax: 3,
-  recherchesParJour: 10,
   joursSession: 30,
   joursConservation: 90,
   resultatsAffiches: 200,
   sitesVerifies: 80,
+};
+
+/** Ce qui protège les sources gratuites et garde la facture à zéro. */
+export const LIMITES = {
+  recherches: { gratuit: 5, solo: 20, pro: 50 }, // par compte et par jour
+  recherchesAdmin: 50,
+  recherchesTous: 300, // tous comptes confondus, par jour
+  enMemeTemps: 4,
+  avis: 10,
 };
 
 export const DEMO = process.env.DEMO === "1";
