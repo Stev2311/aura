@@ -7,7 +7,7 @@ import { preparerLieux, trouverLieu } from "@/lib/sources/osm";
 import { debloquer, retirer } from "@/lib/fiches";
 import { relierGoogle, verifierJetonGoogle } from "@/lib/google";
 import { creerJeton, jetonValable, utiliserJeton } from "@/lib/jetons";
-import { appliquer } from "@/lib/paiement";
+import { appliquer, clientStripe } from "@/lib/paiement";
 import { regler, charger } from "@/lib/reglages";
 import type { Entreprise, Signal } from "@/lib/sources/types";
 
@@ -151,6 +151,13 @@ describe("Stripe", () => {
   });
   it("la formule Agence donne ses 800 crédits", async () => {
     await u1(); await appliquer(facture("in_1"), abo({ prix: "p_agence" })); expect(await user()).toMatchObject({ offre: "agence", credits: 804 });
+  });
+  it("le client Stripe porte les mentions de facture, et se refait si le compte a changé", async () => {
+    await u1(); const crees: { invoice_settings?: { footer?: string } }[] = []; vi.stubEnv("EDITEUR_TVA", "TVA non applicable, article 293 B du CGI");
+    const s = { customers: { retrieve: async (id: string) => { if (id === "cus_ancien") throw Object.assign(new Error(), { code: "resource_missing" }); return { id }; }, create: async (x: object) => { crees.push(x); return { id: "cus_neuf" }; } } } as unknown as Stripe;
+    const c = { id: 1, email: "a@a.fr", societe: null };
+    expect(await clientStripe({ ...c, client_stripe: "cus_ancien" }, s)).toBe("cus_neuf"); expect(crees[0]!.invoice_settings!.footer).toContain("293 B"); expect((await user())!.client_stripe).toBe("cus_neuf");
+    expect(await clientStripe({ ...c, client_stripe: "cus_neuf" }, s)).toBe("cus_neuf"); expect(crees).toHaveLength(1); vi.unstubAllEnvs();
   });
   it("suit la résiliation puis ferme", async () => {
     await u1(); await appliquer(facture("in_1"), abo({ prix: "p_pro" })); expect((await user())!.credits).toBe(304);

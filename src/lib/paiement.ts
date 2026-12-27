@@ -2,6 +2,7 @@ import Stripe from "stripe";
 import { sql, un, tx, maintenant } from "./db";
 import { FONDATEUR, OFFRES, PAYANTES, PRODUIT, type Payante } from "./config";
 import { adresseSite, lire, regler } from "./reglages";
+import { editeur } from "./editeur";
 
 /** Les prix actuels, pour savoir si Stripe est à jour. */
 export const tarifActuel = () => PAYANTES.map((o) => OFFRES[o].prix).join("-");
@@ -33,6 +34,18 @@ export async function preparerStripe(cle: string) {
   await regler("stripe_cle", cle); await regler("stripe_webhook", nouveau.secret ?? ""); await regler("stripe_portail", portail.id);
   for (const o of PAYANTES) await regler(`stripe_prix_${o}`, prix[o]!);
   await regler("stripe_coupon", coupon); await regler("stripe_tarif", tarifActuel());
+}
+
+/** Le client dans Stripe, avec les mentions que chaque facture doit porter. Refait à neuf si la clé a changé de compte. */
+export async function clientStripe(u: { id: number; email: string; societe: string | null; client_stripe: string | null }, s = stripe()): Promise<string> {
+  const e = editeur(), pied = [e.complet && `${e.nom}, ${e.forme}, ${e.adresse}. SIRET ${e.siret}`, e.tva].filter(Boolean).join(". ");
+  if (u.client_stripe) {
+    const c = await s.customers.retrieve(u.client_stripe).catch((x) => { if ((x as { code?: string }).code !== "resource_missing") throw x; return null; });
+    if (c && !c.deleted) return c.id;
+  }
+  const c = await s.customers.create({ email: u.email, ...(u.societe ? { name: u.societe } : {}), preferred_locales: ["fr"], metadata: { utilisateur: String(u.id) }, ...(pied ? { invoice_settings: { footer: pied } } : {}) });
+  await sql("update utilisateurs set client_stripe=$1 where id=$2", [c.id, u.id]);
+  return c.id;
 }
 
 type Abonnement = Pick<Stripe.Subscription, "id" | "status" | "metadata" | "customer" | "cancel_at"> & { prix: string | undefined };

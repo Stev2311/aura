@@ -21,7 +21,7 @@ import { completer, menage, mettreEnFile } from "@/lib/moteur";
 import { debloquer, retirer, sirenValide, STATUTS } from "@/lib/fiches";
 import { envoyerOubli, envoyerVerification, verifierSmtp } from "@/lib/email";
 import { creerJeton, jetonValable, utiliserJeton } from "@/lib/jetons";
-import { preparerStripe, stripe } from "@/lib/paiement";
+import { clientStripe, preparerStripe, stripe } from "@/lib/paiement";
 import { adresseSite, charger, emailActif, lire, lireFrais, paiementActif, regler } from "@/lib/reglages";
 import { relierGoogle } from "@/lib/google";
 
@@ -303,7 +303,7 @@ export async function abonner(_: Etat, f: FormData): Promise<Etat> {
     const s = await stripe().checkout.sessions.create({
       mode: "subscription", line_items: [{ price: lire(`stripe_prix_${offre}`), quantity: 1 }], locale: "fr",
       ...(etatFondateur(u).remise && lire("stripe_coupon") ? { discounts: [{ coupon: lire("stripe_coupon") }] } : {}),
-      ...(u.client_stripe ? { customer: u.client_stripe } : { customer_email: u.email }),
+      customer: await clientStripe(u), customer_update: { name: "auto", address: "auto" }, billing_address_collection: "required", tax_id_collection: { enabled: true },
       client_reference_id: String(u.id), metadata: infos, subscription_data: { metadata: infos },
       success_url: `${adresseSite()}/reglages?paiement=ok`, cancel_url: `${adresseSite()}/reglages`,
     });
