@@ -27,3 +27,16 @@ for l in (ici / "precises.txt").read_text().splitlines():
     precis.append([cle, nom, codes, mots, motifs.split()])
 (lib / "precises.json").write_text(json.dumps(precis, ensure_ascii=False, separators=(",", ":")).replace("]],[", "]],\n["))
 print(len(ecrits), "activités officielles en plus,", len(precis), "métiers précis")
+# Les codes du 1er janvier 2027. Ce qui a été relevé avant reste prioritaire.
+vers, inv = json.load(open(lib / "naf25.json")), json.load(open(lib / "naf25inverse.json"))
+dits = {l.split()[0]: l.split()[1:] for l in (ici / "codes2025.txt").read_text().splitlines() if l and l[0] != "#"}
+assert set(dits) <= set(ecrits), set(dits) - set(ecrits)
+lettre = {"Z": "Y", "A": "G", "B": "H", "C": "J"}
+ajout = {c: dits.get(c) or [c[:5] + lettre[c[5]]] for c in sorted(ecrits)}
+for c, l in ajout.items(): vers[c] = l
+for tour in (0, 1):
+    for c, l in ajout.items():
+        for n in l[:1] if tour == 0 else l:
+            if (tour or n[:5] == c[:5]) and n not in inv: inv[n] = c
+(lib / "naf25.json").write_text(json.dumps(vers, separators=(",", ":"))); (lib / "naf25inverse.json").write_text(json.dumps(inv, separators=(",", ":")))
+print(len(vers), "codes suivis,", len(inv), "nouveaux codes reconnus")

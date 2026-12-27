@@ -1,5 +1,5 @@
 import precises from "./precises.json";
-import { activite, ACTIVITES, codeConnu, OFFICIELLES } from "./naf";
+import { activite, ACTIVITES, exerce, OFFICIELLES } from "./naf";
 import { simplifier } from "./mots";
 import type { Entreprise } from "./sources/types";
 
@@ -43,8 +43,7 @@ export type Vise = { codes: string[]; precis: Precis[] };
 export const lireChoix = (choix: string[]): Vise => ({ codes: choix.filter((c) => c === "*" || activite(c)), precis: choix.flatMap((c) => (c === "*" || activite(c) ? [] : precis(c) ?? [])) });
 /** Le métier précis que cette entreprise annonce, dans son nom, son enseigne ou l'activité écrite dans son annonce. */
 export function metierPrecis(e: Entreprise, v: Vise, annonce?: string): Precis | null {
-  const code = codeConnu(e.naf, e.naf25);
-  return v.precis.find((p) => (!p.codes.length || (code !== null && p.codes.includes(code))) && (parleDe(e.nom, p) || parleDe(e.enseigne, p) || parleDe(annonce, p))) ?? null;
+  return v.precis.find((p) => (!p.codes.length || exerce(e, p.codes)) && (parleDe(e.nom, p) || parleDe(e.enseigne, p) || parleDe(annonce, p))) ?? null;
 }
 
 /* --- Retrouver une activité à partir de ce que la personne écrit --- */

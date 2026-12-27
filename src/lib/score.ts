@@ -1,5 +1,5 @@
 import type { Entreprise, Signal, TypeSignal } from "./sources/types";
-import { codeConnu, codeVise, TAILLES, type Taille } from "./naf";
+import { exerce, TAILLES, type Taille } from "./naf";
 import { metierDe, type Metier } from "./metiers";
 import { joursDepuis } from "./dates";
 import { budgetDe } from "./budget";
@@ -46,8 +46,7 @@ function noterBudget(prix: number, e: Entreprise, ref: Date): Raison {
 }
 
 export function noter(e: Entreprise, s: Signal, codes: string[], taille: Taille, ref = new Date(), offre: Offre = { besoin: null, prix: null, metier: metierDe("") }, site: Site | null = null, metier: string | null = null): Note | null {
-  const code = codeConnu(e.naf, e.naf25);
-  if (!metier && !codeVise(code, codes)) return null;
+  if (!metier && !exerce(e, codes)) return null;
   if (e.effectif && e.effectif !== "NN" && !TAILLES[taille].codes.includes(e.effectif)) return null;
   const brutes: Raison[] = [{ texte: metier ? `${metier}, comme vous le demandez` : "Activité que vous visez", points: BAREME.metier }];
   let max = BAREME.metier + BAREME.moment + BAREME.besoin;

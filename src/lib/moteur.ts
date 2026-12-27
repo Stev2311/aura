@@ -103,7 +103,9 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
         await suivre(l.map(({ s }): Signal => { const j = joursDepuis(s.date, ref) ?? 9999; return j <= 180 ? s : { ...s, type: type === "creation" && j <= 545 ? "jeune" : "aucun", date: type === "creation" && j <= 545 ? s.date : null }; }));
       });
       const installee = async (e: Entreprise) => { if (!metierPrecis(e, vise)) return; const j = joursDepuis(e.creation, ref), jeune = j !== null && j <= 545; await garder(e, { siren: e.siren, type: jeune ? "jeune" : "aucun", date: jeune ? e.creation : null, source: lienAnnuaire(e.siren) }); };
-      if (r.profil !== "naissantes") await essayer(async () => { for (const e of await sources.parMots(p.ensemble ? [p.mots.join(" ")] : p.mots, p.codes, deps, tranches, Math.max(2, Math.round(5 / part)))) await installee(e); });
+      if (r.profil !== "naissantes") await essayer(async () => { const lire = (c: string[]) => sources.parMots(p.ensemble ? [p.mots.join(" ")] : p.mots, c, deps, tranches, Math.max(2, Math.round(5 / part))), neufs = versNaf25(p.codes);
+        let l = await lire(p.codes).catch((x) => { if (!neufs.length) throw x; return []; }); if (!l.length && neufs.length) l = await lire(neufs);
+        for (const e of l) await installee(e); });
       await essayer(async () => parGroupe(await grainesParMots(p.ensemble ? p.mots.slice(0, 1) : p.motifs.filter((m) => m.length > 3 && !m.endsWith("$")).map((m) => m.replace(/_/g, " ")), deps, Math.round(80 / part)), 8, async (siren) => {
         if (candidats.has(siren) || refuses.has(siren) || ecartees.has(siren)) return;
         const connue = await enCache(siren), e = connue ? depuisBase(connue) : await sources.parSiren(siren); if (e) await installee(e);

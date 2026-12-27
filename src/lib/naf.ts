@@ -178,6 +178,14 @@ export function codeConnu(naf: string | null, naf25: string | null): string | nu
   return naf && PAR_CODE.has(naf) ? naf : null;
 }
 
+/** Cette entreprise exerce-t-elle l'une de ces activités ? Vaut avant et après le 1er janvier 2027. */
+export function exerce(e: { naf: string | null; naf25: string | null }, codes: string[]): boolean {
+  if (codeVise(codeConnu(e.naf, e.naf25), codes)) return true;
+  // Des activités ont fusionné : on compare aussi avec les nouveaux codes, mais seulement si l'ancien n'est plus donné
+  const neuf = e.naf && /[G-Y]$/.test(e.naf) ? e.naf : e.naf ? null : e.naf25;
+  return Boolean(neuf && versNaf25(codes).includes(neuf));
+}
+
 export const EFFECTIFS: Record<string, string> = {
   "00": "0 salarié", "01": "1 ou 2 salariés", "02": "3 à 5 salariés", "03": "6 à 9 salariés",
   "11": "10 à 19 salariés", "12": "20 à 49 salariés", "21": "50 à 99 salariés", "22": "100 à 199 salariés",

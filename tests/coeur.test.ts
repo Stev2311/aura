@@ -13,7 +13,7 @@ import { lireEvenement, natureModification } from "@/lib/sources/evenements";
 import { budgetDe } from "@/lib/budget";
 import { adresses, Bloque, chercherSite, constater, prive, reconnaitre, type Cible } from "@/lib/sources/site";
 import { chiffrer, verifier } from "@/lib/passe";
-import { ACTIVITES, codeConnu, versNaf25 } from "@/lib/naf";
+import { ACTIVITES, codeConnu, exerce, OFFICIELLES, versNaf25 } from "@/lib/naf";
 import { choixValable, comprendre, ENTREES, familleDe, libre, parleDe, precis, trouver } from "@/lib/viser";
 import { activiteDite } from "@/lib/sources/bodacc";
 import type { Entreprise, Signal } from "@/lib/sources/types";
@@ -136,6 +136,10 @@ describe("divers", () => {
   it("export sans formule", () => { expect(cellule("=1+1")).toBe('"\'=1+1"'); });
 });
 
+describe("après le 1er janvier 2027", () => {
+  it("chaque activité officielle se retrouve avec son seul nouveau code", () => { for (const a of OFFICIELLES) { const n = versNaf25([a.code]); expect(n.length, a.code).toBeGreaterThan(0); for (const x of n) { expect(x, a.code).toMatch(/^\d\d\.\d\d[G-L Y]$/); expect(exerce({ naf: x, naf25: null }, [a.code]), a.code).toBe(true); expect(codeConnu(x, x), x).not.toBeNull(); } } });
+  it("l'ancien code fait foi tant qu'il est donné", () => { expect(exerce({ naf: "47.41Z", naf25: "47.40Y" }, ["47.42Z"])).toBe(false); expect(exerce({ naf: "47.40Y", naf25: "47.40Y" }, ["47.42Z"])).toBe(true); });
+});
 describe("n'importe quelle activité", () => {
   it.each([["coiffeur", "96.02A"], ["restaurant", "56.10A"], ["tatoueur", "=tatoueurs"], ["tatoo", "=tatoueurs"], ["Pizzéria", "=pizzerias"], ["magasin de vélos", "=magasins-de-velos"], ["garage", "45.20A"], ["carossier", "=carrossiers-automobiles"], ["agence immobilière", "68.31Z"], ["cordonnier", "95.23Z"], ["architecte d'intérieur", "=architectes-d-interieur"], ["loueur de voitures", "77.11A"], ["notaire", "69.10Z"], ["école de danse", "=ecoles-de-danse"], ["station de lavage", "=nettoyage-de-voitures"], ["bureau de tabac", "47.26Z"]])("%s", (q, c) => expect(comprendre(q)[0]).toBe(c));
   it("garde les mots inconnus tels quels", () => { expect(comprendre("aquaponie")).toEqual(["~aquaponie"]); expect(choixValable("~aquaponie")).toBe("~aquaponie"); expect(choixValable("=inventé")).toBeNull(); expect(choixValable("99.99Z")).toBeNull(); expect(libre("de la")).toBeNull(); expect(libre('<b>"x"</b>')?.nom ?? "").not.toMatch(/[<>"]/); });
