@@ -2,7 +2,6 @@
 export const PRODUIT = {
   nom: "Flair", // nom définitif
   promesse: "Écrivez ce que vous vendez. Flair trouve les entreprises françaises qui ont une raison de l'acheter en ce moment, et comment les joindre.",
-  editeur: "[nom de l'éditeur à compléter]", // affiché seulement dans les pages légales, la loi l'exige
 };
 
 export const OFFRES = {
