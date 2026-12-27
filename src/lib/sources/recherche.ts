@@ -124,6 +124,19 @@ export async function parActivite(codes: string[], zone: Zone, tranches: string[
   return [...sortie.values()].slice(0, Math.round(max * 1.5));
 }
 
+/** Cherche un métier que la liste officielle ne connaît pas : par les mots du nom ou de l'enseigne. À l'appelant de vérifier que l'entreprise le dit vraiment. */
+export async function parMots(mots: string[], codes: string[], zone: Zone, tranches: string[], pages = 4): Promise<Entreprise[]> {
+  const sortie = new Map<string, Entreprise>();
+  await Promise.all(mots.slice(0, 4).map(async (q) => {
+    for (let p = 1; p <= pages; p++) {
+      const r = await page({ q, ...(codes.length ? { activite_principale: codes.join(",") } : {}), ...(zone.length ? { departement: zone.join(",") } : {}), etat_administratif: "A", est_entrepreneur_individuel: "false", est_association: "false", per_page: "25", page: String(p), tranche_effectif_salarie: tranches.join(",") });
+      for (const b of r.results) { const e = convertir(b); if (e && (!zone.length || zone.includes(e.departement ?? ""))) sortie.set(e.siren, e); }
+      if (p >= r.total_pages) break;
+    }
+  }));
+  return [...sortie.values()];
+}
+
 /** Relève, pour un ancien code, les nouveaux codes que l'annuaire donne aux mêmes entreprises. */
 export async function correspondance(code: string): Promise<{ total: number; vers: Record<string, number> }> {
   const r = await page({ activite_principale: code, etat_administratif: "A", per_page: "25" });

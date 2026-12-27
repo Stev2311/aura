@@ -114,6 +114,11 @@ export async function graines(codes: string[], zone: Zone, n: number, sansSite: 
   return (await sql<{ siren: string }>(`select j.siren from joignables j where genre = any($1) ${zone.length ? "and departement = any($4)" : ""} and not exists(select 1 from ecartees e where e.siren=j.siren) and not exists(select 1 from oppositions o where o.siren=j.siren)
     order by random() * (case when $3 and site is null then .3 else 1 end) limit $2`, zone.length ? [genres, n, sansSite, zone] : [genres, n, sansSite])).map((x) => x.siren);
 }
+/** Les entreprises joignables dont le nom contient l'un de ces mots. */
+export async function grainesParMots(mots: string[], zone: Zone, n: number): Promise<string[]> {
+  if (!mots.length) return [];
+  return (await sql<{ siren: string }>(`select siren from joignables where nom ilike any($1) ${zone.length ? "and departement = any($3)" : ""} order by random() limit $2`, [mots.map((m) => `%${m.replace(/[%_\\]/g, "")}%`), n, ...(zone.length ? [zone] : [])])).map((x) => x.siren);
+}
 export type Contact = { tel: string | null; email: string | null; site: string | null; source: string };
 export async function contactsDe(sirens: string[]): Promise<Map<string, Contact>> { return new Map((await sql<Contact & { siren: string }>("select siren,tel,email,site,source from joignables where siren = any($1)", [sirens])).map((x) => [x.siren, x])); }
 /** Complète ce qui manque, sans jamais remplacer un contact lu sur le site de l'entreprise. */

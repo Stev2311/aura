@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ACTIVITES, activite } from "./naf";
 import { racines, simplifier } from "./mots";
 import { metierDe, TOUTES } from "./metiers";
+import { comprendre, trouver } from "./viser";
 
 /** Ces mots décrivent l'offre, pas le client. */
 const NEUTRES = new Set(["vente", "internet", "conseil", "logiciel", "informatique", "communication", "publicite", "marketing", "agence", "bureau", "formation", "photo", "photographe", "cour", "etude", "design", "cabinet", "nettoyage", "menage", "garde", "ligne", "expert", "activite", "personne", "parc", "aide", "sol"]);
@@ -12,11 +13,15 @@ export function ciblageSimple(offre: string, clients: string): string[] {
     return ACTIVITES.map((a) => ({ a, n: racines(a.mots).filter((m) => mots.has(m)).length })).filter((x) => x.n > 0)
       .sort((x, y) => y.n - x.n).map((x) => x.a.code);
   };
+  // Ce que la personne demande passe avant tout, un métier après l'autre. Même inconnu de la liste officielle, il est gardé tel quel
+  const dites = clients.split(/,|;|\/|\bet\b|\bou\b|\n/).map((x) => x.trim()).filter((x) => x.length > 2);
   if (/\b(tou(te)?s|n.importe|peu importe|tout type|toute)\b/.test(simplifier(clients)) && !chercher(clients, true).length) return [TOUTES];
-  const demandes = clients.trim() ? chercher(clients, true) : [];
+  const demandes = [...new Set(dites.slice(0, 12).flatMap(comprendre))];
   if (demandes.length) return demandes.slice(0, 20);
   // « sites pour les restaurants » : ce qui suit « pour » désigne le plus souvent le client
   const apres = simplifier(offre).split(/\b(?:pour|aux|chez|destine a)\b/).slice(1).join(" ");
+  const fins = [...new Set(apres.split(/,|;|\/|\bet\b|\bou\b|\ben\b/).flatMap((x) => { const t = trouver(x, undefined, 1)[0]; return t && t.n >= 3.8 ? comprendre(x) : []; }))];
+  if (fins.length) return fins.slice(0, 20);
   const dits = chercher(apres, true);
   if (dits.length) return dits.slice(0, 20);
   const { clients: probables } = metierDe(offre);

@@ -1,0 +1,193 @@
+Tatoueurs|96.09Z 96.02B 90.03A|tatoueur tatouage tattoo|tatou tatoo tattoo ink$
+Perceurs et piercing|96.09Z 96.02B|piercing perceur|piercing
+Toiletteurs pour animaux|96.09Z 47.76Z|toiletteur toilettage chien chat canin|toilettage toiletteu canin
+Pensions pour animaux|96.09Z 01.62Z 01.49Z|pension animaux chien chat garde|pension canin chenil
+Éducateurs canins|96.09Z 85.51Z|educateur canin dressage chien|canin dressage
+Animaleries|47.76Z|animalerie animaux aquariophilie aquarium|animalerie animaux
+Fleuristes|47.76Z|fleuriste fleurs|fleur flor
+Jardineries|47.76Z 46.22Z|jardinerie plantes|jardinerie plantes vegeta
+Pizzerias|56.10A 56.10C|pizzeria pizza pizzaiolo|pizz
+Restaurants de sushis et japonais|56.10A 56.10C|sushi japonais ramen|sushi japon ramen
+Restaurants italiens|56.10A 56.10C|italien pasta trattoria|itali pasta trattoria
+Restaurants asiatiques|56.10A 56.10C|asiatique chinois thai vietnamien wok|asia china chinois thai vietnam wok
+Restaurants indiens|56.10A 56.10C|indien pakistanais|indien indian tandoori
+Restaurants libanais et orientaux|56.10A 56.10C|libanais oriental marocain couscous|libanais orient marocain couscous
+Kebabs et tacos|56.10C 56.10A|kebab tacos grill|kebab tacos grill
+Burgers|56.10C 56.10A|burger hamburger|burger
+Crêperies|56.10A 56.10C|creperie crepe galette|crep galette
+Food trucks|56.10C 56.10A|foodtruck food truck camion ambulant|food_truck foodtruck ambulant camion
+Glaciers|56.10C 10.52Z 47.29Z|glacier glace|glacier glaces ice$
+Salons de thé|56.10C 56.30Z 56.10A|salon the|salon_de_the salons_de_the tea$
+Coffee shops|56.30Z 56.10C|coffee shop|coffee
+Boîtes de nuit|56.30Z 93.29Z|discotheque boite nuit club|discotheque nuit club
+Bars à chicha|56.30Z|chicha narguile|chicha narguil lounge
+Chefs à domicile|56.21Z 56.10C|chef cuisinier domicile|chef cuisinier domicile
+Wedding planners|96.09Z 82.30Z 93.29Z|wedding planner mariage organisateur|mariage wedding
+Organisateurs d'événements|82.30Z 93.29Z 90.02Z|evenement evenementiel organisateur|evenement event
+DJ et sonorisation|90.02Z 90.01Z 77.39Z|dj disc jockey sonorisation sono|dj$ sonoris disc
+Barbiers|96.02A|barbier barber barbershop|barbier barber barbe$
+Coiffeurs à domicile|96.02A|coiffeur domicile|a_domicile
+Ongleries|96.02B|onglerie ongle manucure prothesiste ongulaire nail|ongl nail manucur ongul
+Extensions de cils et sourcils|96.02B|cils sourcil regard|cils sourcil regard lash
+Maquilleurs|96.02B 96.02A|maquilleur maquillage makeup|maquill make
+Centres d'épilation|96.02B|epilation laser|epil
+Centres de bronzage|96.04Z 96.02B|bronzage uv solarium|bronz solarium
+Centres d'amincissement|96.04Z 96.02B|minceur amincissement cryo|minceur amincis cryo
+Massages|96.04Z 86.90F|massage masseur|massage
+Hammams et saunas|96.04Z|hammam sauna|hammam sauna
+Fabricants et vendeurs de perruques|96.02A 47.78C 47.75Z|perruque|perruque capill
+Cigarettes électroniques|47.78C 47.26Z 46.35Z|vape vapoteuse cigarette electronique|vap electronique ecig
+Boutiques de CBD|47.78C 47.29Z 47.75Z|cbd chanvre cannabidiol|cbd chanvre cannab
+Fromageries|47.29Z 10.51C|fromagerie fromager cremerie|fromag cremer
+Chocolatiers|47.24Z 10.82Z|chocolatier chocolaterie|chocolat
+Magasins bio|47.29Z 47.11B 47.11C|bio biologique|bio$ biolog
+Épiceries fines|47.29Z 47.11B|epicerie fine produits regionaux terroir|epicerie_fine fine$ terroir regiona
+Cafés torréfiés, boutiques de thé|47.29Z 10.83Z|torrefacteur cafe the|torref cafes$ the$ thes$
+Magasins de vélos|47.64Z 95.29Z|velo cycle vtt bike trottinette|velo cycle bike trottinette
+Réparateurs de vélos|95.29Z 47.64Z|reparateur reparation velo cycle|velo cycle bike
+Magasins de pêche et de chasse|47.64Z|peche chasse armurerie armurier|peche chasse armur
+Magasins de musique|47.59B 95.29Z|instrument musique guitare piano|musi guitar piano
+Magasins de cuisines|47.59A 47.59B 43.32A|cuisiniste cuisine|cuisine$ cuisines$ cuisiniste
+Magasins de literie|47.59A|literie matelas|literie matelas
+Magasins de luminaires|47.59B|luminaire lampe|lumin eclair
+Décorateurs d'intérieur|74.10Z 71.11Z|decorateur decoratrice interieur home staging|decorat interieur
+Architectes d'intérieur|74.10Z 71.11Z|architecte interieur|interieur
+Friperies|47.79Z 47.71Z|friperie vintage seconde main|frip vintage seconde occasion
+Antiquaires et brocanteurs|47.79Z|antiquaire brocanteur antiquite|antiqu brocant
+Dépôts-ventes|47.79Z|depot vente|depot_vente
+Magasins de lingerie|47.71Z|lingerie|linger
+Magasins pour enfants et bébés|47.71Z 47.65Z|bebe enfant puericulture|bebe enfant puericul
+Robes de mariée|47.71Z 14.13Z|robe mariee|mariage mariee
+Magasins de souvenirs et cadeaux|47.78C|souvenir cadeau|souvenir cadeau
+Galeries d'art|47.78C 90.03A|galerie art|galerie
+Encadreurs|47.78C 16.29Z|encadreur encadrement cadre|encadr
+Créateurs de bougies|32.99Z 20.41Z 47.78C|bougie|bougie candle
+Audioprothésistes|47.74Z|audioprothesiste audition appareil auditif|audi
+Vente de matériel médical et orthopédie|47.74Z|orthopedie materiel medical fauteuil roulant|orthop medical
+Retoucheurs et couturiers|95.29Z 14.13Z|retouche couture couturiere|retouch coutur
+Créateurs de vêtements|14.13Z 74.10Z 47.71Z|createur mode styliste|styl createur mode
+Serruriers|43.32B|serrurier serrurerie|serrur
+Ferronniers et métalliers|43.32B 25.11Z 25.50A|ferronnier metallier ferronnerie|ferronn metall
+Vitriers|43.34Z 43.32A 23.12Z|vitrier vitrerie|vitr miroit
+Stores, volets et pergolas|43.32A 43.29B 43.32B|store volet pergola|store volet pergola
+Portails et clôtures|43.32B 43.29B 81.30Z 25.12Z|portail cloture|portail clotur
+Piscinistes|43.99D 43.99C 47.59B|pisciniste piscine|piscin
+Ravaleurs de façades|43.99C 43.34Z 43.99D|ravalement facade facadier|facad ravalement
+Poseurs de parquet|43.33Z|parquet parqueteur|parquet
+Plaquistes|43.31Z|plaquiste placo|plaqu placo
+Climatisation|43.22B|climatisation climaticien froid|clim froid
+Installateurs de pompes à chaleur|43.22B 43.22A|pompe chaleur|chaleur pompe energ
+Installateurs de panneaux solaires|43.21A 43.22B 43.29B|panneau solaire photovoltaique|solaire photovolt solar
+Installateurs de bornes de recharge|43.21A|borne recharge electrique|borne recharge
+Domotique|43.21A 80.20Z|domotique maison connectee|domoti
+Installateurs d'ascenseurs|43.29B|ascenseur ascensoriste|ascens
+Poseurs de poêles et cheminées|43.22B 43.99D 47.59B|poele cheminee insert|poele chemin
+Ramoneurs|81.22Z 81.29B 43.22B|ramoneur ramonage|ramon
+Échafaudages|43.99E 43.99B 77.32Z 43.99D|echafaudage|echafaud
+Cordistes|43.99D 81.22Z|cordiste travaux hauteur|cordiste hauteur corde$ cordes$
+Rénovation intérieure|43.39Z 41.20B 43.34Z 43.31Z|renovation interieur tous corps etat|renov
+Maisons en bois|41.20A 43.91A 16.23Z|maison ossature bois|bois ossature
+Élagueurs|81.30Z 02.40Z 02.20Z|elagueur elagage arbre|elag arbor
+Jardiniers et entretien de jardins|81.30Z|jardinier entretien jardin tonte|jardin tonte
+Arrosage automatique|81.30Z 43.22A|arrosage|arros
+Laveurs de vitres|81.22Z 81.21Z|laveur vitre vitrerie|vitr
+Nettoyage de voitures|45.20A 81.29B|lavage voiture auto nettoyage detailing station|lavage detailing wash
+Conciergeries de locations saisonnières|81.10Z 68.31Z 55.20Z 82.99Z 96.09Z|conciergerie airbnb location saisonniere|concierg
+Ménage à domicile|81.21Z 88.10A 97.00Z|menage domicile repassage|menage domicile repass
+Débarras de maisons|81.29B 38.11Z 49.42Z 47.79Z|debarras vide maison|debarras
+Carrossiers automobiles|45.20A|carrossier carrosserie peinture|carross
+Pare-brise|45.20A 45.32Z|pare brise vitrage|brise vitrage
+Centres de pneus|45.32Z 45.20A|pneu pneumatique|pneu
+Garages de voitures anciennes|45.20A 45.11Z|voiture ancienne collection|collection ancien classic
+Covering et teinte de vitres|45.20A 18.12Z 43.34Z|covering wrap film teinte|cover wrap film
+Dépanneurs et remorqueurs|52.21Z 45.20A|depannage remorquage depanneur|depann remorqu
+Cartes grises|82.99Z 82.19Z 45.11Z 82.11Z|carte grise immatriculation|grise immatricul
+Réparateurs et vendeurs de motos|45.40Z|moto scooter|moto scoot
+Vendeurs de camping-cars|45.19Z 77.12Z|camping car van caravane|camping van caravan
+Loueurs de voitures de luxe|77.11A|location voiture luxe prestige|luxe prestige
+Ambulances et taxis conventionnés|86.90A 49.32Z|ambulance vsl|ambul vsl
+Location de bateaux|77.34Z 77.21Z|location bateau jetski|bateau jet nauti yacht
+Écoles de surf et de voile|85.51Z 93.19Z 93.12Z|surf voile kitesurf ecole|surf voile kite
+Plongée|85.51Z 93.19Z 93.29Z|plongee|plong
+Centres équestres|01.43Z 85.51Z 93.12Z 93.11Z|centre equestre equitation poney|equest equit poney
+Studios de yoga et pilates|85.51Z 93.13Z 96.04Z|yoga pilates|yoga pilates
+Coachs sportifs|85.51Z 93.13Z|coach sportif personal trainer|coach
+Salles de CrossFit|93.13Z|crossfit cross training|cross
+Arts martiaux et boxe|85.51Z 93.13Z 93.12Z|boxe judo karate mma arts martiaux|boxe$ boxing judo karate martia mma
+Écoles de danse|85.52Z 85.51Z|danse ecole|danse dance dancing
+Écoles de musique|85.52Z|musique cours piano guitare|musi piano guitar
+Salles de padel et de tennis|93.11Z 93.13Z|padel tennis|padel tennis
+Salles d'escalade|93.11Z 93.13Z|escalade bloc|escalad grimp bloc
+Golfs|93.11Z|golf|golf
+Karting|93.29Z 93.11Z|karting kart|kart
+Escape games|93.29Z|escape game|escape
+Bowlings|93.29Z 93.11Z|bowling|bowling
+Trampolines et parcs pour enfants|93.29Z 93.21Z|trampoline parc enfant indoor|trampo enfant indoor kids
+Paintball et laser game|93.29Z|paintball laser game airsoft|paint laser airsoft
+Accrobranche|93.29Z 93.21Z|accrobranche parcours arbre aventure|accro aventure
+Parcs animaliers|91.04Z 93.21Z|parc animalier zoo|animal zoo
+Chambres d'hôtes|55.20Z 55.10Z|chambre hote|hotes$ chambre
+Gîtes|55.20Z|gite|gite
+Auberges de jeunesse|55.20Z|auberge jeunesse hostel|auberge hostel
+Espaces de coworking|68.20B 82.11Z 70.22Z 82.99Z|coworking bureau partage|cowork
+Centres d'affaires et domiciliation|82.11Z 68.20B 82.99Z|domiciliation centre affaire|domicil affaires
+Chasseurs immobiliers|68.31Z|chasseur immobilier|chasseur
+Mandataires et négociateurs immobiliers|68.31Z|mandataire negociateur immobilier|mandataire transaction
+Diagnostiqueurs immobiliers|71.20B|diagnostiqueur diagnostic immobilier dpe|diagnos
+Courtiers en crédit immobilier|66.19B|courtier credit pret immobilier|credit pret courtage finance
+Conseillers en gestion de patrimoine|66.19B 70.22Z 66.22Z 66.30Z|gestion patrimoine conseiller cgp|patrimoin
+Notaires|69.10Z|notaire etude|notai
+Avocats|69.10Z|avocat|avocat
+Huissiers et commissaires de justice|69.10Z|huissier commissaire justice|huissier justice
+Commissaires-priseurs|82.99Z 74.90B 47.79Z|commissaire priseur enchere|priseur enchere
+Community managers|73.11Z 70.21Z 70.22Z|community manager reseaux sociaux|community social reseaux
+Agences web|62.01Z 73.11Z 62.02A 63.11Z|agence web site internet webdesign|web internet digital
+Agences SEO et publicité en ligne|73.11Z 62.01Z 73.12Z|seo referencement ads marketing digital|seo referenc digital
+Graphistes|74.10Z 18.13Z 73.11Z|graphiste graphisme infographiste|graph
+Vidéastes|59.11B 59.12Z 74.20Z 59.11A|videaste video clip drone|video film drone
+Pilotes de drone|74.20Z 59.11B 71.12B|drone|drone aeri
+Photographes de mariage|74.20Z|photographe mariage|mariage wedding
+Imprimeurs et enseignistes|18.12Z 43.29B 73.11Z 32.99Z|enseigne enseigniste signaletique|enseign signal
+Broderie et marquage textile|13.30Z 18.12Z 13.92Z|broderie flocage marquage textile tee shirt|brod floc marqu
+Objets publicitaires|73.11Z 46.49Z 46.90Z 18.12Z|objet publicitaire goodies|publicit goodies
+Influenceurs et créateurs de contenu|73.11Z 59.11B 73.12Z|influenceur createur contenu youtube|influen contenu
+Cybersécurité|62.02A 62.09Z 62.03Z|cybersecurite securite informatique|cyber secur
+Intelligence artificielle|62.01Z 62.02A 58.29C 72.19Z|intelligence artificielle ia|artificiel ia$
+Développeurs d'applications mobiles|62.01Z|application mobile app|mobile app$ apps$
+Réparateurs de téléphones|95.12Z 95.11Z 47.42Z|reparation telephone smartphone|phone telephon smartphone mobile
+Formateurs en langues|85.59B 85.59A|langue anglais cours formation|langue anglais english
+Soutien scolaire|85.59B|soutien scolaire|scolaire soutien
+Centres de formation routière et sécurité|85.59A 85.53Z|caces formation securite permis|caces securite permis
+Micro-crèches|88.91A|micro creche|micro creche
+Assistantes et services aux seniors|88.10A 87.30A|senior personne agee|senior agees$ domicile
+Prothésistes dentaires|32.50A|prothesiste dentaire laboratoire|denta prothes
+Orthodontistes|86.23Z|orthodontiste orthodontie|orthodon
+Ophtalmologues|86.22C 86.22B|ophtalmologue ophtalmo vue|ophtal vision
+Dermatologues et médecine esthétique|86.22C 86.21Z|dermatologue medecine esthetique|dermat esthet
+Radiologues|86.22A|radiologue imagerie|radiol imagerie
+Ostéopathes|86.90E 86.90F|osteopathe osteopathie|osteo
+Kinésithérapeutes|86.90E|kinesitherapeute kine|kine
+Psychologues|86.90F|psychologue psychotherapeute|psycho
+Podologues|86.90E 86.90F|podologue pedicure|podolog pedicur
+Orthophonistes|86.90E|orthophoniste|orthophon
+Diététiciens et nutritionnistes|86.90F 86.90E|dieteticien nutritionniste|diet nutri
+Naturopathes et sophrologues|86.90F 96.04Z 96.09Z|naturopathe sophrologue hypnose reflexologue|naturo sophro hypno reflexo
+Voyants et astrologues|96.09Z|voyance voyant astrologue|voyan astro
+Agences matrimoniales|96.09Z|agence matrimoniale rencontre|matrimon rencontre
+Marbriers funéraires|96.03Z 23.70Z|marbrier funeraire|marbr funer
+Producteurs de miel|01.49Z|apiculteur miel|miel apicul abeille
+Producteurs de spiritueux|11.01Z 46.34Z|spiritueux rhum whisky gin distillerie|distil spiritu rhum whisk
+Microbrasseries|11.05Z|microbrasserie biere brasserie artisanale|brass biere
+Domaines viticoles|01.21Z 11.02B 46.34Z|domaine viticole vigneron chateau vin|vin$ vins$ vigno viti domaine chateau
+Fermes et producteurs locaux|01.13Z 01.50Z 01.47Z 01.42Z|ferme$ producteur local|ferme$ product
+Ébénistes|31.09B 16.29Z 95.24Z 43.32A|ebeniste ebenisterie|ebenis
+Tapissiers d'ameublement|95.24Z 31.09A|tapissier fauteuil|tapiss
+Céramistes et potiers|23.41Z|potier ceramiste|poter ceram
+Imprimeurs 3D|22.29A 18.12Z 25.62B 32.99Z|impression 3d|3d$
+Soudeurs et chaudronniers|25.11Z 33.11Z 33.20A 25.29Z|soudeur soudure chaudronnier|soud chaudron
+Usinage et tournage|25.62B 25.62A|usinage tournage fraisage|usin tourn mecani
+Installateurs d'antennes et de fibre|42.22Z 61.90Z 43.21A|antenne fibre raccordement|antenn fibre telecom
+Livreurs de repas|53.20Z 49.41B|livraison repas livreur|repas$ livr
+Déménageurs|49.42Z|demenageur demenagement|demenag
+Garde-meubles|52.10B 49.42Z|garde meuble self stockage box|stock box$ garde_meuble
+E-commerce et boutiques en ligne|47.91B 47.91A|ecommerce boutique ligne dropshipping|ligne internet

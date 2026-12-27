@@ -36,6 +36,7 @@ create table if not exists fiches(
   primary key(utilisateur, siren));
 create table if not exists oppositions(siren text primary key, email text, cree text not null);
 alter table recherches add column if not exists prix integer;
+alter table resultats add column if not exists precis text;
 alter table entreprises add column if not exists enseigne text;
 alter table entreprises add column if not exists ca bigint;
 alter table entreprises add column if not exists ca_annee integer;

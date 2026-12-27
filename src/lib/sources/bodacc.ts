@@ -3,6 +3,7 @@ import { lireJson } from "./http";
 import type { Signal } from "./types";
 import { debuts } from "../mots";
 import { filtreZone, vaste, zoneValide, type Zone } from "../zone";
+import { motsPublics, parleDe, type Precis } from "../viser";
 
 export const URL_API = "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records";
 export const SOURCE = "Le BODACC";
@@ -83,4 +84,23 @@ export async function annonces(type: "creation" | "reprise", zone: Zone, depuis:
   }
   // Les annonces dont l'activité correspond d'abord, puis les plus récentes
   return [...vus.values()].sort((a, b) => Number(b.bon) - Number(a.bon)).slice(0, max).map((x) => x.s);
+}
+
+/** L'activité et l'enseigne écrites dans l'annonce, sans l'adresse ni les personnes. */
+export function activiteDite(brut: unknown): string {
+  const etab = (brut as { listeetablissements?: unknown } | null)?.listeetablissements, t = typeof etab === "string" ? etab : JSON.stringify(etab ?? "");
+  return [...t.matchAll(/"(?:activite|enseigne|nomCommercial)"\s*:\s*"((?:[^"\\]|\\.)*)"/gi)].map((m) => m[1]!.replace(/\\u([0-9a-f]{4})/gi, (_, h: string) => String.fromCharCode(parseInt(h, 16)))).join(" . ");
+}
+/** Les annonces dont l'activité écrite parle de ce métier. C'est la meilleure preuve : l'entreprise l'a déclaré elle-même. */
+export async function annoncesDe(p: Precis, type: "creation" | "reprise", zone: Zone, depuis: string, max: number): Promise<{ s: Signal; dit: string }[]> {
+  if (!zoneValide(zone) || !/^\d{4}-\d\d-\d\d$/.test(depuis)) throw new Error("Filtre invalide");
+  const mots = motsPublics(p).map((m) => m.replace(/[^a-z0-9 ]/g, "")).filter(Boolean).slice(0, 8); if (!mots.length) return [];
+  const where = [`familleavis="${type === "creation" ? "creation" : "vente"}"`, `dateparution>=date'${depuis}'`, filtreZone("numerodepartement", zone), `(${mots.map((m) => `search(listeetablissements,"${m}")`).join(p.ensemble ? " and " : " or ")})`].filter(Boolean).join(" and ");
+  const vus = new Map<string, { s: Signal; dit: string }>();
+  for (let debut = 0; debut < 800 && vus.size < max; debut += 100) {
+    const { results } = Reponse.parse(await lireJson(SOURCE, `${URL_API}?${new URLSearchParams({ where, order_by: "dateparution desc", limit: "100", offset: String(debut) })}`));
+    for (const b of results) { const s = versSignal(b, type), dit = activiteDite(b); if (s && !vus.has(s.siren) && !horsSujet(b) && parleDe(dit, p)) vus.set(s.siren, { s, dit }); }
+    if (results.length < 100) break;
+  }
+  return [...vus.values()].slice(0, max);
 }

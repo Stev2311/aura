@@ -1,5 +1,6 @@
 import naf25 from "./naf25.json";
 import inverse from "./naf25inverse.json";
+import officielles from "./officielles.json";
 
 /** Activités proposées : code NAF rév. 2, nom simple, mots qui y mènent. */
 export type Activite = { code: string; nom: string; mots: string };
@@ -15,10 +16,10 @@ export const ACTIVITES: Activite[] = [
   A("47.22Z", "Boucheries", "boucherie charcuterie boucher commerce"),
   A("47.76Z", "Fleuristes et animaleries", "fleuriste fleur animalerie commerce"),
   A("47.71Z", "Boutiques de vêtements", "vetement mode boutique commerce pret"),
-  A("47.59A", "Magasins de meubles", "meuble decoration commerce"),
+  A("47.59A", "Magasins de meubles", "meuble canape decoration commerce"),
   A("47.64Z", "Magasins de sport", "magasin sport commerce"),
-  A("47.75Z", "Parfumeries et cosmétiques", "parfumerie cosmetique commerce"),
-  A("47.77Z", "Bijouteries", "bijouterie bijoux horlogerie commerce"),
+  A("47.75Z", "Parfumeries et cosmétiques", "parfumerie parapharmacie cosmetique commerce"),
+  A("47.77Z", "Bijouteries", "bijouterie bijoutier bijoux horloger horlogerie commerce"),
   A("47.78A", "Opticiens", "opticien optique lunettes commerce"),
   A("47.91B", "Vente en ligne spécialisée", "ecommerce vente ligne internet"),
   A("96.02A", "Salons de coiffure", "coiffeur coiffure salon barbier beaute"),
@@ -47,7 +48,7 @@ export const ACTIVITES: Activite[] = [
   A("45.20A", "Garages automobiles", "garage garagiste automobile mecanique carrosserie voiture"),
   A("45.11Z", "Concessions et vente de voitures", "concession voiture automobile"),
   A("49.32Z", "Taxis et VTC", "taxi vtc chauffeur"),
-  A("49.41A", "Transporteurs routiers", "transporteur transport routier logistique"),
+  A("49.41A", "Transporteurs routiers", "transporteur transport routier camion logistique"),
   A("85.53Z", "Auto-écoles", "autoecole conduite permis"),
   A("85.59A", "Organismes de formation", "formation formateur organisme"),
   A("85.59B", "Autres enseignements", "cours soutien enseignement ecole"),
@@ -107,7 +108,7 @@ export const ACTIVITES: Activite[] = [
   A("25.62B", "Mécanique industrielle", "mecanique usinage industrie"),
   A("31.09B", "Fabricants de meubles", "meuble ebeniste industrie"),
   A("33.12Z", "Maintenance industrielle", "maintenance industrie"),
-  A("46.34Z", "Grossistes en boissons", "grossiste boisson"),
+  A("46.34Z", "Grossistes en boissons", "grossiste boisson vin biere"),
   A("46.39B", "Grossistes alimentaires", "grossiste alimentaire"),
   A("46.42Z", "Grossistes en vêtements", "grossiste habillement"),
   A("46.51Z", "Grossistes en informatique", "grossiste"),
@@ -151,10 +152,15 @@ export const ACTIVITES: Activite[] = [
   A("96.03Z", "Pompes funèbres", "funeraire obseque"),
   A("11.02B", "Producteurs de vin", "vin vigneron viticulteur"),
 ];
-const PAR_CODE = new Map(ACTIVITES.map((a) => [a.code, a]));
+/** Le reste de la liste officielle, avec des noms simples (voir donnees/fabriquer.py). Les sociétés sans activité propre, comme les holdings, n'y sont pas. */
+export const OFFICIELLES: Activite[] = (officielles as [string, string, string][]).map(([code, nom, mots]) => ({ code, nom, mots }));
+export const CATALOGUE: Activite[] = [...ACTIVITES, ...OFFICIELLES];
+/** Rarement des entreprises à qui vendre quelque chose : à viser exprès, jamais avec « toutes ». */
+const HORS_TOUTES = /^(0|6[45]|66\.19|66\.30|68\.[12]|77\.4)/;
+const PAR_CODE = new Map(CATALOGUE.map((a) => [a.code, a]));
 export const activite = (code: string | null) => (code ? PAR_CODE.get(code) : undefined);
-/** Le code vaut-il pour cette recherche ? « * » accepte toute la liste. */
-export const codeVise = (code: string | null, codes: string[]) => Boolean(code && (codes.includes("*") || codes.includes(code)));
+/** Le code vaut-il pour cette recherche ? « * » accepte toute la liste, sauf ce qui ne se démarche pas. */
+export const codeVise = (code: string | null, codes: string[]) => Boolean(code && ((codes.includes("*") && !HORS_TOUTES.test(code)) || codes.includes(code)));
 
 /**
  * Au 1er janvier 2027, l'Insee remplace tous les codes par ceux de la NAF 2025.
@@ -166,9 +172,10 @@ export const versNaf25 = (codes: string[]) => [...new Set(codes.flatMap((c) => (
 
 /** Activité connue d'une entreprise, quelle que soit la version du code reçue. */
 export function codeConnu(naf: string | null, naf25: string | null): string | null {
-  if (naf && PAR_CODE.has(naf)) return naf;
+  // Les deux codes identiques : l'annuaire est passé à la nouvelle version, on relit donc avec la table
+  if (naf && naf !== naf25 && PAR_CODE.has(naf)) return naf;
   for (const c of [naf25, naf]) { const ancien = c ? (inverse as Record<string, string>)[c] : undefined; if (ancien) return ancien; }
-  return null;
+  return naf && PAR_CODE.has(naf) ? naf : null;
 }
 
 export const EFFECTIFS: Record<string, string> = {

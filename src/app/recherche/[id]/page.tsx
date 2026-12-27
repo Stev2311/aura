@@ -2,12 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { reparer, sql, un } from "@/lib/db";
 import { exiger } from "@/lib/session";
-import { activite, ACTIVITES, codeConnu, nomEffectif } from "@/lib/naf";
+import { activite, codeConnu, nomEffectif } from "@/lib/naf";
+import { nomDuChoix, precis } from "@/lib/viser";
 import { nomDepartement } from "@/lib/departements";
 import { nomZone } from "@/lib/zone";
 import { anciennete, dateFr, joursDepuis } from "@/lib/dates";
 import { phraseSignal, VIFS } from "@/lib/score";
-import { TOUTES } from "@/lib/metiers";
 import { REGLAGES } from "@/lib/config";
 import { charger } from "@/lib/reglages";
 import { depuisBase, siteDeLigne, type LigneSite, type Recherche } from "@/lib/moteur";
@@ -26,7 +26,7 @@ import { lancerRecherche } from "../../actions";
 export const maxDuration = 300;
 export const metadata = { title: "Résultats" };
 
-type Ligne = Parameters<typeof depuisBase>[0] & LigneSite & { rang: number; signal: TypeSignal; signal_date: string | null; ouverte: boolean };
+type Ligne = Parameters<typeof depuisBase>[0] & LigneSite & { rang: number; precis: string | null; signal: TypeSignal; signal_date: string | null; ouverte: boolean };
 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ raison?: string | string[] }> }) {
   const u = await exiger();
@@ -38,14 +38,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const codes = JSON.parse(r.codes) as string[];
   const lieux = nomZone(JSON.parse(r.departements) as string[]);
 
-  const rappel = <>{r.offre}<span>{lieux}{r.profil !== "toutes" && `, ${PROFILS[r.profil].nom.toLowerCase()}`}{r.prix ? `, vente à ${euros(r.prix)}` : ""}. <Link href={`/recherche?offre=${encodeURIComponent(r.offre)}`}>Changer</Link></span></>;
+  const vises = codes.map(nomDuChoix), fins = codes.flatMap((c) => precis(c)?.nom ?? []);
+  const rappel = <>{r.offre}<span>{r.etat !== "brouillon" && r.etat !== "echec" && vises.length > 0 && <>Vous visez {vises.slice(0, 3).join(", ")}{vises.length > 3 && ` et ${vises.length - 3} autre${vises.length > 4 ? "s" : ""}`}. </>}{lieux}{r.profil !== "toutes" && `, ${PROFILS[r.profil].nom.toLowerCase()}`}{r.prix ? `, vente à ${euros(r.prix)}` : ""}. <Link href={`/recherche?offre=${encodeURIComponent(r.offre)}`}>Changer</Link></span></>;
   if (r.etat === "brouillon" || r.etat === "echec") {
     return <div className="large"><Etapes ici={2} /><h1>Qui voulez-vous viser ?</h1>
       <p className="rappel">{rappel}</p>
       {r.erreur && <p className="erreur" role="alert">{r.erreur}</p>}
       <Formulaire action={lancerRecherche} className="pile carton"><input type="hidden" name="id" value={r.id} />
-        <p>{codes.length ? "Les activités allumées sont celles que Flair vous propose. Touchez pour en retirer ou en ajouter." : "Choisissez qui viser. Touchez « Toutes les activités » si votre offre convient à n'importe quelle entreprise."}</p>
-        <Activites toutes={[{ code: TOUTES, nom: "Toutes les activités" }, ...ACTIVITES.map(({ code, nom }) => ({ code, nom }))]} proposees={codes} />
+        <Activites proposees={codes} />
       </Formulaire></div>;
   }
 
@@ -54,14 +54,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <div className="carton"><div className="lecture" aria-hidden="true"><i /><i /><i /><i /><i /></div>
     <p role="status">Flair lit les annonces officielles, puis vérifie les entreprises une par une. Cela peut prendre jusqu'à cinq minutes. Vous pouvez quitter cette page, la recherche continue et vous la retrouverez dans vos recherches.</p></div></div>;
 
-  const brutes = await sql<Ligne>(`select x.rang,x.siren,x.signal,x.signal_date,e.*,exists(select 1 from fiches f where f.utilisateur=$1 and f.siren=x.siren) ouverte
+  const brutes = await sql<Ligne>(`select x.rang,x.precis,x.siren,x.signal,x.signal_date,e.*,exists(select 1 from fiches f where f.utilisateur=$1 and f.siren=x.siren) ouverte
     from resultats x join entreprises e using(siren) where x.recherche=$2 order by x.rang limit $3`, [u.id, r.id, REGLAGES.resultatsAffiches]);
   const besoin = besoinDe(r.offre), an = new Date().getFullYear();
   // Seulement ce que l'écran montre : le nom et le SIREN restent ici tant que la fiche n'est pas ouverte
   const lignes = brutes.map((l): LigneListe => {
     const e = depuisBase(l), d = e.details ?? null, j = joursDepuis(l.signal_date), site = siteDeLigne(l), b = budgetDe(e), creation = e.creation ? Number(e.creation.slice(0, 4)) : null;
     return {
-      rang: l.rang, ouverte: l.ouverte ? { siren: e.siren, nom: e.nom } : null, activite: activite(codeConnu(e.naf, e.naf25))?.nom ?? "Autre activité", ville: villeLisible(e.ville), codePostal: e.codePostal ?? "", departement: nomDepartement(e.departement ?? ""),
+      rang: l.rang, ouverte: l.ouverte ? { siren: e.siren, nom: e.nom } : null, activite: l.precis ?? activite(codeConnu(e.naf, e.naf25))?.nom ?? "Autre activité", ville: villeLisible(e.ville), codePostal: e.codePostal ?? "", departement: nomDepartement(e.departement ?? ""),
       evenement: phraseSignal(l.signal), vif: VIFS.includes(l.signal), quand: j === null ? "" : anciennete(j).replace(/ /g, "\u00a0"), jours: j, manque: site && phraseSite(site, besoin),
       ventes: b ? `${b.publie ? "" : "Environ "}${euros(b.ca)}${b.publie ? ` en ${b.annee}` : ""}` : "Pas encore connues", ca: b?.ca ?? null, effectif: nomEffectif(e.effectif).replace("Effectif non connu", "Non connu"), creation, age: creation ? an - creation : null, forme: formeCourte(d?.forme ?? null),
       site: !site || site.etat === "inconnu" ? "Vérifié au déblocage" : site.etat === "trouve" ? site.plus?.outils[0] ? `Oui, fait avec ${site.plus.outils[0]}` : "Oui" : site.etat === "aucun" ? "Aucun trouvé" : "À vérifier", siteEtat: site?.etat ?? "inconnu",
@@ -74,6 +74,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <h1>{lignes.length ? `${lignes.length} entreprise${lignes.length > 1 ? "s" : ""} trouvée${lignes.length > 1 ? "s" : ""}` : "Aucune entreprise trouvée"}</h1>
     <p className="rappel">{rappel}</p>
     {r.erreur && <p className="erreur" role="alert">{r.erreur}</p>}
+    {fins.length > 0 && <p className="note">Pour {fins.map((x) => `« ${x} »`).join(", ")}, Flair garde les entreprises qui le disent dans leur nom ou leur annonce officielle. Pour en voir plus, <Link href={`/recherche?offre=${encodeURIComponent(r.offre)}`}>agrandissez la zone ou ajoutez une activité proche</Link>.</p>}
     {!lignes.length && <p>Aucune entreprise ne correspond à ces activités ici. <Link href="/recherche">Élargissez avec d'autres activités ou une zone plus grande.</Link></p>}
     {lignes.length > 0 && <p className="info credits">{reste ? <><b>Le nom est caché.</b> Débloquez-le pour 1 crédit, avec l'adresse et le contact publié. Il vous en reste {reste}.</> : <><b>Vous avez utilisé vos {u.credits} crédits.</b> Vos entreprises sont dans <Link href="/fiches">Mes entreprises</Link>.</>} {reste === 0 && <Link href="/bilan">Continuer, ou nous dire ce qui manque</Link>}</p>}
     {lignes.length > 0 && <div className="mesures">

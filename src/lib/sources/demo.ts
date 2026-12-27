@@ -1,5 +1,6 @@
 import type { Sources } from "../moteur";
 import { ilYA } from "../dates";
+import { parleDe } from "../viser";
 import type { Entreprise, Signal } from "./types";
 
 /** Entreprises inventées, pour essayer l'écran sans Internet. Ne sert que si DEMO=1. */
@@ -21,6 +22,8 @@ export const sourcesDemo: Sources = {
     const dep = zone[0] ?? "33", [a, b] = type === "creation" ? [0, 7] : [7, 9];
     return Array.from({ length: b - a }, (_, k): Signal => ({ siren: siren(dep, a + k), type, date: ilYA(3 + (a + k) * 4), source: "https://www.bodacc.fr/" }));
   },
+  async annoncesDe(p, type, zone) { return type === "creation" ? NOMS.flatMap(([nom], i) => (i < 9 && parleDe(nom, p) ? [{ s: { siren: siren(zone[0] ?? "33", i), type, date: ilYA(6 + i * 4), source: "https://www.bodacc.fr/" }, dit: nom }] : [])) : []; },
+  async parMots(mots, codes, [dep = "33"]) { await pause(); return NOMS.map((_, i) => fausse(dep, i)); },
   async parSiren(s) { const i = Number(s.slice(3)) - 900000; const dep = s.slice(0, 3).replace(/^0/, ""); return i >= 0 && i < NOMS.length ? fausse(dep, i) : null; },
   async evenements(l) { return l.filter((s) => Number(s.slice(3)) - 900000 === 17).map((s) => ({ siren: s, difficulte: false, signal: { siren: s, type: "demenagement" as const, date: ilYA(12), source: "https://www.bodacc.fr/" } })); },
   async historique(s) { return [{ date: ilYA(12), texte: "Changement d'adresse", lien: "https://www.bodacc.fr/" }, { date: ilYA(200), texte: "Dépôt des comptes 2025", lien: "https://www.bodacc.fr/" }, { date: ilYA(1500 + Number(s.slice(-2))), texte: "Immatriculation", lien: "https://www.bodacc.fr/" }]; },

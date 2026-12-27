@@ -45,11 +45,11 @@ function noterBudget(prix: number, e: Entreprise, ref: Date): Raison {
   return { texte: "Votre prix est lourd pour elle", points: 0 };
 }
 
-export function noter(e: Entreprise, s: Signal, codes: string[], taille: Taille, ref = new Date(), offre: Offre = { besoin: null, prix: null, metier: metierDe("") }, site: Site | null = null): Note | null {
+export function noter(e: Entreprise, s: Signal, codes: string[], taille: Taille, ref = new Date(), offre: Offre = { besoin: null, prix: null, metier: metierDe("") }, site: Site | null = null, metier: string | null = null): Note | null {
   const code = codeConnu(e.naf, e.naf25);
-  if (!codeVise(code, codes)) return null;
+  if (!metier && !codeVise(code, codes)) return null;
   if (e.effectif && e.effectif !== "NN" && !TAILLES[taille].codes.includes(e.effectif)) return null;
-  const brutes: Raison[] = [{ texte: "Activité que vous visez", points: BAREME.metier }];
+  const brutes: Raison[] = [{ texte: metier ? `${metier}, comme vous le demandez` : "Activité que vous visez", points: BAREME.metier }];
   let max = BAREME.metier + BAREME.moment + BAREME.besoin;
   brutes.push(offre.besoin ? noterBesoin(offre.besoin, site) : noterEvenement(offre.metier, s));
   if (offre.prix) { brutes.push(noterBudget(offre.prix, e, ref)); max += BAREME.budget; }

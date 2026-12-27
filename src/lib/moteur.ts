@@ -10,6 +10,7 @@ import { lireDetails } from "./identite";
 import { chercherSite, type Cible } from "./sources/site";
 import { vaste } from "./zone";
 import { convient, type Profil } from "./profil";
+import { lireChoix, metierPrecis } from "./viser";
 import { SourceIndisponible, type Entreprise, type Signal, type TypeSignal } from "./sources/types";
 import * as annuaire from "./sources/recherche";
 import * as bodacc from "./sources/bodacc";
@@ -17,9 +18,9 @@ import * as evts from "./sources/evenements";
 import { marches as lireMarches } from "./sources/boamp";
 import { recruteurs } from "./sources/emploi";
 import { preparerLieux, trouverLieu } from "./sources/osm";
-import { completerContacts, contactsDe, graines, type Contact } from "./sources/joignables";
+import { completerContacts, contactsDe, graines, grainesParMots, type Contact } from "./sources/joignables";
 
-export type Sources = { annonces: typeof bodacc.annonces; parSiren: typeof annuaire.parSiren; parActivite: typeof annuaire.parActivite; site: (c: Cible) => Promise<Site>;
+export type Sources = { annonces: typeof bodacc.annonces; annoncesDe: typeof bodacc.annoncesDe; parMots: typeof annuaire.parMots; parSiren: typeof annuaire.parSiren; parActivite: typeof annuaire.parActivite; site: (c: Cible) => Promise<Site>;
   evenements: typeof evts.evenements; changements: typeof evts.changements; historique: typeof evts.historique; marches: typeof lireMarches; recruteurs: typeof recruteurs; preparerLieux: (dep: string) => Promise<number> };
 export type Recherche = { id: number; utilisateur: number; offre: string; departements: string; codes: string; taille: Taille; prix: number | null; profil: Profil; cree: string; etat: string; erreur: string | null };
 
@@ -66,7 +67,7 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
   const debut = Date.now();
   const r = await un<Recherche>("select * from recherches where id=$1", [id]);
   if (!r) return;
-  const codes = JSON.parse(r.codes) as string[], deps = JSON.parse(r.departements) as string[];
+  const vise = lireChoix(JSON.parse(r.codes) as string[]), codes = vise.codes, deps = JSON.parse(r.departements) as string[];
   // Jusqu'à trois départements, on lit chacun en détail. Au-delà, ou pour toute la France, une seule lecture de la zone entière
   const zones = vaste(deps) ? [deps] : deps.map((d) => [d]);
   const mots = codes.map((c) => activite(c)?.mots ?? "").join(" ");
@@ -89,9 +90,31 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
     else { ecartees.add(s.siren); await sql("insert into ecartees(siren,maj) values($1,$2) on conflict(siren) do update set maj=excluded.maj", [s.siren, maintenant()]); }
   });
 
+  // Ce que chaque entreprise a écrit dans son annonce : la preuve d'un métier que la liste officielle ne connaît pas
+  const dits = new Map<string, string>();
+  const parMetier = async () => {
+    const part = Math.max(1, vise.precis.length), tranches = TAILLES[r.taille].codes;
+    for (const p of vise.precis) {
+      if (Date.now() > debut + 120_000) break;
+      for (const type of ["creation", "reprise"] as const) if (!(r.profil === "naissantes" && type === "reprise")) await essayer(async () => {
+        const l = await sources.annoncesDe(p, type, deps, ilYA(r.profil === "naissantes" ? 545 : 1095, ref), Math.round((type === "creation" ? 220 : 90) / part));
+        for (const { s, dit } of l) dits.set(s.siren, `${dits.get(s.siren) ?? ""} . ${dit}`);
+        // Une annonce ancienne prouve le métier, mais ce n'est plus une nouvelle
+        await suivre(l.map(({ s }): Signal => { const j = joursDepuis(s.date, ref) ?? 9999; return j <= 180 ? s : { ...s, type: type === "creation" && j <= 545 ? "jeune" : "aucun", date: type === "creation" && j <= 545 ? s.date : null }; }));
+      });
+      const installee = async (e: Entreprise) => { if (!metierPrecis(e, vise)) return; const j = joursDepuis(e.creation, ref), jeune = j !== null && j <= 545; await garder(e, { siren: e.siren, type: jeune ? "jeune" : "aucun", date: jeune ? e.creation : null, source: lienAnnuaire(e.siren) }); };
+      if (r.profil !== "naissantes") await essayer(async () => { for (const e of await sources.parMots(p.ensemble ? [p.mots.join(" ")] : p.mots, p.codes, deps, tranches, Math.max(2, Math.round(5 / part)))) await installee(e); });
+      await essayer(async () => parGroupe(await grainesParMots(p.ensemble ? p.mots.slice(0, 1) : p.motifs.filter((m) => m.length > 3 && !m.endsWith("$")).map((m) => m.replace(/_/g, " ")), deps, Math.round(80 / part)), 8, async (siren) => {
+        if (candidats.has(siren) || refuses.has(siren) || ecartees.has(siren)) return;
+        const connue = await enCache(siren), e = connue ? depuisBase(connue) : await sources.parSiren(siren); if (e) await installee(e);
+      }));
+    }
+  };
+
   try {
+    await parMetier();
     const lieux = Promise.all((vaste(deps) ? [] : deps).map((d) => sources.preparerLieux(d).catch(() => 0)));
-    for (const zone of zones) {
+    if (codes.length) for (const zone of zones) {
       for (const type of ["creation", "reprise"] as const) if (!(r.profil === "naissantes" && type === "reprise") && !((r.profil === "installees" || r.profil === "changent") && type === "creation"))
         await essayer(async () => suivre(await sources.annonces(type, zone, ilYA(REGLAGES.joursBodacc, ref), vaste(deps) ? (type === "creation" ? (r.profil === "naissantes" ? 330 : 100) : r.profil === "changent" ? 330 : 180) : type === "creation" ? Math.round(REGLAGES.annoncesMax / zones.length) : 40, mots)));
       if (large || r.profil === "changent") await essayer(async () => suivre((await sources.changements(zone, ilYA(60, ref))).filter((s) => utiles.has(s.type)).slice(0, 100)));
@@ -109,7 +132,7 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
       });
     }
     // Des entreprises dont le téléphone ou l'e-mail est public : une bonne raison d'appeler ne sert à rien sans numéro
-    await essayer(async () => parGroupe(await graines(codes, deps, r.profil === "naissantes" || r.profil === "changent" ? 70 : vaste(deps) ? 170 : 110, offre.besoin === "site"), 8, async (siren) => {
+    if (codes.length) await essayer(async () => parGroupe(await graines(codes, deps, r.profil === "naissantes" || r.profil === "changent" ? 70 : vaste(deps) ? 170 : 110, offre.besoin === "site"), 8, async (siren) => {
       if (candidats.has(siren) || refuses.has(siren) || ecartees.has(siren) || Date.now() > debut + 110_000) return;
       const connue = await enCache(siren), e = connue ? depuisBase(connue) : await sources.parSiren(siren);
       if (!e) { ecartees.add(siren); await sql("insert into ecartees(siren,maj) values($1,$2) on conflict(siren) do update set maj=excluded.maj", [siren, maintenant()]); return; }
@@ -132,7 +155,7 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
     const contacts = await contactsDe([...candidats.keys()]), joints = new Set(contacts.keys());
     // À besoin égal, une entreprise joignable passe devant
     const poids = (x: { e: Entreprise; n: { score: number } }) => x.n.score + (joints.has(x.e.siren) ? 18 : 0);
-    const classer = (sites?: Map<string, Site>) => [...candidats.values()].filter(({ e, s }) => convient(r.profil, e, s.type, ref)).flatMap(({ e, s }) => { const n = noter(e, s, codes, r.taille, ref, offre, sites?.get(e.siren) ?? null); return n ? [{ e, s, n }] : []; })
+    const classer = (sites?: Map<string, Site>) => [...candidats.values()].filter(({ e, s }) => convient(r.profil, e, s.type, ref)).flatMap(({ e, s }) => { const p = vise.precis.length ? metierPrecis(e, vise, dits.get(e.siren))?.nom ?? null : null, n = noter(e, s, codes, r.taille, ref, offre, sites?.get(e.siren) ?? null, p); return n ? [{ e, s, n, p }] : []; })
       .sort((a, b) => poids(b) - poids(a) || a.e.siren.localeCompare(b.e.siren)).slice(0, 200);
     let notes = classer();
     const sites = await verifierSites(notes.slice(0, REGLAGES.sitesVerifies).map((x) => x.e), sources, ref, Math.min(Date.now() + 90_000, debut + DUREE_MAX - 20_000), contacts);
@@ -143,8 +166,8 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
     const verbe = pannes.size > 1 ? "ne répondent" : "ne répond";
     await tx(async (t) => {
       await t.q("delete from resultats where recherche=$1", [id]);
-      for (const [i, { e, s, n }] of notes.entries())
-        await t.q("insert into resultats(recherche,siren,score,raisons,signal,signal_date,source,rang) values($1,$2,$3,$4,$5,$6,$7,$8)", [id, e.siren, n.score, JSON.stringify(n.raisons), s.type, s.date, s.source, i + 1]);
+      for (const [i, { e, s, n, p }] of notes.entries())
+        await t.q("insert into resultats(recherche,siren,score,raisons,signal,signal_date,source,rang,precis) values($1,$2,$3,$4,$5,$6,$7,$8,$9)", [id, e.siren, n.score, JSON.stringify(n.raisons), s.type, s.date, s.source, i + 1, p]);
       const etat = !notes.length && panne ? "echec" : "prete";
       const erreur = panne ? (notes.length ? `Résultats incomplets. ${panne} ${verbe} pas en ce moment.` : `${panne} ${verbe} pas en ce moment. Réessayez dans quelques minutes.`) : null;
       await t.q("update recherches set etat=$1, erreur=$2 where id=$3", [etat, erreur, id]);
@@ -158,7 +181,7 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
 
 export async function sourcesActives(): Promise<Sources> {
   if (DEMO) return (await import("./sources/demo")).sourcesDemo;
-  return { annonces: bodacc.annonces, parSiren: annuaire.parSiren, parActivite: annuaire.parActivite, site: chercherSite,
+  return { annonces: bodacc.annonces, annoncesDe: bodacc.annoncesDe, parMots: annuaire.parMots, parSiren: annuaire.parSiren, parActivite: annuaire.parActivite, site: chercherSite,
     evenements: evts.evenements, changements: evts.changements, historique: evts.historique, marches: lireMarches, recruteurs, preparerLieux: (d) => preparerLieux(d) };
 }
 /** Lance la recherche après la réponse. `after` garde la fonction Vercel en vie jusqu'au bout. */

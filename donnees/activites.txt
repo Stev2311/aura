@@ -1,0 +1,322 @@
+01.13Z|Maraîchers|maraicher legume melon horticole ferme
+01.21Z|Viticulteurs|vigne viticulteur vigneron raisin domaine viticole
+01.24Z|Vergers de pommes et de fruits à noyau|verger pomme poire cerise arboriculteur
+01.30Z|Pépinières|pepiniere pepinieriste plante horticulteur
+01.41Z|Élevages de vaches laitières|eleveur vache lait ferme
+01.42Z|Élevages de bovins|eleveur vache boeuf ferme
+01.43Z|Élevages de chevaux|eleveur cheval haras centre equestre ecurie
+01.47Z|Élevages de volailles|eleveur poulet poule oeuf ferme
+01.49Z|Autres élevages, abeilles et chiens|apiculteur abeille miel chien chenil elevage canin escargot
+01.50Z|Fermes de culture et d'élevage|ferme agriculteur exploitation agricole
+01.61Z|Travaux agricoles|travaux agricoles moisson epandage entreprise agricole
+01.62Z|Services aux éleveurs|marechal ferrant insemination tonte pension chevaux
+02.20Z|Exploitants forestiers et bûcherons|bucheron foret bois abattage
+02.10Z|Gestion des forêts|foret sylviculture
+02.40Z|Services aux exploitants forestiers|debardage foret
+03.11Z|Pêcheurs en mer|pecheur peche bateau
+03.21Z|Ostréiculteurs et mytiliculteurs|huitre moule ostreiculteur conchyliculteur coquillage
+08.11Z|Carrières de pierre|carriere pierre ardoise calcaire
+08.12Z|Carrières de sable et de gravier|carriere sable gravier granulat
+10.11Z|Abattoirs et ateliers de viande|abattoir viande
+10.13B|Charcutiers|charcutier charcuterie
+10.20Z|Conserveries et ateliers de poisson|poisson conserverie fumage saumon
+10.32Z|Fabricants de jus de fruits|jus fruit legume
+10.51C|Fabricants de fromage|fromage fromager laiterie affineur
+10.52Z|Fabricants de glaces|glace glacier sorbet
+10.61A|Moulins et minoteries|moulin farine meunier
+10.71A|Boulangeries industrielles|pain industriel viennoiserie
+10.71B|Terminaux de cuisson de pain|pain point chaud cuisson
+10.72Z|Biscuiteries|biscuit biscuiterie gateau
+10.73Z|Fabricants de pâtes|pates fraiches
+10.82Z|Chocolatiers et confiseurs fabricants|chocolat chocolatier confiseur bonbon
+10.83Z|Torréfacteurs|cafe torrefaction the torrefacteur
+10.84Z|Fabricants de sauces et de condiments|sauce moutarde epice condiment
+10.85Z|Fabricants de plats préparés|plat prepare cuisine
+10.92Z|Fabricants de nourriture pour animaux|croquette animal nourriture
+11.01Z|Distilleries|distillerie rhum whisky gin cognac spiritueux distillateur
+11.02A|Producteurs de champagne et de vins à bulles|champagne cremant vin effervescent
+11.03Z|Cidreries|cidre pomme
+11.07B|Fabricants de boissons sans alcool|soda limonade boisson jus kombucha
+13.30Z|Imprimeurs sur textile|teinture serigraphie broderie flocage marquage textile tshirt
+14.12Z|Fabricants de vêtements de travail|vetement travail uniforme
+14.13Z|Fabricants de vêtements|couture confection createur mode couturier
+14.14Z|Fabricants de lingerie|lingerie sous vetement
+14.19Z|Fabricants d'accessoires de mode|chapeau accessoire mode gant layette
+15.12Z|Maroquiniers et selliers|maroquinerie cuir sac sellier maroquinier
+15.20Z|Fabricants de chaussures|chaussure bottier
+16.10A|Scieries|scierie bois sciage
+16.24Z|Fabricants de palettes et de caisses en bois|palette caisse emballage bois
+16.29Z|Fabricants d'objets en bois|objet bois tourneur vannerie liege
+17.21A|Cartonneries|carton emballage
+17.21B|Fabricants de boîtes en carton|carton boite emballage
+18.13Z|Graphistes et préparation d'impression|prepresse infographie pao maquette
+18.14Z|Relieurs|reliure relieur facon
+20.41Z|Fabricants de savons et de produits d'entretien|savon savonnerie detergent bougie
+20.53Z|Fabricants d'huiles essentielles|huile essentielle
+22.22Z|Fabricants d'emballages en plastique|plastique emballage
+23.12Z|Miroitiers et transformateurs de verre|miroitier verre miroiterie vitrage
+23.19Z|Souffleurs et artisans du verre|verre souffleur vitrail verrier
+23.41Z|Potiers et céramistes|potier ceramiste poterie ceramique
+23.61Z|Fabricants d'éléments en béton|beton prefabrique
+23.63Z|Centrales à béton|beton toupie centrale
+23.70Z|Marbriers et tailleurs de pierre|marbrier marbrerie tailleur pierre granit
+25.12Z|Fabricants de portes et fenêtres en métal|porte fenetre aluminium portail
+25.50A|Forgerons et forges|forge forgeron estampage
+25.50B|Découpe et emboutissage du métal|decoupe tolerie emboutissage laser tole
+25.61Z|Traitement et peinture des métaux|traitement metal thermolaquage galvanisation sablage
+25.62A|Décolletage|decolletage usinage
+25.71Z|Couteliers|couteau coutellerie coutelier
+25.73A|Fabricants de moules|moule moulage outillage
+26.51B|Fabricants d'instruments de mesure|instrument mesure capteur
+26.52Z|Fabricants de montres|horlogerie montre
+27.40Z|Fabricants de luminaires|luminaire lampe eclairage
+29.20Z|Constructeurs de remorques et de véhicules aménagés|remorque camping car amenagement van fourgon
+30.12Z|Constructeurs de bateaux|bateau chantier naval voilier
+30.92Z|Fabricants de vélos|velo bicyclette cycle
+31.01Z|Fabricants de meubles de bureau et de magasin|meuble bureau agencement
+31.02Z|Fabricants de cuisines|cuisine cuisiniste meuble
+31.03Z|Fabricants de matelas|matelas literie
+31.09A|Fabricants de canapés et de sièges|canape fauteuil siege
+32.12Z|Bijoutiers et joailliers fabricants|bijou joaillier bijoutier createur
+32.13Z|Fabricants de bijoux fantaisie|bijou fantaisie createur
+32.20Z|Luthiers et fabricants d'instruments|luthier instrument musique guitare piano
+32.30Z|Fabricants d'articles de sport|sport equipement
+32.40Z|Fabricants de jeux et de jouets|jeu jouet
+32.50A|Prothésistes dentaires et matériel médical|prothesiste dentaire prothese laboratoire orthese
+32.50B|Fabricants de lunettes|lunette monture
+32.99Z|Autres petits fabricants|fabricant artisan bougie objet
+33.11Z|Réparateurs d'ouvrages en métal|reparation metal chaudronnerie soudure
+33.13Z|Réparateurs d'appareils électroniques|reparation electronique
+33.14Z|Réparateurs d'équipements électriques|reparation electrique moteur
+33.15Z|Réparateurs de bateaux|reparation bateau nautique chantier naval mecanicien
+33.17Z|Réparateurs de trains et autres transports|reparation train
+33.20A|Installateurs de tuyauterie et chaudronnerie|tuyauterie chaudronnerie soudeur
+33.20B|Installateurs de machines|installation machine montage
+33.20D|Installateurs d'équipements électriques industriels|installation electrique automatisme
+35.11Z|Producteurs d'électricité|solaire photovoltaique eolien energie centrale
+35.14Z|Fournisseurs d'électricité|electricite fournisseur energie
+36.00Z|Distribution d'eau|eau distribution
+37.00Z|Assainissement et vidange|assainissement vidange fosse septique curage egout
+38.11Z|Collecte de déchets|dechet benne collecte poubelle
+38.12Z|Collecte de déchets dangereux|dechet dangereux amiante collecte
+38.21Z|Traitement des déchets|dechet traitement compost
+38.31Z|Casses automobiles|casse auto epave epaviste demolisseur
+38.32Z|Recyclage et ferrailleurs|recyclage ferrailleur ferraille recuperation metaux
+39.00Z|Désamiantage et dépollution|amiante desamiantage depollution
+41.10A|Promoteurs immobiliers|promoteur immobilier logement programme neuf
+41.10B|Promoteurs de bureaux|promoteur bureau immobilier
+41.10C|Autres promoteurs|promoteur batiment
+42.21Z|Canalisations et réseaux d'eau|canalisation reseau eau tuyau
+42.22Z|Réseaux électriques et fibre|fibre reseau telecom electrique
+42.99Z|Génie civil|genie civil ouvrage
+43.12B|Grand terrassement|terrassement masse
+43.13Z|Forages|forage puits sondage geothermie
+43.21B|Éclairage public et réseaux de rue|eclairage public voie
+43.29B|Autres installateurs dans le bâtiment|ascenseur store enseigne installation
+43.99A|Étanchéité|etancheite etancheur toiture terrasse
+43.99B|Montage de structures métalliques|montage structure charpente metallique
+43.99D|Travaux spécialisés du bâtiment|piscine ravalement cordiste echafaudage cheminee ramoneur
+43.99E|Location d'engins avec conducteur|grue engin location conducteur
+45.19Z|Vente de camping-cars et de camions|camping car caravane camion remorque vente
+45.20B|Garages pour camions et engins|garage camion poids lourd reparation
+46.13Z|Agents commerciaux en matériaux|agent commercial materiau construction
+46.14Z|Agents commerciaux en machines|agent commercial machine
+46.15Z|Agents commerciaux en meubles|agent commercial meuble
+46.16Z|Agents commerciaux en mode|agent commercial mode vetement
+46.17B|Agents commerciaux en alimentation|agent commercial alimentaire boisson
+46.18Z|Agents commerciaux spécialisés|agent commercial
+46.19A|Centrales d'achat|centrale achat
+46.19B|Agents commerciaux, tous produits|agent commercial import export
+46.12B|Agents commerciaux en énergie et chimie|agent commercial combustible metal chimie
+46.11Z|Agents commerciaux agricoles|agent commercial agricole
+46.17A|Centrales d'achat alimentaires|centrale achat alimentaire
+46.21Z|Négociants en céréales|cereale negoce grain semence
+46.22Z|Grossistes en fleurs et plantes|grossiste fleur plante
+46.23Z|Négociants en animaux|negoce animal betail
+46.31Z|Grossistes en fruits et légumes|grossiste fruit legume primeur
+46.32A|Grossistes en viande|grossiste viande
+46.33Z|Grossistes en produits laitiers et œufs|grossiste lait fromage oeuf
+46.35Z|Grossistes en tabac et vape|grossiste tabac cigarette
+46.36Z|Grossistes en confiserie|grossiste chocolat bonbon confiserie
+46.37Z|Grossistes en café, thé et épices|grossiste cafe the epice
+46.38A|Mareyeurs et grossistes en poisson|grossiste poisson mareyeur
+46.38B|Grossistes alimentaires spécialisés|grossiste alimentaire bio
+46.41Z|Grossistes en textile|grossiste textile tissu
+46.43Z|Grossistes en électroménager|grossiste electromenager
+46.44Z|Grossistes en vaisselle et produits d'entretien|grossiste vaisselle entretien
+46.45Z|Grossistes en parfumerie et beauté|grossiste parfum beaute cosmetique
+46.46Z|Grossistes en produits pharmaceutiques|grossiste medical pharmacie
+46.47Z|Grossistes en meubles et luminaires|grossiste meuble luminaire
+46.48Z|Grossistes en bijoux et montres|grossiste bijou montre
+46.49Z|Grossistes en articles pour la maison et les loisirs|grossiste maison loisir jouet cadeau
+46.52Z|Grossistes en électronique et télécom|grossiste electronique telephone
+46.61Z|Vente de matériel agricole|tracteur materiel agricole concession
+46.63Z|Vente d'engins de chantier|engin chantier vente
+46.65Z|Grossistes en mobilier de bureau|grossiste mobilier bureau
+46.66Z|Vente de photocopieurs et de caisses|photocopieur caisse enregistreuse bureautique imprimante
+46.69A|Grossistes en matériel électrique|grossiste electrique
+46.69C|Fournitures pour commerces et hôtels|equipement cuisine professionnelle hotel restaurant fourniture
+46.71Z|Vente de fioul et de carburants en gros|fioul carburant combustible
+46.72Z|Négociants en métaux|negoce metal acier
+46.73B|Grossistes en sanitaire et décoration|grossiste sanitaire carrelage salle bain decoration
+46.74A|Grossistes en quincaillerie|grossiste quincaillerie outil
+46.74B|Grossistes en plomberie et chauffage|grossiste plomberie chauffage
+46.75Z|Grossistes en produits chimiques|grossiste chimie produit
+46.76Z|Grossistes en matières et emballages|grossiste emballage papier plastique
+46.77Z|Négociants en ferraille|ferraille negoce recuperation dechet
+46.90Z|Import et export, tous produits|import export grossiste negoce
+47.11A|Magasins de surgelés|surgele magasin
+47.11C|Supérettes|superette alimentation epicerie
+47.11E|Magasins multi-commerces|multicommerce magasin
+47.11F|Hypermarchés|hypermarche grande surface
+47.19A|Grands magasins|grand magasin
+47.19B|Bazars et magasins généralistes|bazar solderie destockage magasin
+47.26Z|Bureaux de tabac|tabac bureau buraliste cigarette
+47.30Z|Stations-service|station service essence carburant
+47.42Z|Magasins de téléphonie|telephone mobile telephonie magasin
+47.43Z|Magasins de télé, hifi et vidéo|television hifi audio video magasin
+47.51Z|Magasins de tissus et merceries|tissu mercerie laine
+47.52A|Quincailleries et drogueries|quincaillerie peinture droguerie
+47.53Z|Magasins de tapis, sols et rideaux|tapis moquette parquet papier peint rideau
+47.54Z|Magasins d'électroménager|electromenager magasin cuisine
+47.59B|Magasins pour la maison et la cuisine|maison luminaire vaisselle decoration literie instrument musique
+47.62Z|Papeteries et marchands de journaux|papeterie journal presse
+47.63Z|Magasins de disques|disque vinyle dvd
+47.72B|Maroquineries|maroquinerie sac bagage valise
+47.78B|Vente de fioul et de bois de chauffage|bois chauffage granule pellet fioul
+47.81Z|Marchands alimentaires sur les marchés|marche ambulant alimentaire forain
+47.82Z|Marchands de vêtements sur les marchés|marche ambulant vetement forain
+47.89Z|Autres marchands ambulants|marche ambulant forain
+47.99A|Vente à domicile|domicile vente vdi
+47.99B|Distributeurs automatiques|distributeur automatique
+49.31Z|Transports urbains|bus transport urbain metro
+49.39A|Lignes d'autocars|autocar car ligne scolaire
+49.39B|Autocars de tourisme|autocar tourisme excursion car
+49.39C|Remontées mécaniques|telepherique ski remontee
+49.41C|Camions avec chauffeur|camion chauffeur location
+50.10Z|Ferries et bateaux de passagers|ferry bateau passager mer croisiere
+50.30Z|Bateaux de promenade|bateau promenade fluvial peniche
+51.10Z|Compagnies aériennes|avion aerien compagnie helicoptere
+52.10A|Entrepôts frigorifiques|entrepot froid frigorifique
+52.21Z|Parkings et dépannage routier|parking depannage remorquage fourriere
+52.22Z|Ports et services aux bateaux|port plaisance bateau
+52.23Z|Services dans les aéroports|aeroport service
+52.24B|Manutention|manutention chargement
+52.29A|Messageries et colis|messagerie colis express
+55.90Z|Autres hébergements|hebergement foyer residence etudiant
+56.10B|Cafétérias|cafeteria self libre service
+56.29B|Autres restaurations sous contrat|restauration contrat
+58.11Z|Éditeurs de livres|editeur livre edition maison
+58.13Z|Journaux|journal presse
+58.14Z|Magazines|magazine revue presse
+58.19Z|Autres éditeurs|editeur carte affiche
+58.21Z|Studios de jeux vidéo|jeu video studio
+58.29A|Éditeurs de logiciels système|editeur logiciel reseau
+58.29B|Éditeurs d'outils pour développeurs|editeur logiciel developpement
+59.11A|Producteurs télé et documentaires|production television documentaire audiovisuel
+59.11C|Producteurs de cinéma|production cinema film
+59.12Z|Montage vidéo et post-production|montage video postproduction
+59.13A|Distributeurs de films|distribution film
+59.14Z|Cinémas|cinema salle
+59.20Z|Studios d'enregistrement et labels|studio enregistrement musique label
+60.10Z|Radios|radio station
+60.20A|Chaînes de télévision|television chaine
+60.20B|Chaînes thématiques|television chaine
+61.10Z|Opérateurs internet et téléphone|operateur telecom internet fibre
+61.20Z|Opérateurs mobiles|operateur mobile telecom
+61.90Z|Autres services télécom|telecom voip installateur
+62.02B|Maintenance informatique|maintenance informatique logiciel
+62.09Z|Autres services informatiques|informatique cybersecurite service donnees
+63.12Z|Sites et portails internet|portail site internet plateforme
+63.91Z|Agences de presse|presse agence
+64.92Z|Organismes de crédit|credit pret financement
+64.91Z|Crédit-bail|leasing credit bail
+64.99Z|Autres services financiers|finance investissement
+66.12Z|Courtiers en bourse|courtage bourse valeur
+66.19B|Courtiers en crédit et services financiers|courtier credit pret immobilier rachat
+66.21Z|Experts en sinistres|expert sinistre assurance automobile
+66.29Z|Autres services d'assurance|assurance service
+66.30Z|Gestion de fonds|gestion fonds patrimoine investissement
+65.12Z|Compagnies d'assurance|assurance compagnie mutuelle
+65.11Z|Assurance vie|assurance vie
+68.10Z|Marchands de biens|marchand bien immobilier
+68.20A|Loueurs de logements|location logement appartement
+68.20B|Loueurs de locaux et de terrains|location local terrain bureau immobilier coworking
+71.12A|Géomètres|geometre topographe
+71.20A|Contrôle technique automobile|controle technique auto voiture
+72.11Z|Recherche en biotechnologie|recherche biotech laboratoire
+72.19Z|Recherche scientifique|recherche scientifique laboratoire
+72.20Z|Recherche en sciences humaines|recherche sociale
+73.20Z|Études de marché et sondages|etude marche sondage enquete
+74.90A|Économistes de la construction|economiste metreur construction
+74.90B|Autres experts et services spécialisés|expert agent artistique estimation consultant environnement
+77.11B|Location longue durée de voitures|location longue duree voiture lld
+77.12Z|Location de camions et d'utilitaires|location camion utilitaire
+77.21Z|Location de matériel de loisir et de sport|location velo ski kayak bateau sport loisir
+77.29Z|Location d'objets et de vêtements|location costume vaisselle reception materiel fete
+77.31Z|Location de matériel agricole|location materiel agricole tracteur
+77.33Z|Location de matériel de bureau|location informatique bureau photocopieur
+77.34Z|Location de bateaux|location bateau transport
+77.35Z|Location d'avions|location avion helicoptere
+77.39Z|Location d'autres machines|location machine conteneur manege chapiteau sono
+77.40Z|Franchises et licences de marque|franchise licence marque brevet
+78.30Z|Portage salarial et mise à disposition|portage salarial personnel
+79.12Z|Organisateurs de voyages|voyagiste tour operateur sejour
+79.90Z|Guides et billetterie|guide touristique billetterie reservation tourisme
+80.20Z|Installateurs d'alarmes et de vidéosurveillance|alarme videosurveillance securite telesurveillance camera
+80.30Z|Détectives privés|detective enquete prive
+81.10Z|Services aux bâtiments et conciergeries|conciergerie facility multiservice gardien
+81.29A|Dératisation et désinsectisation|deratisation desinsectisation nuisible desinfection punaise
+81.29B|Autres nettoyages|nettoyage vehicule piscine ramonage balayage
+82.19Z|Photocopie et reprographie|photocopie reprographie impression secretariat domiciliation
+82.20Z|Centres d'appels|centre appel telephonique telemarketing
+82.91Z|Recouvrement de factures|recouvrement creance facture
+82.92Z|Conditionnement à façon|conditionnement emballage
+82.99Z|Autres services aux entreprises|service entreprise domiciliation enchere
+85.10Z|Écoles maternelles|ecole maternelle
+85.31Z|Collèges et lycées|college lycee ecole
+85.32Z|Lycées professionnels et centres d'apprentissage|lycee professionnel cfa apprentissage
+85.41Z|Formations après le bac|formation bts ecole
+85.42Z|Écoles supérieures|ecole superieure universite commerce ingenieur
+85.60Z|Services aux écoles et à l'orientation|orientation scolaire soutien enseignement
+86.10Z|Cliniques et hôpitaux|clinique hopital
+86.22A|Radiologues|radiologue radiologie imagerie scanner irm
+86.22B|Chirurgiens|chirurgien chirurgie
+86.90D|Infirmiers et sages-femmes|infirmier infirmiere sage femme
+86.90F|Autres métiers de la santé et du bien-être|osteopathe psychologue dieteticien podologue naturopathe sophrologue acupuncture hypnose
+87.30A|Résidences pour seniors|residence senior foyer personne agee
+87.30B|Foyers pour personnes handicapées|handicap foyer
+87.90A|Foyers pour enfants|enfant foyer
+87.90B|Foyers d'accueil social|foyer accueil social
+88.10B|Accueil de jour pour adultes handicapés ou âgés|accueil handicap senior
+88.10C|Entreprises adaptées et ESAT|esat aide travail handicap
+88.91B|Accueil d'enfants handicapés|enfant handicap accueil
+88.99A|Autre accueil d'enfants et d'adolescents|enfant adolescent accueil
+88.99B|Action sociale|social insertion aide
+90.02Z|Techniciens du spectacle, son et lumière|son lumiere scene technique evenementiel regie dj
+90.03A|Artistes plasticiens|artiste peintre sculpteur galerie art
+90.03B|Auteurs et créateurs|auteur ecrivain compositeur createur
+90.04Z|Salles de spectacle|salle spectacle theatre concert
+91.01Z|Bibliothèques et archives|bibliotheque archive
+91.02Z|Musées|musee
+91.03Z|Monuments et châteaux à visiter|chateau monument visite patrimoine
+91.04Z|Zoos et jardins botaniques|zoo parc animalier jardin botanique aquarium
+92.00Z|Casinos et jeux d'argent|casino jeu argent pari
+93.11Z|Installations sportives|piscine stade tennis padel foot salle golf escalade patinoire
+93.12Z|Clubs de sport|club sport
+93.19Z|Autres activités sportives|sport organisateur course plongee guide
+95.12Z|Réparateurs de téléphones|reparation telephone smartphone mobile
+95.21Z|Réparateurs de télé et hifi|reparation television hifi
+95.22Z|Réparateurs d'électroménager|reparation electromenager jardinage
+95.23Z|Cordonniers|cordonnier chaussure cuir cle
+95.24Z|Tapissiers et réparateurs de meubles|tapissier meuble restauration fauteuil
+95.25Z|Réparateurs de montres et de bijoux|reparation montre bijou horloger
+95.29Z|Réparateurs de vélos, clés et vêtements|reparation velo cle retouche couture instrument
+96.01A|Blanchisseries industrielles|blanchisserie linge industriel
+96.09Z|Autres services aux particuliers|tatoueur toiletteur piercing rencontre voyance animaux
+30.30Z|Constructeurs d'avions et de drones|aeronautique avion drone spatial satellite
+35.30Z|Réseaux de chaleur et de froid|vapeur chaleur reseau
+42.13B|Constructeurs de tunnels|tunnel
+42.13A|Constructeurs de ponts et d'ouvrages d'art|pont viaduc
+01.12Z|Producteurs de riz|riz
+64.19Z|Banques|banque agence bancaire

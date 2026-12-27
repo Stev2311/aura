@@ -14,6 +14,8 @@ import { budgetDe } from "@/lib/budget";
 import { adresses, Bloque, chercherSite, constater, prive, reconnaitre, type Cible } from "@/lib/sources/site";
 import { chiffrer, verifier } from "@/lib/passe";
 import { ACTIVITES, codeConnu, versNaf25 } from "@/lib/naf";
+import { choixValable, comprendre, ENTREES, familleDe, libre, parleDe, precis, trouver } from "@/lib/viser";
+import { activiteDite } from "@/lib/sources/bodacc";
 import type { Entreprise, Signal } from "@/lib/sources/types";
 
 const REF = new Date("2026-12-24T10:00:00Z");
@@ -132,4 +134,20 @@ describe("divers", () => {
   it("mot de passe", async () => { const g = await chiffrer("un long secret"); expect(await verifier("un long secret", g)).toBe(true); expect(await verifier("autre", g)).toBe(false); });
   it("SIREN", () => { expect(sirenValide("732829320")).toBe(true); expect(sirenValide("732829321")).toBe(false); });
   it("export sans formule", () => { expect(cellule("=1+1")).toBe('"\'=1+1"'); });
+});
+
+describe("n'importe quelle activité", () => {
+  it.each([["coiffeur", "96.02A"], ["restaurant", "56.10A"], ["tatoueur", "=tatoueurs"], ["tatoo", "=tatoueurs"], ["Pizzéria", "=pizzerias"], ["magasin de vélos", "=magasins-de-velos"], ["garage", "45.20A"], ["carossier", "=carrossiers-automobiles"], ["agence immobilière", "68.31Z"], ["cordonnier", "95.23Z"], ["architecte d'intérieur", "=architectes-d-interieur"], ["loueur de voitures", "77.11A"], ["notaire", "69.10Z"], ["école de danse", "=ecoles-de-danse"], ["station de lavage", "=nettoyage-de-voitures"], ["bureau de tabac", "47.26Z"]])("%s", (q, c) => expect(comprendre(q)[0]).toBe(c));
+  it("garde les mots inconnus tels quels", () => { expect(comprendre("aquaponie")).toEqual(["~aquaponie"]); expect(choixValable("~aquaponie")).toBe("~aquaponie"); expect(choixValable("=inventé")).toBeNull(); expect(choixValable("99.99Z")).toBeNull(); expect(libre("de la")).toBeNull(); expect(libre('<b>"x"</b>')?.nom ?? "").not.toMatch(/[<>"]/); });
+  it("lit l'activité de l'annonce, pas l'adresse", () => {
+    const p = precis("=tatoueurs")!, a = (x: object) => activiteDite({ listeetablissements: JSON.stringify({ etablissement: x }) });
+    expect(parleDe(a({ activite: "Salon de Tatouage" }), p)).toBe(true); expect(parleDe(a({ activite: "Transport", adresse: { nomVoie: "rue du Tatouage" } }), p)).toBe(false); expect(parleDe("DRINKS", p)).toBe(false);
+  });
+  it("chaque entrée est unique, rangée, bien nommée, et se retrouve par son nom", () => {
+    expect(new Set(ENTREES.map((e) => e.cle)).size).toBe(ENTREES.length);
+    const perdues: string[] = [];
+    for (const e of ENTREES) { expect(familleDe(e.cle), e.nom).toBeTruthy(); expect(e.nom).not.toMatch(/[:;—–]|n\.c\.a/); expect(choixValable(e.cle), e.nom).toBe(e.cle); if (!trouver(e.nom, ENTREES, 12).some((x) => x.e.nom === e.nom)) perdues.push(e.nom); }
+    expect(perdues).toEqual([]);
+  });
+  it("comprend les clients demandés et ceux de l'offre", () => { expect(ciblageSimple("Création de sites", "tatoueurs, fromageries et aquaponie")).toEqual(["=tatoueurs", "=fromageries", "~aquaponie"]); expect(ciblageSimple("Je fais des sites pour les ostéopathes", "")).toEqual(["=osteopathes"]); });
 });

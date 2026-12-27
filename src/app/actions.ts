@@ -9,7 +9,8 @@ import { LIMITES, OFFRES, PAYANTES, estPayante, type Payante } from "@/lib/confi
 import { refusDeChercher } from "@/lib/limites";
 import { creditsDeBienvenue } from "@/lib/lancement";
 import { etatFondateur, memeCode } from "@/lib/fondateur";
-import { activite, TAILLES } from "@/lib/naf";
+import { TAILLES } from "@/lib/naf";
+import { choixValable } from "@/lib/viser";
 import { DEPARTEMENTS } from "@/lib/departements";
 import { cibler } from "@/lib/ciblage";
 import { demander, iaActive } from "@/lib/claude";
@@ -160,8 +161,8 @@ export async function lancerRecherche(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger();
   if (!u.verifie && emailActif()) return { erreur: "Confirmez d'abord votre adresse, avec le lien reçu par e-mail. Vous pouvez en demander un autre dans vos Réglages." };
   const id = Number(champ(f, "id"));
-  const codes = [...new Set(f.getAll("code").map(String))].filter((c) => c === TOUTES || activite(c)).slice(0, 40);
-  if (!codes.length) return { erreur: "Cochez au moins une activité." };
+  const codes = [...new Set(f.getAll("code").flatMap((c) => choixValable(String(c).slice(0, 80)) ?? []))].slice(0, 40);
+  if (!codes.length) return { erreur: "Choisissez au moins une activité, ou écrivez la vôtre." };
   const r = await un<{ etat: string }>("select etat from recherches where id=$1 and utilisateur=$2 and etat in ('brouillon','echec')", [id, u.id]);
   if (!r) return { erreur: "Cette recherche est déjà lancée." };
   const refus = await refusDeChercher(u, id, r.etat === "echec");

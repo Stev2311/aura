@@ -21,11 +21,12 @@ const u1 = async (credits = 10, utilises = 4) => (await un<{ id: number }>("inse
 const user = (id = 1) => un<Record<string, unknown>>("select * from utilisateurs where id=$1", [id]);
 
 const src = (x: Partial<Sources> = {}): Sources => ({
+  annoncesDe: async () => [], parMots: async () => [],
   annonces: async (t) => (t === "creation" ? [{ siren: "111111111", type: "creation", date: "2026-12-20", source: "https://www.bodacc.fr/a" } as Signal] : []),
   evenements: async () => [], changements: async () => [], marches: async () => [], recruteurs: async () => [], historique: async () => [], preparerLieux: async () => 0, site: async () => ({ etat: "aucun", url: null, constats: [] }), parSiren: async (n) => ent(n), parActivite: async () => ["222222222", "333333333", "111111111"].map((n) => ent(n)), ...x,
 });
-async function recherche() {
-  return (await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,cree,etat) values(1,'Sites','[\"16\"]','[\"56.10A\"]','toutes',$1,'en_cours') returning id", [maintenant()]))!.id;
+async function recherche(codes = '["56.10A"]') {
+  return (await un<{ id: number }>("insert into recherches(utilisateur,offre,departements,codes,taille,cree,etat) values(1,'Sites','[\"16\"]',$2,'toutes',$1,'en_cours') returning id", [maintenant(), codes]))!.id;
 }
 
 describe("moteur Postgres", () => {
@@ -155,5 +156,23 @@ describe("Stripe", () => {
     await u1(); await appliquer(facture("in_1"), abo({ prix: "p_pro" })); expect((await user())!.credits).toBe(304);
     await appliquer(maj(), abo({ cancel_at: 1800000000 })); expect(await user()).toMatchObject({ abonnement_fin: "2027-01-15T08:00:00.000Z" });
     await appliquer(maj("customer.subscription.deleted"), abo({ status: "canceled" })); expect(await user()).toMatchObject({ offre: "gratuit", credits: 4, abonnement: null });
+  });
+});
+
+describe("viser un métier précis", () => {
+  it("ne garde que celles qui le disent, dans leur nom ou leur annonce", async () => {
+    await u1(); const id = await recherche('["=tatoueurs"]'), t = (n: string, nom: string, naf = "96.09Z") => ent(n, { nom, naf });
+    let general = 0;
+    await lancer(id, src({ annonces: async () => { general++; return []; }, parActivite: async () => { general++; return []; },
+      annoncesDe: async (_, type) => (type === "creation" ? [{ s: { siren: "444444444", type, date: "2026-12-20", source: "https://www.bodacc.fr/a" }, dit: "Tatouage et piercing" }, { s: { siren: "555555555", type, date: "2025-01-02", source: "https://www.bodacc.fr/b" }, dit: "studio de tatouage" }] : []),
+      parSiren: async (n) => t(n, "MAISON NOIRE"), parMots: async () => [t("666666666", "BLACK TATTOO"), t("777777777", "TOILETTAGE DU PORT"), t("888888888", "TATOU TRANSPORTS", "49.41A")] }), new Date("2026-12-24T10:00:00Z"));
+    const l = await sql<{ siren: string; precis: string; signal: string }>("select siren,precis,signal from resultats where recherche=$1 order by siren", [id]);
+    expect(l.map((x) => x.siren)).toEqual(["444444444", "555555555", "666666666"]); expect(new Set(l.map((x) => x.precis))).toEqual(new Set(["Tatoueurs"])); expect(general).toBe(0);
+    expect(l[0]!.signal).toBe("creation"); expect(l[1]!.signal).not.toBe("creation"); // une annonce de 2025 n'est plus une nouvelle
+  });
+  it("accepte des mots inconnus de toute liste", async () => {
+    await u1(); const id = await recherche('["~aquaponie"]');
+    await lancer(id, src({ parMots: async () => [ent("666666666", { nom: "AQUAPONIE DU SUD", naf: "03.22Z" }), ent("777777777", { nom: "AQUA SERVICE" })] }));
+    expect((await sql<{ siren: string }>("select siren from resultats where recherche=$1", [id])).map((x) => x.siren)).toEqual(["666666666"]);
   });
 });
