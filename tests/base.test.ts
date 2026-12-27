@@ -134,7 +134,7 @@ describe("jetons", () => {
 });
 
 describe("Stripe", () => {
-  beforeEach(async () => { await regler("stripe_prix_solo", "p_solo"); await regler("stripe_prix_pro", "p_pro"); await charger(true); });
+  beforeEach(async () => { await regler("stripe_prix_solo", "p_solo"); await regler("stripe_prix_pro", "p_pro"); await regler("stripe_prix_agence", "p_agence"); await charger(true); });
   const facture = (id: string, raison = "subscription_cycle") => ({ type: "invoice.paid", data: { object: { id, billing_reason: raison, parent: { subscription_details: { subscription: "sub_1" } } } } }) as unknown as Stripe.Event;
   const maj = (type = "customer.subscription.updated") => ({ type, data: { object: { id: "sub_1" } } }) as unknown as Stripe.Event;
   const abo = (x: object = {}) => async () => ({ id: "sub_1", status: "active" as const, metadata: { utilisateur: "1", offre: "solo" }, customer: "cus_1", cancel_at: null, prix: "p_solo", ...x });
@@ -147,6 +147,9 @@ describe("Stripe", () => {
   it("ignore non actif / facture sans rapport", async () => {
     await u1(); await appliquer(facture("in_1"), abo({ status: "past_due" })); await appliquer(facture("in_3", "manual"), abo());
     expect((await user())!.credits).toBe(10);
+  });
+  it("la formule Agence donne ses 800 crédits", async () => {
+    await u1(); await appliquer(facture("in_1"), abo({ prix: "p_agence" })); expect(await user()).toMatchObject({ offre: "agence", credits: 804 });
   });
   it("suit la résiliation puis ferme", async () => {
     await u1(); await appliquer(facture("in_1"), abo({ prix: "p_pro" })); expect((await user())!.credits).toBe(304);

@@ -1,10 +1,10 @@
 import Stripe from "stripe";
 import { sql, un, tx, maintenant } from "./db";
-import { FONDATEUR, OFFRES, PRODUIT } from "./config";
+import { FONDATEUR, OFFRES, PAYANTES, PRODUIT, type Payante } from "./config";
 import { adresseSite, lire, regler } from "./reglages";
 
-export type Payante = "solo" | "pro";
-export const PAYANTES: Payante[] = ["solo", "pro"];
+/** Les prix actuels, pour savoir si Stripe est à jour. */
+export const tarifActuel = () => PAYANTES.map((o) => OFFRES[o].prix).join("-");
 export const stripe = (cle = lire("stripe_cle")) => new Stripe(cle, { timeout: 15_000, maxNetworkRetries: 2 });
 
 const EVENEMENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = ["invoice.paid", "customer.subscription.updated", "customer.subscription.deleted"];
@@ -31,8 +31,8 @@ export async function preparerStripe(cle: string) {
     features: { invoice_history: { enabled: true }, payment_method_update: { enabled: true }, subscription_cancel: { enabled: true, mode: "at_period_end" }, customer_update: { enabled: true, allowed_updates: ["address", "tax_id", "name"] } },
   });
   await regler("stripe_cle", cle); await regler("stripe_webhook", nouveau.secret ?? ""); await regler("stripe_portail", portail.id);
-  await regler("stripe_prix_solo", prix.solo!); await regler("stripe_prix_pro", prix.pro!);
-  await regler("stripe_coupon", coupon); await regler("stripe_tarif", `${OFFRES.solo.prix}-${OFFRES.pro.prix}`);
+  for (const o of PAYANTES) await regler(`stripe_prix_${o}`, prix[o]!);
+  await regler("stripe_coupon", coupon); await regler("stripe_tarif", tarifActuel());
 }
 
 type Abonnement = Pick<Stripe.Subscription, "id" | "status" | "metadata" | "customer" | "cancel_at"> & { prix: string | undefined };

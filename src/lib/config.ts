@@ -7,9 +7,14 @@ export const PRODUIT = {
 
 export const OFFRES = {
   gratuit: { nom: "Découverte", prix: 0, fiches: 10, detail: "une seule fois, sans carte bancaire" },
-  solo: { nom: "Solo", prix: 29, fiches: 100, detail: "par mois" },
-  pro: { nom: "Pro", prix: 79, fiches: 300, detail: "par mois" },
+  solo: { nom: "Solo", prix: 39, fiches: 100, detail: "par mois", pour: "Vous travaillez seul et vous voulez trouver quelques clients chaque mois." },
+  pro: { nom: "Pro", prix: 79, fiches: 300, detail: "par mois", pour: "Vous prospectez toutes les semaines et il vous faut toujours du monde à appeler." },
+  agence: { nom: "Agence", prix: 149, fiches: 800, detail: "par mois", pour: "Vous prospectez tous les jours, pour plusieurs offres ou dans plusieurs régions." },
 } as const;
+/** Les formules payantes, de la plus petite à la plus grande. Tout le reste du code part de cette liste. */
+export type Payante = "solo" | "pro" | "agence";
+export const PAYANTES: Payante[] = ["solo", "pro", "agence"];
+export const estPayante = (v: unknown): v is Payante => PAYANTES.includes(v as Payante);
 
 export const REGLAGES = {
   joursBodacc: 45,
@@ -28,7 +33,7 @@ export const FONDATEUR = { code: "FONDATEUR40", remise: 40, fin: "2027-01-03T22:
 
 /** Ce qui protège les sources gratuites et garde la facture à zéro. */
 export const LIMITES = {
-  recherches: { gratuit: 5, solo: 20, pro: 50 }, // par compte et par jour
+  recherches: { gratuit: 5, solo: 20, pro: 50, agence: 80 }, // par compte et par jour
   recherchesAdmin: 50,
   recherchesTous: 300, // tous comptes confondus, par jour
   enMemeTemps: 4,

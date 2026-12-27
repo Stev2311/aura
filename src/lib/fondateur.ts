@@ -1,10 +1,10 @@
-import { FONDATEUR, OFFRES } from "./config";
+import { FONDATEUR, OFFRES, type Payante } from "./config";
 
 type Compte = { email: string; lancement: boolean; fondateur: string | null; fondateur_offre: string | null };
-/** 17.4 devient « 17,40 € », 29 reste « 29 € ». */
+/** 23.4 devient « 23,40 € », 39 reste « 39 € ». */
 export const prixFr = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2).replace(".", ",")}\u00a0€`;
 export const reduit = (prix: number) => Math.round(prix * (100 - FONDATEUR.remise)) / 100;
-export const lePrix = (o: "solo" | "pro", remise: boolean) => prixFr(remise ? reduit(OFFRES[o].prix) : OFFRES[o].prix);
+export const lePrix = (o: Payante, remise: boolean) => prixFr(remise ? reduit(OFFRES[o].prix) : OFFRES[o].prix);
 /** Réservé aux premiers comptes. Le propriétaire y a droit aussi, pour pouvoir l'essayer. */
 export function etatFondateur(u: Compte, ref = new Date()) {
   const eligible = u.lancement || Boolean(process.env.ADMIN_EMAIL && u.email === process.env.ADMIN_EMAIL.trim().toLowerCase()), ouvert = ref.getTime() <= Date.parse(FONDATEUR.fin), code = Boolean(u.fondateur);

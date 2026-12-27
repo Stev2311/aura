@@ -1,8 +1,9 @@
 import "server-only";
 import { sql, un } from "./db";
 import { fermee, fermer, ouvrir } from "./coffre";
+import { PAYANTES } from "./config";
 
-export const CLES = ["google_id", "google_secret", "smtp_hote", "smtp_port", "smtp_utilisateur", "smtp_passe", "smtp_nom", "stripe_cle", "stripe_webhook", "stripe_prix_solo", "stripe_prix_pro", "stripe_portail", "stripe_coupon", "stripe_tarif", "claude_cle", "emploi_id", "emploi_secret"] as const;
+export const CLES = ["google_id", "google_secret", "smtp_hote", "smtp_port", "smtp_utilisateur", "smtp_passe", "smtp_nom", "stripe_cle", "stripe_webhook", "stripe_prix_solo", "stripe_prix_pro", "stripe_prix_agence", "stripe_portail", "stripe_coupon", "stripe_tarif", "claude_cle", "emploi_id", "emploi_secret"] as const;
 export type Cle = (typeof CLES)[number];
 const SECRETS = new Set<string>(["google_secret", "smtp_passe", "stripe_cle", "stripe_webhook", "claude_cle", "emploi_secret"]);
 
@@ -30,5 +31,5 @@ export const lire = (cle: Cle): string => cache[cle] || process.env[cle.toUpperC
 export const lireFrais = async (cle: Cle): Promise<string> => ouvrir((await un<{ valeur: string }>("select valeur from reglages where cle=$1", [cle]))?.valeur ?? "");
 export const googleActif = () => Boolean(lire("google_id") && lire("google_secret"));
 export const emailActif = () => Boolean(lire("smtp_hote") && lire("smtp_utilisateur") && lire("smtp_passe"));
-export const paiementActif = () => Boolean(lire("stripe_cle") && lire("stripe_webhook") && lire("stripe_prix_solo") && lire("stripe_prix_pro"));
+export const paiementActif = () => Boolean(lire("stripe_cle") && lire("stripe_webhook") && PAYANTES.every((o) => lire(`stripe_prix_${o}`)));
 export const adresseSite = () => (process.env.SITE || process.env.NEXT_PUBLIC_SITE || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, "");

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { un } from "@/lib/db";
 import { exiger } from "@/lib/session";
-import { OFFRES } from "@/lib/config";
+import { OFFRES, PAYANTES } from "@/lib/config";
 import { dateFr } from "@/lib/dates";
 import { DEPARTEMENTS } from "@/lib/departements";
 import { parJour, recherchesRestantes } from "@/lib/limites";
@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
     <Partie id="activite" titre="Votre activité" texte="Ce qui est déjà rempli quand vous lancez une recherche. Vous pouvez toujours le changer sur le moment."><MonActivite offre={u.offre_defaut ?? ""} zone={u.zone_defaut ? JSON.parse(u.zone_defaut) as string[] : []} profil={u.profil_defaut ?? "toutes"} departements={DEPARTEMENTS} /></Partie>
     <Partie id="formule" titre="Formule et crédits" texte="1 crédit débloque le nom et le contact d'une entreprise. Chercher ne coûte aucun crédit.">
       <dl className="faits"><div><dt>Formule</dt><dd>{o.nom}{u.abonnement_fin && <small>Jusqu'au {dateFr(u.abonnement_fin)}</small>}</dd></div><div><dt>Crédits restants</dt><dd>{u.credits - u.utilises} sur {u.credits}</dd></div><div><dt>Recherches du jour</dt><dd>Encore {restantes} sur {parJour(u)}</dd></div></dl>
-      {u.abonnement ? <Gerer /> : fondateur ? <><p className="sous">Vous êtes parmi les 50 premiers. Votre code vous donne {fondateur.remise} % de remise tant que vous restez abonné, à utiliser jusqu'au {fondateur.fin}.</p><Formules o={fondateur} /></> : paiementActif() ? <div className="formules">{(["solo", "pro"] as const).map((k) => <div key={k}><p><b>{OFFRES[k].nom}</b><span>{OFFRES[k].fiches} crédits par mois, {OFFRES[k].prix} € par mois, sans engagement</span></p><Abonner offre={k} nom={OFFRES[k].nom} genre={k === "solo" ? "plein" : "simple"} /></div>)}</div>
+      {u.abonnement ? <Gerer /> : fondateur ? <><p className="sous">Vous êtes parmi les 50 premiers. Votre code vous donne {fondateur.remise} % de remise tant que vous restez abonné, à utiliser jusqu'au {fondateur.fin}.</p><Formules o={fondateur} /></> : paiementActif() ? <div className="formules">{PAYANTES.map((k) => <div key={k}><p><b>{OFFRES[k].nom}</b><span>{OFFRES[k].fiches} crédits par mois, {OFFRES[k].prix} € par mois, sans engagement. {OFFRES[k].pour}</span></p><Abonner offre={k} nom={OFFRES[k].nom} genre={k === "pro" ? "plein" : "simple"} /></div>)}</div>
         : <p className="note">Les formules payantes ne sont pas encore ouvertes. Rien ne vous sera facturé.</p>}</Partie>
     <Partie id="connexion" titre="Connexion et sécurité" texte="Votre adresse, votre mot de passe et vos appareils.">
       {!u.verifie && emailActif() && <div className="info"><p>Votre adresse n'est pas encore confirmée. Regardez aussi dans vos indésirables.</p><Renvoyer /></div>}

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { autorise, sql, un, tx, maintenant } from "@/lib/db";
 import { chiffrer, verifier } from "@/lib/passe";
 import { adresse, exiger, exigerAdmin, fermerSession, garderSeulementIci, ouvrirSession, type Utilisateur } from "@/lib/session";
-import { LIMITES, OFFRES } from "@/lib/config";
+import { LIMITES, OFFRES, PAYANTES, estPayante, type Payante } from "@/lib/config";
 import { refusDeChercher } from "@/lib/limites";
 import { creditsDeBienvenue } from "@/lib/lancement";
 import { etatFondateur, memeCode } from "@/lib/fondateur";
@@ -20,7 +20,7 @@ import { completer, menage, mettreEnFile } from "@/lib/moteur";
 import { debloquer, retirer, sirenValide, STATUTS } from "@/lib/fiches";
 import { envoyerOubli, envoyerVerification, verifierSmtp } from "@/lib/email";
 import { creerJeton, jetonValable, utiliserJeton } from "@/lib/jetons";
-import { PAYANTES, preparerStripe, stripe, type Payante } from "@/lib/paiement";
+import { preparerStripe, stripe } from "@/lib/paiement";
 import { adresseSite, charger, emailActif, lire, lireFrais, paiementActif, regler } from "@/lib/reglages";
 import { relierGoogle } from "@/lib/google";
 
@@ -215,7 +215,7 @@ export async function donnerAvis(_: Etat, f: FormData): Promise<Etat> {
 export async function envoyerBilan(_: Etat, f: FormData): Promise<Etat> {
   const u = await exiger();
   const valeurs = { contact: champ(f, "contact"), suite: champ(f, "suite"), texte: champ(f, "texte").trim().slice(0, 2000) };
-  if (!["resultat", "sans_reponse", "pas_encore"].includes(valeurs.contact) || !["solo", "pro", "non"].includes(valeurs.suite)) return { valeurs, erreur: "Il manque une réponse." };
+  if (!["resultat", "sans_reponse", "pas_encore"].includes(valeurs.contact) || !(estPayante(valeurs.suite) || valeurs.suite === "non")) return { valeurs, erreur: "Il manque une réponse." };
   if (valeurs.texte.length < 3) return { valeurs, erreur: "Dites-nous en quelques mots ce qu'on devrait améliorer." };
   if (!(await autorise(`avis:${u.id}`, LIMITES.avis, 24 * HEURE))) return { valeurs, erreur: "Vous en avez déjà envoyé plusieurs aujourd'hui, merci. Revenez demain." };
   await sql("insert into avis(utilisateur,page,texte,cree,contact,suite) values($1,'/bilan',$2,$3,$4,$5)", [u.id, valeurs.texte, maintenant(), valeurs.contact, valeurs.suite]);

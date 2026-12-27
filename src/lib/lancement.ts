@@ -1,6 +1,6 @@
 import "server-only";
 import { un, type Tx } from "./db";
-import { FONDATEUR, LANCEMENT, OFFRES } from "./config";
+import { FONDATEUR, LANCEMENT, OFFRES, PAYANTES } from "./config";
 import { etatFondateur, prixFr, reduit } from "./fondateur";
 import { paiementActif } from "./reglages";
 import type { Utilisateur } from "./session";
@@ -19,5 +19,5 @@ export async function placesRestantes(): Promise<number> {
 export function offreFondateur(u: Utilisateur) {
   const e = etatFondateur(u); if (!e.propose || u.abonnement) return null;
   return { code: FONDATEUR.code, remise: FONDATEUR.remise, fin: FONDATEUR.finDite, applique: e.remise, paiement: paiementActif(), reservee: u.fondateur_offre,
-    formules: (["solo", "pro"] as const).map((k) => ({ cle: k, nom: OFFRES[k].nom, prix: prixFr(OFFRES[k].prix), reduit: prixFr(reduit(OFFRES[k].prix)), credits: OFFRES[k].fiches })) };
+    formules: PAYANTES.map((k) => ({ cle: k, nom: OFFRES[k].nom, prix: prixFr(OFFRES[k].prix), reduit: prixFr(reduit(OFFRES[k].prix)), credits: OFFRES[k].fiches })) };
 }
