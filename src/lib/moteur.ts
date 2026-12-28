@@ -18,10 +18,11 @@ import * as evts from "./sources/evenements";
 import { marches as lireMarches } from "./sources/boamp";
 import { recruteurs } from "./sources/emploi";
 import { preparerLieux, trouverLieu } from "./sources/osm";
+import { direction, type Direction } from "./sources/dirigeants";
 import { completerContacts, contactsDe, graines, grainesParMots, type Contact } from "./sources/joignables";
 
 export type Sources = { annonces: typeof bodacc.annonces; annoncesDe: typeof bodacc.annoncesDe; parMots: typeof annuaire.parMots; parSiren: typeof annuaire.parSiren; parActivite: typeof annuaire.parActivite; site: (c: Cible) => Promise<Site>;
-  evenements: typeof evts.evenements; changements: typeof evts.changements; historique: typeof evts.historique; marches: typeof lireMarches; recruteurs: typeof recruteurs; preparerLieux: (dep: string) => Promise<number> };
+  evenements: typeof evts.evenements; changements: typeof evts.changements; historique: typeof evts.historique; marches: typeof lireMarches; direction: (siren: string) => Promise<Direction>; recruteurs: typeof recruteurs; preparerLieux: (dep: string) => Promise<number> };
 export type Recherche = { id: number; utilisateur: number; offre: string; departements: string; codes: string; taille: Taille; prix: number | null; profil: Profil; cree: string; etat: string; erreur: string | null };
 
 const lienAnnuaire = (siren: string) => `https://annuaire-entreprises.data.gouv.fr/entreprise/${siren}`;
@@ -184,7 +185,7 @@ export async function lancer(id: number, sources: Sources, ref = new Date()): Pr
 export async function sourcesActives(): Promise<Sources> {
   if (DEMO) return (await import("./sources/demo")).sourcesDemo;
   return { annonces: bodacc.annonces, annoncesDe: bodacc.annoncesDe, parMots: annuaire.parMots, parSiren: annuaire.parSiren, parActivite: annuaire.parActivite, site: chercherSite,
-    evenements: evts.evenements, changements: evts.changements, historique: evts.historique, marches: lireMarches, recruteurs, preparerLieux: (d) => preparerLieux(d) };
+    evenements: evts.evenements, changements: evts.changements, historique: evts.historique, marches: lireMarches, direction: (s) => direction(s), recruteurs, preparerLieux: (d) => preparerLieux(d) };
 }
 /** Lance la recherche après la réponse. `after` garde la fonction Vercel en vie jusqu'au bout. */
 export function mettreEnFile(id: number) {
@@ -203,6 +204,8 @@ export async function completer(siren: string, avecSite = true) {
 }
 export type Etape = { date: string; texte: string; lien: string };
 /** Ce que les annonces officielles racontent d'une entreprise. Gardé sept jours. null si le BODACC ne répond pas. */
+/** Qui dirige cette société. Relu à chaque ouverture, jamais enregistré : ce sont des noms de personnes. */
+export async function dirigeants(siren: string): Promise<Direction | null> { return auPlus((await sourcesActives()).direction(siren).catch(() => null), 9_000); }
 export async function historique(siren: string): Promise<Etape[] | null> {
   const garde = await un<{ historique: string }>("select historique from entreprises where siren=$1 and historique_maj > $2 and historique is not null", [siren, ilYA(7)]);
   if (garde) return JSON.parse(garde.historique) as Etape[];

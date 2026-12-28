@@ -63,7 +63,7 @@ describe("toute la France", () => {
   });
   it("garde des entreprises de partout, en une seule lecture", async () => {
     const ent = (siren: string, departement: string): Entreprise => ({ siren, nom: "E", naf: "56.10A", naf25: null, adresse: "1 rue", codePostal: "33000", ville: "X", departement, effectif: "01", creation: "2020-01-01", enseigne: null, ca: null, caAnnee: null, lat: null, lon: null }); let n = 0;
-    const s: Sources = { annoncesDe: async () => [], parMots: async () => [], annonces: async () => [], evenements: async () => [], changements: async () => [], marches: async () => [], recruteurs: async () => [], historique: async () => [], preparerLieux: async () => { throw new Error("inutile"); }, site: async () => ({ etat: "aucun", url: null, constats: [] }), parSiren: async () => null, parActivite: async () => { n++; return [ent("111111111", "33"), ent("222222222", "59")]; } };
+    const s: Sources = { annoncesDe: async () => [], parMots: async () => [], direction: async () => ({ personnes: [], societes: [] }), annonces: async () => [], evenements: async () => [], changements: async () => [], marches: async () => [], recruteurs: async () => [], historique: async () => [], preparerLieux: async () => { throw new Error("inutile"); }, site: async () => ({ etat: "aucun", url: null, constats: [] }), parSiren: async () => null, parActivite: async () => { n++; return [ent("111111111", "33"), ent("222222222", "59")]; } };
     const r = await recherche(1, "en_cours"); await lancer(r, s); expect(await sql("select 1 from resultats where recherche=$1", [r])).toHaveLength(2); expect(n).toBe(1);
   });
 });

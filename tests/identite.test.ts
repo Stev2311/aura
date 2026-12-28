@@ -4,6 +4,7 @@ import { plusDePage } from "@/lib/sources/outils";
 import { direAnnonce } from "@/lib/sources/evenements";
 import { reconnaitre } from "@/lib/sources/site";
 import { convertir } from "@/lib/sources/recherche";
+import { autresResponsables, direction, direRole, enTitre, nomCourant, rueSeule, surLinkedin } from "@/lib/sources/dirigeants";
 
 describe("identité", () => {
   it("numéro de TVA connu", () => { expect(numeroTva("732829320")).toBe("FR44732829320"); expect(numeroTva("404833048")).toBe("FR83404833048"); });
@@ -37,5 +38,27 @@ describe("site et annonces", () => {
     expect(direAnnonce({ ...base, familleavis: "dpc", depot: "{\"dateCloture\": \"2025-12-31\", \"typeDepot\": \"Comptes annuels et rapports\"}" })!.texte).toBe("Dépôt des comptes 2025");
     expect(direAnnonce({ ...base, familleavis: "modification", modificationsgenerales: "{\"descriptif\": \"Modification de l'administration. Gérant : SECRET\"}" })!.texte).toBe("Changement de direction");
     expect(direAnnonce({ ...base, familleavis: "autre" })).toBeNull();
+  });
+});
+
+describe("à qui parler", () => {
+  const f = (siren: string, dirigeants: object[], x: object = {}) => ({ siren, statut_diffusion: "O", opposition_diffusion_commerciale: false, dirigeants, ...x });
+  const pp = (nom: string, prenoms: string, qualite: string | null) => ({ type_dirigeant: "personne physique", nom, prenoms, qualite, date_de_naissance: "1980-03" }), pm = (siren: string, denomination: string, qualite = "Président de SAS") => ({ type_dirigeant: "personne morale", siren, denomination, qualite });
+  it("remonte d'une holding jusqu'à la personne, sans date de naissance", async () => {
+    const b: Record<string, object> = { "111111111": f("111111111", [pm("222222222", "N.V. HOLDING"), pm("333333333", "CABINET X", "Commissaire aux comptes titulaire")]), "222222222": f("222222222", [pp("VENTO", "NICOLAS JEAN-BENITO", "Gérant")]), "333333333": f("333333333", [pp("INTRUS", "PAUL", "Gérant")]) };
+    const d = await direction("111111111", async (s) => b[s]); expect(d).toEqual({ personnes: [{ nom: "Nicolas Vento", role: "Gérant", via: "N.V. Holding" }], societes: ["N.V. Holding"] });
+  });
+  it("met le dirigeant principal en tête, sans doublon, et ne tourne pas en rond", async () => {
+    const d = await direction("111111111", async (s) => f(s, [pp("B", "LÉA", "Directeur Général"), pp("A", "JEAN PAUL", "Président de SAS"), pp("A", "JEAN PAL", "Administrateur"), pm("111111111", "ELLE-MÊME"), pp("C", "ZOE", null)]));
+    expect(d.personnes.map((p) => `${p.nom} ${p.role}`)).toEqual(["Jean A Président", "Léa B Directeur général", "Zoe C Responsable déclaré"]);
+  });
+  it("respecte le refus d'être démarché, et une panne au-dessus ne cache pas le reste", async () => {
+    expect((await direction("111111111", async (s) => f(s, [pp("A", "B", null)], { opposition_diffusion_commerciale: true }))).personnes).toEqual([]);
+    const d = await direction("111111111", async (s) => { if (s === "222222222") throw new Error(); return f(s, [pm("222222222", "H"), pp("A", "JEAN", "Directeur général")]); }); expect(d.personnes).toHaveLength(1);
+  });
+  it("liens et adresse propres", () => {
+    expect(rueSeule("ZI LE CARREOU LOT. N 8 54 CHEMIN DU CARREOU 83480 PUGET-SUR-ARGENS")).toBe("54 CHEMIN DU CARREOU 83480 PUGET-SUR-ARGENS"); expect(rueSeule("12 BIS RUE DE LA PAIX 75002 PARIS")).toBe("12 BIS RUE DE LA PAIX 75002 PARIS"); expect(rueSeule("LE BOURG 16100 COGNAC")).toBe("LE BOURG 16100 COGNAC");
+    expect(nomCourant("SARL SIRIUS CONCEPT")).toBe("Sirius Concept"); expect(enTitre("DUPONT DE LA TOUR")).toBe("Dupont de la Tour"); expect(direRole("Président du conseil d'administration")).toBe("Président");
+    expect(decodeURIComponent(surLinkedin("Nicolas Vento", "SIRIUS CONCEPT"))).toContain("people/?keywords=Nicolas Vento Sirius Concept"); expect(decodeURIComponent(autresResponsables("SIRIUS CONCEPT"))).toContain('"Sirius Concept" AND (');
   });
 });

@@ -21,7 +21,7 @@ const u1 = async (credits = 10, utilises = 4) => (await un<{ id: number }>("inse
 const user = (id = 1) => un<Record<string, unknown>>("select * from utilisateurs where id=$1", [id]);
 
 const src = (x: Partial<Sources> = {}): Sources => ({
-  annoncesDe: async () => [], parMots: async () => [],
+  annoncesDe: async () => [], parMots: async () => [], direction: async () => ({ personnes: [], societes: [] }),
   annonces: async (t) => (t === "creation" ? [{ siren: "111111111", type: "creation", date: "2026-12-20", source: "https://www.bodacc.fr/a" } as Signal] : []),
   evenements: async () => [], changements: async () => [], marches: async () => [], recruteurs: async () => [], historique: async () => [], preparerLieux: async () => 0, site: async () => ({ etat: "aucun", url: null, constats: [] }), parSiren: async (n) => ent(n), parActivite: async () => ["222222222", "333333333", "111111111"].map((n) => ent(n)), ...x,
 });

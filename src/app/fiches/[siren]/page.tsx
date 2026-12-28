@@ -13,8 +13,9 @@ import { approcher } from "@/lib/approche";
 import { metierDe } from "@/lib/metiers";
 import { Copier } from "@/composants/copier";
 import { CATEGORIES, nomConvention, numeroTva, rentable, villeLisible, type Exercice } from "@/lib/identite";
-import { completer, depuisBase, historique, siteDeLigne, type LigneSite } from "@/lib/moteur";
+import { completer, depuisBase, dirigeants, historique, siteDeLigne, type LigneSite } from "@/lib/moteur";
 import type { TypeSignal } from "@/lib/sources/types";
+import { autresResponsables, rueSeule, surCarte, surGoogle, surLinkedin } from "@/lib/sources/dirigeants";
 import { Bouton, Formulaire } from "@/composants/formulaire";
 import { suivre } from "../../actions";
 export const metadata = { title: "Entreprise" };
@@ -38,6 +39,16 @@ async function Parcours({ siren }: { siren: string }) {
   return <ol className="parcours">{h.slice(0, 12).map((x, i) => <li key={i}><a href={x.lien} target="_blank" rel="noreferrer">{x.texte}</a><span>{dateFr(x.date)}</span></li>)}</ol>;
 }
 
+/** Les personnes à demander, avec un lien direct vers chacune. */
+async function AQui({ siren, nom, tel }: { siren: string; nom: string; tel: boolean }) {
+  const d = await dirigeants(siren), autres = <a className="bouton simple" href={autresResponsables(nom)} target="_blank" rel="noreferrer">{d?.personnes.length ? "D'autres responsables sur LinkedIn" : "Ses responsables sur LinkedIn"}</a>;
+  if (!d?.personnes.length) return <><p>{!d ? "Le registre officiel ne répond pas en ce moment. Revenez dans quelques minutes." : d.societes.length ? `Elle est dirigée par une autre société, ${d.societes.join(" et ")}. Aucun nom de personne n'est publié.` : "Le registre officiel ne donne aucun nom pour elle."} {tel ? "Demandez au standard qui s'occupe de votre sujet." : "Cherchez ses responsables sur LinkedIn."}</p>{autres}</>;
+  return <><ul className="gens">{d.personnes.map((p) => <li key={p.nom}><span className="sigle" aria-hidden="true">{p.nom[0]}</span><div><b>{p.nom}</b><small>{p.via ? `${p.role} de ${p.via}, la société qui la dirige` : p.role}</small></div>
+      <div className="voir"><a className="bouton simple" href={surLinkedin(p.nom, nom)} target="_blank" rel="noreferrer" aria-label={`Chercher ${p.nom} sur LinkedIn`}>LinkedIn</a><a className="bouton simple" href={surGoogle(p.nom, nom)} target="_blank" rel="noreferrer" aria-label={`Chercher ${p.nom} sur Google`}>Google</a></div></li>)}</ul>
+    {tel && <p>Au téléphone, demandez {d.personnes[0]!.nom}.</p>}
+    <p className="note">Noms publiés au registre national des entreprises. Si LinkedIn ne montre personne, essayez Google, tout le monde n'a pas de profil.</p>{autres}</>;
+}
+
 export default async function Page({ params }: { params: Promise<{ siren: string }> }) {
   const u = await exiger();
   const { siren } = await params;
@@ -46,14 +57,13 @@ export default async function Page({ params }: { params: Promise<{ siren: string
   if (!f.details) { await completer(siren, false); f = await lire(u.id, siren) ?? f; }
   const e = depuisBase(f), d = e.details, site = siteDeLigne(f), budget = budgetDe(e), gagne = rentable(d ?? null), j = joursDepuis(f.signal_date), vif = VIFS.includes(f.signal);
   const publie = await un<{ nom: string | null; reseaux: string | null; tel: string | null }>("select nom,reseaux,tel from joignables where siren=$1", [siren]);
-  // Seulement ce que l'entreprise affiche elle-même. LinkedIn et le registre s'ouvrent chez eux : on n'y recopie rien, et aucun nom de personne n'est gardé ici
+  // Seulement ce que l'entreprise affiche elle-même. Les noms des dirigeants viennent du registre public, à chaque ouverture, et ne sont pas gardés ici. Rien n'est copié de LinkedIn
   const reseaux = [...(site?.plus?.reseaux ?? []), ...(publie?.reseaux ? JSON.parse(publie.reseaux) as { nom: string; url: string }[] : [])].filter((r, i, l) => l.findIndex((x) => x.nom === r.nom) === i);
   const auNom = publie?.tel === f.tel && publie?.nom ? publie.nom : e.enseigne ?? e.nom;
   const approche = approcher({ nom: auNom, signal: f.signal, date: f.signal_date, site, besoin: besoinDe(f.offre), metier: metierDe(f.offre), offre: f.offre, prenom: u.prenom, societe: u.societe, source: f.contact_source });
   const metier = activite(codeConnu(e.naf, e.naf25))?.nom;
   const resultat = d?.comptes.find((c) => c.resultat !== null && c.resultat !== 0);
-  const nomLieu = e.enseigne ?? e.nom, lieu = [nomLieu, e.adresse ?? e.ville].filter(Boolean).join(", ");
-  const carte = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lieu)}`, google = `https://www.google.com/search?q=${encodeURIComponent(`${nomLieu} ${e.ville ?? ""}`)}`;
+  const nomLieu = e.enseigne ?? e.nom, rue = e.adresse ? rueSeule(e.adresse) : null, carte = surCarte(nomLieu, e.adresse, e.ville), google = `https://www.google.com/search?q=${encodeURIComponent(`${nomLieu} ${e.ville ?? ""}`)}`;
   const nomSource = f.source.includes("bodacc") ? "BODACC" : f.source.includes("francetravail") ? "France Travail" : "Annuaire des entreprises";
   const adresseSite = site?.url && site.etat !== "aucun" ? site.url : null;
   return <div className="large">
@@ -67,12 +77,13 @@ export default async function Page({ params }: { params: Promise<{ siren: string
         {f.tel && <a href={`tel:${f.tel.replace(/ /g, "")}`}><small>Ligne fixe, {auNom}</small><b>{f.tel}</b></a>}
         {f.email && <a href={`mailto:${f.email}`}><small>Boîte générale de l'entreprise</small><b>{f.email}</b></a>}
         {adresseSite && <a href={adresseSite} target="_blank" rel="noreferrer nofollow"><small>{site!.etat === "possible" ? "Site à vérifier" : "Son site"}</small><b>{hote(adresseSite)}</b></a>}
-        <a href={carte} target="_blank" rel="noreferrer"><small>Google Maps</small><b>{e.adresse ?? villeLisible(e.ville)}</b></a>
+        <a href={carte} target="_blank" rel="noreferrer"><small>Voir sur Google Maps</small><b>{rue ?? villeLisible(e.ville)}</b></a>
         {!f.tel && !f.email && <a href={google} target="_blank" rel="noreferrer"><small>Aucun contact publié</small><b>Chercher sur Google</b></a>}
       </div>
-      {f.tel && <p className="note">C'est l'accueil ou le standard. Demandez la personne qui s'occupe de votre sujet.</p>}
-      <p className="liens-joindre"><a href={`https://annuaire-entreprises.data.gouv.fr/dirigeants/${e.siren}`} target="_blank" rel="noreferrer">Qui la dirige</a><a href={`https://www.linkedin.com/search/results/companies/?keywords=${encodeURIComponent(nomLieu)}`} target="_blank" rel="noreferrer">La chercher sur LinkedIn</a>{reseaux.map((r) => <a key={r.nom} href={r.url} target="_blank" rel="noreferrer nofollow">{r.nom}</a>)}</p>
+      {rue && <p className="note">Si Google Maps en montre plusieurs, la bonne est celle qui a cette adresse.</p>}
+      {reseaux.length > 0 && <p className="liens-joindre">{reseaux.map((r) => <a key={r.nom} href={r.url} target="_blank" rel="noreferrer nofollow">Son {r.nom}</a>)}</p>}
       {(f.tel || f.email) && <p className="note">Dites qui vous êtes et où vous avez trouvé l'entreprise. Si elle ne veut plus être contactée, arrêtez et notez-le dans le suivi.</p>}
+      <h2 className="suite">À qui parler</h2><Suspense fallback={<p className="note" role="status">Recherche des responsables</p>}><AQui siren={siren} nom={nomLieu} tel={Boolean(f.tel)} /></Suspense>
     </section>
     <article>
 
